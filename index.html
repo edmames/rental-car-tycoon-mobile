@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f2e9">
+  <meta name="description" content="Bangun bisnis rental mobilmu. Terima booking, rawat armada, dan kembangkan garasi, cukup dengan tap.">
+  <title>Roda | Game Rental Mobil</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="m5 7 1.5-3h11L19 7l2 3v8H3v-8l2-3Z"/><path d="M5 8h14M3 13h18M6 18v2m12-2v2M6.5 10.5h1m9 0h1"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="m4 4-2 9v7h20v-7l-2-9H4Z"/><path d="M2 13h6l2 3h4l2-3h6M8 8h8"/></symbol>
+    <symbol id="i-grow" viewBox="0 0 24 24"><path d="M4 20V10m6 10V6m6 14v-7m5-9-6 6-4-3-7 6M16 4h5v5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8V4Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-wash" viewBox="0 0 24 24"><path d="M12 3c-2 4-7 8-7 12a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M9 15a3 3 0 0 0 3 3"/></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V4h10v17M2 21h14M7 7h4v5H7V7Zm7 7h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9l-4-4M19 6v4h3"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14 4a6 6 0 0 0-7 7L3 17a3 3 0 0 0 4 4l6-6a6 6 0 0 0 7-7l-4 3-3-3 3-4h-2Z"/></symbol>
+    <symbol id="i-ads" viewBox="0 0 24 24"><path d="M4 9v6h5l11 5V4L9 9H4Zm5 6 2 6H7l-2-6M9 9v6"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3M9 21v-5m6 5v-5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 9M3 4v6h6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="m5 3 3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3Z"/><path d="M9 9h6m-6 4h6"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#workspace">Ke panel permainan</a>
+  <main class="phone">
+    <header class="topbar">
+      <div class="brand" aria-label="Roda, bisnis rentalmu">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg></span>
+        <div><h1>Roda<span>.</span></h1><p>Bisnis rentalmu</p></div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-button" type="button" data-action="pause" aria-label="Jeda permainan"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <button class="icon-button" type="button" data-action="menu" aria-label="Menu dan cara main"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+      </div>
+    </header>
+
+    <section class="business" aria-label="Ringkasan bisnis">
+      <div class="business-top">
+        <span class="open-label"><span class="status-dot"></span><span id="day-label">Hari 1</span><span class="business-separator">/</span><span id="shift-label">Rental buka</span></span>
+        <span class="game-clock"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="game-clock">08.00</span></span>
+      </div>
+      <div class="balance-row">
+        <div><p class="balance-label">Kas operasional</p><p class="balance" id="cash">Rp1.250.000</p></div>
+        <div class="rating" aria-label="Rating pelanggan"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><strong id="rating">4,8</strong><span>/ 5</span></div>
+      </div>
+      <div class="goal-label"><span>Omzet hari ini</span><span><strong id="day-revenue">Rp0</strong><span class="goal-divider"> / </span><span id="day-goal">Rp900 rb</span></span></div>
+      <div class="goal-track" id="goal-progress" role="progressbar" aria-label="Target omzet harian" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="goal-fill"></div></div>
+      <div class="business-foot"><span id="trip-count">0 perjalanan selesai</span><span id="save-status" class="save-status"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Tersimpan otomatis</span></span></div>
+      <div class="shift-track" aria-hidden="true"><div id="shift-fill"></div></div>
+    </section>
+
+    <div class="portrait-hint">Putar ponsel ke posisi tegak untuk ruang main yang lebih lega.</div>
+
+    <div id="workspace" tabindex="-1">
+      <section id="panel-booking" class="panel" role="tabpanel" aria-labelledby="tab-booking">
+        <section class="depot" aria-label="Garasi dan status armada">
+          <div class="depot-heading"><span><span class="status-dot"></span> GARASI RODA</span><button class="text-button" type="button" data-action="tab" data-tab="fleet">Lihat armada <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+          <div class="parking-bays" id="parking-bays"></div>
+          <div class="depot-footer"><span id="depot-status">2 siap jalan</span><span class="road-line" aria-hidden="true"></span><span id="depot-capacity">2 / 8 mobil</span></div>
+        </section>
+
+        <div class="section-heading"><div><p class="eyebrow">Meja reservasi</p><h2>Booking masuk <span class="count-badge" id="queue-count">2</span></h2></div><span class="next-arrival"><span class="status-dot"></span><span id="next-arrival">Antrean aktif</span></span></div>
+        <div id="first-tip" class="first-tip"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><p>Booking pertama sudah datang. Tap terima, mobil langsung berangkat.</p></div>
+        <div id="requests" class="request-list"></div>
+        <p class="queue-note"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Pelanggan bisa pergi jika terlalu lama menunggu.</p>
+
+        <section class="cashflow" aria-label="Arus kas hari ini">
+          <div class="section-heading cashflow-heading"><h2>Catatan kas</h2><span class="small-label">Hari ini</span></div>
+          <div class="cashflow-totals">
+            <div><span><i class="flow-dot income"></i> Uang masuk</span><strong id="cash-in">Rp0</strong></div>
+            <div><span><i class="flow-dot expense"></i> Uang keluar</span><strong id="cash-out">Rp0</strong></div>
+          </div>
+          <div class="cashflow-net"><span>Selisih hari ini</span><strong id="cash-net">Rp0</strong></div>
+          <details class="ledger-details"><summary>Transaksi terakhir <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></summary><ol id="ledger" class="ledger"></ol></details>
+        </section>
+      </section>
+
+      <section id="panel-fleet" class="panel" role="tabpanel" aria-labelledby="tab-fleet" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Jantung bisnis</p><h2>Armada kamu <span class="count-badge" id="fleet-count">2</span></h2></div><button class="icon-button add-car-button" type="button" data-action="tab" data-tab="upgrade" aria-label="Beli mobil baru"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+        <div class="fleet-summary" id="fleet-summary"></div>
+        <div class="filter-row" role="group" aria-label="Filter armada"><button class="filter-button active" type="button" data-action="filter" data-filter="all" aria-pressed="true">Semua mobil</button><button class="filter-button" type="button" data-action="filter" data-filter="care" aria-pressed="false">Perlu dirawat <span id="care-count">0</span></button></div>
+        <div id="fleet" class="fleet-list"></div>
+        <p class="panel-note">Siap disewa jika bersih minimal 65%, BBM 35%, dan kondisi 55%. Bayaran masuk ketika mobil kembali.</p>
+      </section>
+
+      <section id="panel-upgrade" class="panel" role="tabpanel" aria-labelledby="tab-upgrade" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Dari garasi jadi bisnis</p><h2>Naik kelas.</h2></div><span class="small-label" id="upgrade-level">Level 1</span></div>
+        <div class="upgrade-intro"><span class="intro-icon"><svg class="icon" aria-hidden="true"><use href="#i-grow"/></svg></span><p>Tambah mobil, jangkau pelanggan baru, dan biarkan timmu bantu merawat armada.</p></div>
+        <div class="subsection-heading"><h3>Perbesar armada</h3><span id="upgrade-capacity">2 dari 8 slot</span></div>
+        <div id="car-shop" class="car-shop"></div>
+        <div class="subsection-heading"><h3>Bangun tim &amp; pemasaran</h3><span>Maks. level 3</span></div>
+        <div id="team-shop" class="team-shop"></div>
+        <p class="reserve-note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Rp200.000 selalu disisihkan saat membeli upgrade supaya masih ada biaya perawatan. Harga dalam game adalah simulasi.</p>
+      </section>
+    </div>
+
+    <footer class="app-footer"><span>Garasi kecil. Rencana besar.</span><span id="footer-day">RODA / 01</span></footer>
+
+    <nav class="bottom-nav" role="tablist" aria-label="Panel permainan">
+      <button id="tab-booking" class="nav-tab active" role="tab" aria-selected="true" aria-controls="panel-booking" tabindex="0" type="button" data-action="tab" data-tab="booking"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg><span class="nav-badge" id="booking-badge">2</span></span><span>Booking</span></button>
+      <button id="tab-fleet" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-fleet" tabindex="-1" type="button" data-action="tab" data-tab="fleet"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg><span class="nav-badge care-badge" id="fleet-badge" hidden>0</span></span><span>Armada</span></button>
+      <button id="tab-upgrade" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-upgrade" tabindex="-1" type="button" data-action="tab" data-tab="upgrade"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-grow"/></svg></span><span>Upgrade</span></button>
+    </nav>
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <dialog id="game-dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+    <noscript><div class="no-script">Aktifkan JavaScript untuk mulai mengelola rentalmu.</div></noscript>
+  </main>
+</body>
+</html>

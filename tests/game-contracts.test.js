@@ -22,7 +22,7 @@ function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(sa
   const element = (id) => {
     if (!elements.has(id)) {
       const classes = new Set(), handlers = new Map();
-      elements.set(id, { hidden: false, open: false, innerHTML: '', textContent: '', scrollTop: 0, handlers,
+      elements.set(id, { hidden: false, open: false, innerHTML: '', textContent: '', scrollTop: 0, handlers, querySelector: () => null,
         classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), toggle: (c, force) => force ? classes.add(c) : classes.delete(c) },
         addEventListener: (kind, fn) => handlers.set(kind, fn), showModal() { this.open = true; }, close() { this.open = false; }
       });
@@ -35,13 +35,14 @@ function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(sa
     localStorage: { getItem(key) { if (blocked) throw new Error('Storage blocked'); return storage.get(key) ?? null; }, setItem(key, value) { if (blocked) throw new Error('Storage blocked'); storage.set(key, value); } },
     performance: { now: () => now }, setTimeout: () => 1, clearTimeout() {}, setInterval(fn) { interval = fn; },
     RodaEngine: { ...E, create: (s) => E.create(s, () => roll) },
-    RodaWorldV3: { create(options) { worldOptions = options; return { invalidate() {}, board(id, carId) { boards.push({ id, carId }); }, inspect: () => ({ draws: 3 }) }; } }
+    RodaWorldV3: { create(options) { worldOptions = options; return { invalidate() {}, reset() {}, board(id, carId) { boards.push({ id, carId }); }, inspect: () => ({ draws: 3 }) }; } }
   };
   const context = vm.createContext(sandbox); vm.runInContext(source, context);
   return {
     storage, element, boards, snapshot: () => clone(context.RodaApp.inspect()),
     pick: (kind, id) => worldOptions.onPick({ kind, id }),
     click(action, id) { listeners.get('click')({ target: { closest: () => ({ disabled: false, dataset: { action, id: String(id) } }) } }); },
+    importSave(data) { const text = typeof data === 'string' ? data : JSON.stringify(data); return element('import-save').handlers.get('change')({ target: { files: [{ size: Buffer.byteLength(text), text: async () => text }] } }); },
     advance(seconds) { for (let i = 0; i < seconds * 2; i++) { now += 500; interval(); } },
     lose() { worldOptions.onError('Konteks WebGL hilang'); }, restore() { worldOptions.onReady(); },
     cancel() { element('pause-dialog').handlers.get('cancel')({ preventDefault() {} }); },
@@ -124,4 +125,64 @@ test('production load migrates old primary/backup and preserves the previous val
   const h = harness({ storage: new Map([[KEY, '{broken'], [`${KEY}-backup`, raw]]) });
   assert.equal(h.snapshot().state.cash, old.cash); assert.equal(h.snapshot().state.cars[0].rental.payment.balanceDue, 185000);
   assert.equal(h.storage.get(`${KEY}-backup`), raw);
+});
+
+test('admin opens the journey book with exact active terms and settled result fields without profit labels', () => {
+  const s = fixture(); s.debt = 100000;
+  const g = harness({ saved: s, roll: 0 });
+  g.pick('staff', 'admin'); g.click('journeys');
+  let markup = g.element('context').innerHTML;
+  for (const text of ['Buku Perjalanan', 'Sewa aktif (0)', '20 hasil terakhir', 'Belum ada sewa aktif']) assert(markup.includes(text), text);
+  g.pick('customer', 4); g.click('review', 4); g.pick('car', 1); g.click('confirm-dispatch');
+  g.advance(16);
+  g.pick('staff', 'admin'); g.click('journeys'); markup = g.element('context').innerHTML;
+  for (const text of ['B 1457 RDA', 'BK-004', 'Dimas Pratama', 'Terlambat', 'Estimasi kembali', 'DP diterima', 'Rp150.000', 'Sisa tagihan', 'Rp450.000']) assert(markup.includes(text), text);
+  g.click('journey-results'); markup = g.element('context').innerHTML;
+  assert(markup.includes('Belum ada hasil tercatat'));
+  g.click('journey-active'); g.advance(29);
+  g.pick('staff', 'admin'); g.click('journeys'); g.click('journey-results'); markup = g.element('context').innerHTML;
+  for (const text of ['Terlambat', 'Total tarif', 'Rp600.000', 'DP diterima', 'Rp150.000', 'Pelunasan', 'Rp450.000', 'Biaya pemulihan', 'Rp75.000', 'Cicilan dana darurat', 'Rp60.000', 'pengeluaran terpisah']) assert(markup.includes(text), text);
+  assert(!/\blaba\b|\bbersih\b/i.test(markup));
+  assert.equal(g.snapshot().state.tripHistory.length, 1); assert(E.validate(g.snapshot().state));
+});
+
+test('confirmed V4/current imports preserve active payments and history, cancellation and invalid imports are atomic', async () => {
+  const old = require('./fixtures/save-v4.cjs')();
+  const g = harness(); g.pick('staff', 'admin'); g.click('pause');
+  const before = g.snapshot().state;
+  await g.importSave(old); assert.deepEqual(g.snapshot().state, before);
+  g.click('pause'); g.click('resume'); g.click('confirm-import');
+  assert.deepEqual(g.snapshot().state, before);
+  g.click('pause'); await g.importSave(old); g.click('confirm-import'); g.click('confirm-import');
+  assert.equal(g.snapshot().state.cash, old.cash); assert.deepEqual(g.snapshot().state.tripHistory, []);
+  assert.equal(g.snapshot().state.cars[0].rental.payment.installmentsPaid, 15000);
+  g.advance(28);
+  const settled = g.snapshot().state;
+  assert.equal(settled.tripHistory.length, 1); assert.equal(settled.tripHistory[0].installmentsPaid, 60000);
+  assert.equal(settled.cash, old.cash + 450000 - 45000 - 75000);
+  g.pick('staff', 'admin'); g.click('pause');
+  const invalid = clone(settled); invalid.tripHistory[0].settlement++;
+  await g.importSave(invalid); g.click('confirm-import'); assert.deepEqual(g.snapshot().state, settled);
+  const future = clone(settled); future.version = E.VERSION + 1;
+  await g.importSave(future); g.click('confirm-import'); assert.deepEqual(g.snapshot().state, settled);
+  await g.importSave(settled); assert.deepEqual(g.snapshot().state, settled);
+  g.click('confirm-import'); g.click('confirm-import'); g.advance(1);
+  const loaded = harness({ storage: new Map(g.storage) }); loaded.advance(2);
+  assert.deepEqual(loaded.snapshot().state.tripHistory, settled.tripHistory);
+  assert.equal(loaded.snapshot().state.cash, settled.cash);
+  loaded.pick('staff', 'admin'); loaded.click('journeys'); loaded.click('journey-results');
+  assert(loaded.element('context').innerHTML.includes('Rp60.000'));
+});
+
+test('V4 primary and backup migration keep old files and never fabricate completed results', () => {
+  const old = require('./fixtures/save-v4.cjs')(), raw = JSON.stringify(old);
+  for (const storage of [new Map([[KEY, raw]]), new Map([[KEY, '{broken'], [`${KEY}-backup`, raw]])]) {
+    const g = harness({ storage });
+    assert.equal(g.snapshot().state.cash, old.cash); assert.deepEqual(g.snapshot().state.tripHistory, []);
+    assert.equal(g.snapshot().state.totalTrips, old.totalTrips); assert.equal(g.storage.get(`${KEY}-backup`), raw);
+    g.advance(28); const completed = g.snapshot().state;
+    assert.equal(completed.tripHistory.length, 1);
+    const h = harness({ storage: new Map(g.storage) }); h.advance(1);
+    assert.equal(h.snapshot().state.cash, completed.cash); assert.deepEqual(h.snapshot().state.tripHistory, completed.tripHistory);
+  }
 });

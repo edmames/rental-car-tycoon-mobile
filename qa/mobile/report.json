@@ -1,5 +1,15 @@
 {
   "status": "PASS",
+  "focus": "full",
+  "startedAt": "2026-12-05T05:00:48.986Z",
+  "saveVersion": 5,
+  "sourceHashes": {
+    "engine.js": "9c50e3d6f531015e372c3a25022f72250d4e15e9e3507d6b84a18479fd40a1bd",
+    "game.js": "28effa4a74b55937289b500aa59fa01af819c170fcba00bce81163125834b60b",
+    "game.css": "b2b7e43217b3a2b4218718759af091e61d6cb8d5e81a31e44c02253d121a84a3",
+    "tests/mobile-qa.mjs": "87e2cf7fabd3e82219c5975ca5c60d1637ceb1e3b4f24558ca17b4697f2f29c1",
+    "tests/fixtures/save-v4.cjs": "063c907ce553aea3b6d040cd498871c78c17189dbb976372a35bd339ea499b0b"
+  },
   "viewportChecks": [
     {
       "width": 320,
@@ -118,6 +128,359 @@
       "summaryNotObscured": true
     }
   ],
+  "journeyChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "V4-settled",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "partial-old-installments",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    }
+  ],
+  "scrollChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "records": 20,
+      "touchSwipes": 23,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "records": 20,
+      "touchSwipes": 19,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "records": 20,
+      "touchSwipes": 17,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "records": 20,
+      "touchSwipes": 17,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    }
+  ],
+  "persistenceChecks": [
+    {
+      "source": "V4 and V5 file chooser imports and JSON downloads",
+      "cancellationAtomic": true,
+      "invalidHistoryAndFutureVersionRejected": true,
+      "activeExportImportReload": true,
+      "settledExportImportReload": true,
+      "crossDay": true,
+      "downPaymentOnce": true,
+      "settlementOnce": true,
+      "recoveryOnce": true,
+      "installmentsPaid": 60000,
+      "historyEntries": 1
+    }
+  ],
   "migrationChecks": [
     {
       "source": "V3 primary",
@@ -129,17 +492,36 @@
     {
       "source": "V3 backup with corrupt primary",
       "recoveredWithoutReset": true
+    },
+    {
+      "source": "V4 primary",
+      "cashFleetProgressPreserved": true,
+      "oldFilePreserved": true,
+      "oldHistoryEmpty": true,
+      "dpInstallmentRecovered": 15000,
+      "reloadWithoutDuplicateDP": true
+    },
+    {
+      "source": "V4 backup with corrupt primary",
+      "cashFleetProgressPreserved": true,
+      "oldFilePreserved": true,
+      "oldHistoryEmpty": true,
+      "dpInstallmentRecovered": 15000,
+      "reloadWithoutDuplicateDP": true
     }
   ],
   "scenarios": [
     "fullscreen portrait, 12px icon + text needs, 44px tap targets, no HUD/scroll at five mobile sizes",
     "premium contract readable at 320-430px: fictional KTP/phone, route, exact total/DP/balance, risk odds and bounded costs; reviewed sheet leaves matching cars tappable",
+    "journey book active and completed-result views show exact booking/accounting details at 320, 360, 390 and 430px",
+    "empty states plus 20 results from 25 real engine returns: every field reached by touch at 320-430px, exact ordering, normal/late, zero DP, partial debt, long identities and large money independent of the cash log",
     "actual touch + 3D body raycast, wrong car rejection, departure, paid return, inspection and wash",
     "document mismatch checked from KTP/contract, rejected without a rating penalty",
     "all eight distinct 3D models, all remaining personas, wedding class rejection and VIP dispatch",
     "unlock + purchase + staff hire, pause, actual JSON download, invalid import safety, confirmed import and reload persistence",
     "touch-only risky premium: paused confirmation, cancel + decline without payment/penalty, one DP, active reload with locked late outcome, one balance/recovery settlement and settled reload without double payment",
     "V3 primary and backup migrate without reset; old active rental crosses the day, receives its outstanding fare once and paid care is not recharged",
+    "V4 primary/backup and touch-confirmed V4/V5 file imports preserve progress, actual active/settled JSON downloads survive reimport and reload, cross-day debt/DP/balance/recovery settle once, old partial records are explicit and invalid imports stay atomic",
     "blocked localStorage stays playable, corrupt saves are preserved before a safe restart",
     "background visibility stops simulation and drawing until the tab becomes visible",
     "WebGL loss saves and freezes progress; recovery recreates shadows, draws nonblank pixels and resumes simulation",
@@ -149,13 +531,14 @@
   "pageErrors": [],
   "networkErrors": [],
   "externalRequests": [],
+  "browserCrashes": [],
   "diagnostics": [
     {
       "width": 320,
       "height": 690,
       "calls": 274,
       "triangles": 28968,
-      "observedFPS": 2,
+      "observedFPS": 0,
       "renderer": "WebKit WebGL"
     },
     {
@@ -187,7 +570,7 @@
       "height": 740,
       "calls": 274,
       "triangles": 28968,
-      "observedFPS": 3,
+      "observedFPS": 0,
       "renderer": "WebKit WebGL"
     },
     {
@@ -195,7 +578,7 @@
       "height": 844,
       "calls": 334,
       "triangles": 38015,
-      "observedFPS": 2,
+      "observedFPS": 0,
       "renderer": "WebKit WebGL"
     }
   ],
@@ -216,8 +599,8 @@
     },
     {
       "mode": "player-paused",
-      "drawsBefore": 31,
-      "drawsAfter": 32,
+      "drawsBefore": 29,
+      "drawsAfter": 30,
       "shadowRecreated": true,
       "size": [
         390,
@@ -230,8 +613,8 @@
     },
     {
       "mode": "player-paused-hidden-resized",
-      "drawsBefore": 32,
-      "drawsAfter": 33,
+      "drawsBefore": 30,
+      "drawsAfter": 31,
       "shadowRecreated": true,
       "size": [
         360,
@@ -269,6 +652,30 @@
     "contract-risk-390-740.png",
     "contract-reviewed-390-740.png",
     "premium-confirmation-390-740.png",
+    "journey-active-320-690.png",
+    "journey-results-320-690.png",
+    "journey-active-360-780.png",
+    "journey-results-360-780.png",
+    "journey-active-390-844.png",
+    "journey-results-390-844.png",
+    "journey-active-430-932.png",
+    "journey-results-430-932.png",
+    "journey-empty-active-320-690.png",
+    "journey-empty-results-320-690.png",
+    "journey-20-newest-320-690.png",
+    "journey-20-oldest-320-690.png",
+    "journey-empty-active-360-780.png",
+    "journey-empty-results-360-780.png",
+    "journey-20-newest-360-780.png",
+    "journey-20-oldest-360-780.png",
+    "journey-empty-active-390-844.png",
+    "journey-empty-results-390-844.png",
+    "journey-20-newest-390-844.png",
+    "journey-20-oldest-390-844.png",
+    "journey-empty-active-430-932.png",
+    "journey-empty-results-430-932.png",
+    "journey-20-newest-430-932.png",
+    "journey-20-oldest-430-932.png",
     "customer-selected.png",
     "car-departing.png",
     "return-inspection.png",
@@ -278,13 +685,19 @@
     "shop-sigra.png",
     "premium-confirmation.png",
     "premium-active-reloaded.png",
+    "journey-live-late.png",
     "premium-late-settled.png",
     "legacy-v3-migrated.png",
+    "journey-v4-active-import.png",
+    "journey-v4-settled-import.png",
+    "journey-partial-old-installments.png",
     "storage-blocked.png",
     "graphics-paused.png",
     "graphics-restored.png",
     "graphics-restored-paused.png",
     "graphics-recovered-touch.png"
   ],
+  "clockPolicy": "Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.",
+  "finishedAt": "2026-12-05T05:09:24.505Z",
   "note": "Headless Chromium software WebGL; measured FPS is diagnostic, not a physical-phone performance claim. Advanced screenshots use explicit saved-game fixtures. Gameplay actions use touch; diagnostics never mutate production game state."
 }

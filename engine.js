@@ -6,7 +6,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.RodaEngine = api;
 })(globalThis, function engineFactory() {
-  const VERSION = 4;
+  const VERSION = 5;
   const DAY_SECONDS = 180;
   const MAX_CARS = 8;
   const RESERVE = 100000;
@@ -85,7 +85,7 @@
     Object.assign(returned, { clean: 43, fuel: 28, condition: 78, needsInspection: true, lastReport: 'Kembali dari bandara' });
     const sigra = createCar('Sigra', 4);
     Object.assign(sigra, { clean: 88, fuel: 18, condition: 92, needsInspection: true, lastReport: 'Kembali dari antar sekolah' });
-    return { version: VERSION, cash: 1250000, rating: 4.8, debt: 0, day: 1, elapsed: 0, dayRevenue: 0, dayExpenses: 0, totalRevenue: 0, totalTrips: 0, missed: 0, nextCarId: 6, nextBookingId: 4, nextLedgerId: 2, spawnIn: 18, tutorialDone: false, zones: { wash: true, fuel: true, service: false, expansion: false, premium: false }, upgrades: { cleaner: 0, mechanic: 0, ads: 0 }, cars: [createCar('Brio', 1), createCar('Avanza', 2), returned, sigra, createCar('Innova', 5)], requests: [request(1, 'school'), request(2, 'mudik', { orderType: 'premium', payout: 660000, contract: { destination: 'Antar keluarga ke Cirebon', route: 'out-of-town', schedule: 'tight' } }), request(3, 'scammer', { verification: 'pending', documents: { identity: 'RDA-1003', contract: 'RDA-2081' } })], ledger: [{ id: 1, amount: 1250000, label: 'Modal awal', kind: 'capital', day: 1, time: '08.00' }] };
+    return { version: VERSION, cash: 1250000, rating: 4.8, debt: 0, day: 1, elapsed: 0, dayRevenue: 0, dayExpenses: 0, totalRevenue: 0, totalTrips: 0, missed: 0, nextCarId: 6, nextBookingId: 4, nextLedgerId: 2, spawnIn: 18, tutorialDone: false, zones: { wash: true, fuel: true, service: false, expansion: false, premium: false }, upgrades: { cleaner: 0, mechanic: 0, ads: 0 }, cars: [createCar('Brio', 1), createCar('Avanza', 2), returned, sigra, createCar('Innova', 5)], requests: [request(1, 'school'), request(2, 'mudik', { orderType: 'premium', payout: 660000, contract: { destination: 'Antar keluarga ke Cirebon', route: 'out-of-town', schedule: 'tight' } }), request(3, 'scammer', { verification: 'pending', documents: { identity: 'RDA-1003', contract: 'RDA-2081' } })], ledger: [{ id: 1, amount: 1250000, label: 'Modal awal', kind: 'capital', day: 1, time: '08.00' }], tripHistory: [] };
   }
   function cleared(r) { return r.verification === 'verified' && r.documents.identity === r.documents.contract; }
   function ready(car) { return car.status === 'idle' && !car.needsInspection && car.clean >= 65 && car.fuel >= 35 && car.condition >= 55; }
@@ -105,14 +105,14 @@
     return { ok: true, reason: 'Cocok' };
   }
   function findCar(s, r) { return s.cars.filter((c) => suitability(c, r).ok).sort((a, b) => spec(a).rate - spec(b).rate)[0]; }
-  function validate(s) { return validateState(s, false); }
-  function validateState(s, legacy) {
+  function validate(s) { return validateState(s, VERSION); }
+  function validateState(s, version) {
     const num = (v, lo = 0, hi = 1e12) => Number.isFinite(v) && v >= lo && v <= hi;
     const int = (v, lo = 0, hi = 1e12) => Number.isInteger(v) && num(v, lo, hi);
     const text = (v, max = 140) => typeof v === 'string' && v.length > 0 && v.length <= max;
     const documents = (r) => r.documents && text(r.documents.identity, 24) && text(r.documents.contract, 24);
     const contract = (r) => ['standard', 'premium'].includes(r.orderType) && r.contract && /^08xx-0000-\d{4}$/.test(r.contract.phone) && text(r.contract.destination, 100) && ['local', 'out-of-town'].includes(r.contract.route) && ['flexible', 'tight'].includes(r.contract.schedule) && ['confirmed', 'unconfirmed'].includes(r.contract.contact) && int(r.contract.downPayment, 0, Math.floor(r.payout / 2)) && typeof r.contract.reviewed === 'boolean';
-    if (!s || s.version !== (legacy ? 3 : VERSION) || !int(s.cash) || !num(s.rating, 1, 5) || !int(s.debt, 0, 1500000) || !int(s.day, 1, 100000) || !num(s.elapsed, 0, DAY_SECONDS - 1e-8)) return false;
+    if (!s || s.version !== version || !int(s.cash) || !num(s.rating, 1, 5) || !int(s.debt, 0, 1500000) || !int(s.day, 1, 100000) || !num(s.elapsed, 0, DAY_SECONDS - 1e-8)) return false;
     if (!['dayRevenue', 'dayExpenses', 'totalRevenue', 'totalTrips', 'missed'].every((k) => int(s[k]))) return false;
     if (!['nextCarId', 'nextBookingId', 'nextLedgerId'].every((k) => int(s[k], 1, 1e9))) return false;
     if (!num(s.spawnIn, 0, 60) || typeof s.tutorialDone !== 'boolean' || !s.zones || !s.upgrades) return false;
@@ -120,6 +120,14 @@
     if (!Object.keys(TEAM).every((k) => int(s.upgrades[k], 0, 3))) return false;
     if (!Array.isArray(s.cars) || s.cars.length < 1 || s.cars.length > capacity(s)) return false;
     const carIds = new Set(), busy = new Set(), bookingIds = new Set();
+    if (version === VERSION) {
+      if (!Array.isArray(s.tripHistory) || s.tripHistory.length > Math.min(20, s.totalTrips)) return false;
+      for (const h of s.tripHistory) {
+        if (!h || !int(h.bookingId, 1) || bookingIds.has(h.bookingId) || !int(h.completedDay, 1, s.day) || !own(MODELS, h.model) || !text(h.plate, 24) || !text(h.name, 60) || !['normal', 'late'].includes(h.outcome) || !int(h.totalFare, 1, 1e8) || !int(h.downPayment, 0, Math.floor(h.totalFare / 2)) || !int(h.settlement, 0, h.totalFare) || h.downPayment + h.settlement !== h.totalFare || !int(h.recoveryCost, 0, MAX_RECOVERY_COST) || !int(h.installmentsPaid, 0, Math.floor(h.downPayment / 10) + Math.floor(h.settlement / 10)) || typeof h.installmentsKnown !== 'boolean') return false;
+        if (h.outcome === 'normal' && h.recoveryCost !== 0) return false;
+        bookingIds.add(h.bookingId);
+      }
+    }
     for (const c of s.cars) {
       if (!c || !int(c.id, 1) || carIds.has(c.id) || !own(MODELS, c.model) || c.type !== spec(c).type || !text(c.plate, 24)) return false;
       carIds.add(c.id);
@@ -130,12 +138,14 @@
       if (c.status === 'rented') {
         const r = c.rental;
         if (!r || c.care !== null || !text(r.name, 60) || !int(r.payout, 1, 1e8) || !own(NEEDS, r.persona) || ![4, 6, 8].includes(r.hours) || typeof r.prime !== 'boolean') return false;
-        if (!legacy) {
+        if (version >= 4) {
           if (!int(r.id, 1) || bookingIds.has(r.id) || !documents(r) || r.documents.identity !== r.documents.contract || !contract(r) || !r.contract.reviewed || !int(r.acceptedDay, 1, s.day)) return false;
           bookingIds.add(r.id);
           const risk = riskInfo(r), o = r.outcome;
           if (typeof r.riskConfirmed !== 'boolean' || risk.requiresConfirmation && !r.riskConfirmed) return false;
           if (!r.payment || r.payment.dpReceived !== r.contract.downPayment || r.payment.balanceDue !== r.payout - r.contract.downPayment) return false;
+          // An active booking has only received its DP, never its future settlement.
+          if (version === VERSION && (!int(r.payment.installmentsPaid, 0, Math.floor(r.payment.dpReceived / 10)) || typeof r.payment.installmentsKnown !== 'boolean')) return false;
           if (!o || !['normal', 'late'].includes(o.kind) || !o.wear || !num(o.wear.clean, 38, 52) || !num(o.wear.fuel, r.hours * 4.5, r.hours * 4.5 + 9) || !num(o.wear.condition, 10, 20)) return false;
           if (o.kind === 'normal' ? o.delay !== 0 || o.recoveryCost !== 0 : !risk.requiresConfirmation || o.delay !== risk.maxDelay || o.recoveryCost !== risk.maxRecoveryCost) return false;
           if (r.legacyDuration !== undefined && (!num(r.legacyDuration, .000001, 120) || o.kind !== 'normal' || risk.requiresConfirmation || r.contract.downPayment !== 0)) return false;
@@ -161,27 +171,47 @@
       if (!num(r.maxPatience, 1, 180) || !num(r.patience, .000001, r.maxPatience) || !['pending', 'verified', 'rejected'].includes(r.verification)) return false;
       if (!documents(r)) return false;
       if (r.verification === 'verified' && r.documents.identity !== r.documents.contract) return false;
-      if (!legacy && (!contract(r) || r.contract.reviewed && !cleared(r))) return false;
+      if (version >= 4 && (!contract(r) || r.contract.reviewed && !cleared(r))) return false;
     }
     if (s.nextBookingId <= Math.max(0, ...bookingIds) || !Array.isArray(s.ledger) || s.ledger.length > 40) return false;
     const entries = new Set();
     for (const l of s.ledger) {
       if (!l || !int(l.id, 1) || entries.has(l.id) || !Number.isInteger(l.amount) || !num(Math.abs(l.amount), 1) || !text(l.label) || !int(l.day, 1, s.day) || !/^\d{2}\.\d{2}$/.test(l.time) || !['capital', 'rental', 'down-payment', 'recovery', 'care', 'upgrade', 'bonus', 'loan', 'repayment'].includes(l.kind)) return false;
-      if (!legacy && l.bookingId !== undefined && !int(l.bookingId, 1, s.nextBookingId - 1)) return false;
+      if (version >= 4 && l.bookingId !== undefined && !int(l.bookingId, 1, s.nextBookingId - 1)) return false;
       entries.add(l.id);
     }
     return s.nextLedgerId > Math.max(0, ...entries);
   }
   function migrate(old) {
-    if (old?.version === 3) {
-      if (!validateState(old, true)) return null;
+    if (old?.version === 4) {
+      if (!validateState(old, 4)) return null;
       const s = JSON.parse(JSON.stringify(old));
       s.version = VERSION;
+      s.tripHistory = [];
+      for (const c of s.cars) if (c.status === 'rented') {
+        const p = c.rental.payment;
+        const dpRows = s.ledger.filter((l) => l.kind === 'down-payment' && l.bookingId === c.rental.id);
+        const repaymentRows = s.ledger.filter((l) => l.kind === 'repayment' && l.bookingId === c.rental.id);
+        const recorded = repaymentRows.reduce((sum, l) => sum - l.amount, 0);
+        const plausible = repaymentRows.length <= 1 && repaymentRows.every((l) => l.amount < 0) && recorded <= Math.floor(p.dpReceived / 10);
+        // The cash log is bounded. A retained DP proves its newer repayment is retained
+        // too; otherwise keep only provable amounts and explicitly mark them partial.
+        const known = p.dpReceived === 0 || plausible && dpRows.length === 1 && dpRows[0].amount === p.dpReceived && repaymentRows.every((l) => l.id > dpRows[0].id);
+        const installmentsPaid = plausible ? recorded : 0;
+        c.rental.payment = { ...p, installmentsPaid, installmentsKnown: known };
+      }
+      return validate(s) ? s : null;
+    }
+    if (old?.version === 3) {
+      if (!validateState(old, 3)) return null;
+      const s = JSON.parse(JSON.stringify(old));
+      s.version = VERSION;
+      s.tripHistory = [];
       s.requests = s.requests.map((r) => request(r.id, r.persona, r));
       for (const c of s.cars) if (c.status === 'rented') {
         const r = c.rental, id = s.nextBookingId++;
         const defaults = request(id, r.persona, { payout: r.payout, hours: r.hours, contract: { reviewed: true } });
-        c.rental = { ...defaults, ...r, id, acceptedDay: s.day, riskConfirmed: false, payment: { dpReceived: 0, balanceDue: r.payout }, outcome: normalOutcome(r.hours) };
+        c.rental = { ...defaults, ...r, id, acceptedDay: s.day, riskConfirmed: false, payment: { dpReceived: 0, balanceDue: r.payout, installmentsPaid: 0, installmentsKnown: true }, outcome: normalOutcome(r.hours) };
         // Preserve even V3 imports with nonstandard, previously valid rental timers.
         if (c.duration !== r.hours * 4) c.rental.legacyDuration = c.duration;
       }
@@ -201,7 +231,7 @@
       // Preserve paid outstanding fares; old care is already paid, so restore its stat.
       if (c.status === 'rented' && c.rental && Number.isInteger(c.rental.payout) && c.rental.payout > 0) {
         const id = s.nextBookingId++;
-        Object.assign(car, { status: 'rented', needsInspection: false, duration: 32, timer: clamp(Number(c.timer) || 1, .1, 32), rental: { ...request(id, 'school', { payout: c.rental.payout, hours: 8, contract: { reviewed: true } }), name: String(c.rental.name || 'Pelanggan').slice(0, 60), prime: Boolean(c.rental.prime), acceptedDay: s.day, riskConfirmed: false, payment: { dpReceived: 0, balanceDue: c.rental.payout }, outcome: normalOutcome(8) } });
+        Object.assign(car, { status: 'rented', needsInspection: false, duration: 32, timer: clamp(Number(c.timer) || 1, .1, 32), rental: { ...request(id, 'school', { payout: c.rental.payout, hours: 8, contract: { reviewed: true } }), name: String(c.rental.name || 'Pelanggan').slice(0, 60), prime: Boolean(c.rental.prime), acceptedDay: s.day, riskConfirmed: false, payment: { dpReceived: 0, balanceDue: c.rental.payout, installmentsPaid: 0, installmentsKnown: true }, outcome: normalOutcome(8) } });
       } else if (c.status === 'care' && own(CARE, c.care?.action)) car[CARE[c.care.action].stat] = 100;
       return car;
     });
@@ -232,7 +262,7 @@
       log(amount, label, kind, bookingId);
       const repayment = Math.min(s.debt, Math.floor(amount * .1));
       if (repayment) { s.debt -= repayment; s.cash -= repayment; s.dayExpenses += repayment; log(-repayment, 'Cicilan dana darurat', 'repayment', bookingId); }
-      return amount - repayment;
+      return { net: amount - repayment, repayment };
     }
     function spend(cost, label, kind = 'upgrade', reserve = 0, bookingId) {
       if (s.cash < cost + reserve) return false;
@@ -251,9 +281,10 @@
       const late = rng() < risk.lateChance;
       const outcome = { kind: late ? 'late' : 'normal', delay: late ? risk.maxDelay : 0, recoveryCost: late ? risk.maxRecoveryCost : 0, wear: { clean: 38 + rng() * 14, fuel: r.hours * 4.5 + rng() * 9, condition: 10 + rng() * 10 } };
       c.status = 'rented'; c.duration = r.hours * 4 + outcome.delay; c.timer = c.duration;
-      c.rental = { id: r.id, name: r.name, payout: r.payout, hours: r.hours, persona: r.persona, orderType: r.orderType, documents: { ...r.documents }, contract: { ...r.contract }, prime: c.clean >= 85 && c.fuel >= 65 && c.condition >= 80, acceptedDay: s.day, riskConfirmed: risk.requiresConfirmation, payment: { dpReceived: r.contract.downPayment, balanceDue: r.payout - r.contract.downPayment }, outcome };
+      c.rental = { id: r.id, name: r.name, payout: r.payout, hours: r.hours, persona: r.persona, orderType: r.orderType, documents: { ...r.documents }, contract: { ...r.contract }, prime: c.clean >= 85 && c.fuel >= 65 && c.condition >= 80, acceptedDay: s.day, riskConfirmed: risk.requiresConfirmation, payment: { dpReceived: r.contract.downPayment, balanceDue: r.payout - r.contract.downPayment, installmentsPaid: 0, installmentsKnown: true }, outcome };
       s.requests = s.requests.filter((q) => q.id !== id); s.tutorialDone = true;
-      receive(r.contract.downPayment, `DP ${c.model} · BK-${r.id}`, 'down-payment', r.id);
+      const dpReceipt = receive(r.contract.downPayment, `DP ${c.model} · BK-${r.id}`, 'down-payment', r.id);
+      c.rental.payment.installmentsPaid += dpReceipt.repayment;
       emit('departed', { carId: c.id, requestId: r.id, name: r.name });
       return result(true, `${c.model} berangkat · ${r.hours} jam sewa${r.contract.downPayment ? ' · DP diterima' : ''}`);
     }
@@ -364,17 +395,20 @@
     function returned(c) {
       const r = c.rental;
       if (!r) return;
-      const net = receive(r.payment.balanceDue, `Pelunasan ${c.model} · BK-${r.id}`, 'rental', r.id);
+      const receipt = receive(r.payment.balanceDue, `Pelunasan ${c.model} · BK-${r.id}`, 'rental', r.id);
       const o = r.outcome;
-      if (o.recoveryCost) spend(o.recoveryCost, `Pemulihan terlambat · BK-${r.id}`, 'recovery', 0, r.id);
+      r.payment.installmentsPaid += receipt.repayment;
+      const recoveryCost = o.recoveryCost && spend(o.recoveryCost, `Pemulihan terlambat · BK-${r.id}`, 'recovery', 0, r.id) ? o.recoveryCost : 0;
       s.totalTrips++;
       s.rating = Math.round(clamp(s.rating + (r.prime ? .035 : -.02), 1, 5) * 1000) / 1000;
       c.clean = clamp(c.clean - o.wear.clean, 0, 100);
       c.fuel = clamp(c.fuel - o.wear.fuel, 0, 100);
       c.condition = clamp(c.condition - o.wear.condition, 0, 100);
-      c.lastReport = o.kind === 'late' ? `Kembali terlambat · pemulihan Rp${o.recoveryCost.toLocaleString('id-ID')}. Cek bodi, kabin, dan BBM.` : 'Kembali normal. Cek bodi, kabin, dan BBM.';
+      s.tripHistory.unshift({ bookingId: r.id, completedDay: s.day, model: c.model, plate: c.plate, name: r.name, outcome: o.kind, totalFare: r.payout, downPayment: r.payment.dpReceived, settlement: r.payment.balanceDue, recoveryCost, installmentsPaid: r.payment.installmentsPaid, installmentsKnown: r.payment.installmentsKnown });
+      s.tripHistory.length = Math.min(s.tripHistory.length, 20);
+      c.lastReport = o.kind === 'late' ? `Kembali terlambat · pemulihan Rp${recoveryCost.toLocaleString('id-ID')}. Cek bodi, kabin, dan BBM.` : 'Kembali normal. Cek bodi, kabin, dan BBM.';
       c.status = 'idle'; c.timer = 0; c.duration = 0; c.rental = null; c.needsInspection = true;
-      emit('returned', { carId: c.id, amount: net - o.recoveryCost, outcome: o.kind, recoveryCost: o.recoveryCost, balancePaid: r.payment.balanceDue });
+      emit('returned', { carId: c.id, amount: receipt.net - recoveryCost, outcome: o.kind, recoveryCost, balancePaid: r.payment.balanceDue });
     }
     function closeDay() {
       const bonus = s.dayRevenue >= goal(s) ? 125000 : 0;
@@ -386,8 +420,11 @@
       if (!Number.isFinite(dt) || dt <= 0) return;
       let remaining = Math.min(dt, 3600);
       while (remaining > 1e-7) {
-        const step = Math.min(.25, remaining, DAY_SECONDS - s.elapsed);
+        const nextReturn = s.cars.reduce((next, c) => c.status === 'rented' ? Math.min(next, c.timer) : next, .25);
+        const step = Math.min(nextReturn, remaining, DAY_SECONDS - s.elapsed);
         remaining -= step; s.elapsed += step;
+        // A completion exactly at 08.00 belongs to the new day, just like its ETA.
+        if (s.elapsed >= DAY_SECONDS - 1e-7) closeDay();
         const expired = [];
         for (const r of s.requests) { r.patience -= step; if (r.patience <= 0) expired.push(r.id); }
         if (expired.length) {
@@ -415,11 +452,17 @@
         promoteCare(); workers();
         s.spawnIn = Math.max(0, s.spawnIn - step);
         if (s.spawnIn <= 1e-7) { spawn(); s.spawnIn = 17 - s.upgrades.ads * 2 + rng() * 4; }
-        if (s.elapsed >= DAY_SECONDS - 1e-7) closeDay();
       }
     }
     return { get state() { return s; }, dispatch, verify, review, decline, inspect, maintain, unlock, buy, hire, emergency, tick, spawn, careCost, modelUnlocked, drainEvents() { return events.splice(0); }, replace(next) { if (!validate(next)) return false; s = next; events.length = 0; return true; } };
   }
   for (const collection of [MODELS, NEEDS, CARE, ZONES, TEAM]) { Object.values(collection).forEach(Object.freeze); Object.freeze(collection); }
-  return { VERSION, DAY_SECONDS, MAX_CARS, RESERVE, MAX_RECOVERY_COST, MODELS, NEEDS, CARE, ZONES, TEAM, createCar, createState, request, create, validate, migrate, riskInfo, suitability, findCar, ready, cleared, capacity, goal, clock };
+  function returnEstimate(state, remaining) {
+    const total = state.elapsed + remaining;
+    const dayOffset = Math.max(0, Math.floor((total + 1e-7) / DAY_SECONDS));
+    const seconds = Math.max(0, total - dayOffset * DAY_SECONDS);
+    const minute = 480 + Math.floor(seconds * (720 / DAY_SECONDS) + 1e-7);
+    return { day: state.day + dayOffset, time: `${String(Math.floor(minute / 60)).padStart(2, '0')}.${String(minute % 60).padStart(2, '0')}` };
+  }
+  return { VERSION, DAY_SECONDS, MAX_CARS, RESERVE, MAX_RECOVERY_COST, MODELS, NEEDS, CARE, ZONES, TEAM, createCar, createState, request, create, validate, migrate, riskInfo, suitability, findCar, ready, cleared, capacity, goal, clock, returnEstimate };
 });

@@ -29,7 +29,7 @@ test('contract review and explicit risk confirmation gate dispatch without drawi
 
 test('DP is received once, reduces the balance and cannot be replayed by duplicate dispatch/review/return', () => {
   const g = setup(), initial = g.state.cash, c = accept(g);
-  assert.deepEqual(c.rental.payment, { dpReceived: 150000, balanceDue: 450000 });
+  assert.deepEqual(c.rental.payment, { dpReceived: 150000, balanceDue: 450000, installmentsPaid: 0, installmentsKnown: true });
   for (let i = 0; i < 5; i++) { assert.equal(g.dispatch(4, 2, { confirmRisk: true }).ok, false); assert.equal(g.review(4).ok, false); }
   assert.equal(g.state.cash, initial + 150000); assert.equal(g.state.totalRevenue, 150000);
   g.tick(16); assert.equal(c.status, 'idle'); assert.equal(g.state.cash, initial + 600000);
@@ -166,11 +166,13 @@ test('V3 migration preserves progress, care, elapsed time and unpaid active fare
   assert.deepEqual(next.cars[1], old.cars[1]); assert.deepEqual(next.cars[2], old.cars[2]);
   assert.equal(next.cars[0].timer, 7.5); assert.equal(next.cars[0].rental.payment.dpReceived, 0);
   assert.equal(next.cars[0].rental.payment.balanceDue, 185000); assert.equal(next.requests[0].payout, 412500);
+  assert.deepEqual(next.tripHistory, []);
   assert.equal(next.requests[0].contract.reviewed, false); assert.equal(next.requests[0].contract.downPayment, 0);
   const g = E.create(next, () => { throw new Error('Legacy return must not roll'); }); g.tick(7.5);
   assert.equal(next.day, 4); assert.equal(next.cash, old.cash + 185000 - 18500);
   assert.equal(next.totalTrips, old.totalTrips + 1); assert.equal(next.cars[1].clean, 100);
   assert.equal(next.ledger.filter((l) => l.kind === 'down-payment').length, 0);
+  assert.equal(next.tripHistory.length, 1); assert.deepEqual({ outcome: next.tripHistory[0].outcome, totalFare: next.tripHistory[0].totalFare, downPayment: next.tripHistory[0].downPayment, settlement: next.tripHistory[0].settlement, recoveryCost: next.tripHistory[0].recoveryCost }, { outcome: 'normal', totalFare: 185000, downPayment: 0, settlement: 185000, recoveryCost: 0 });
   assert.equal(E.migrate({ ...old, cash: -1 }), null); assert.equal(E.migrate({ ...old, cars: [] }), null);
 });
 
@@ -204,6 +206,47 @@ test('new save validation rejects impossible outcomes, tampered payment splits a
   for (const change of [(r) => { delete r.contract; }, (r) => { r.contract.downPayment = r.payout; }, (r) => { r.contract.route = '__proto__'; }, (r) => { r.orderType = 'leasing'; }]) {
     const s = E.createState(); change(s.requests[0]); assert.equal(E.validate(s), false);
   }
+});
+
+test('return snapshots exact split payments, recovery and loan installments into the bounded trip book once', () => {
+  const s = E.createState(); s.requests = []; s.spawnIn = 60; s.day = 2; s.elapsed = E.DAY_SECONDS - 1;
+  s.debt = 100000;
+  const request = E.request(4, 'school', { orderType: 'premium', payout: 600000, contract: { route: 'out-of-town', schedule: 'tight', downPayment: 150000 } });
+  s.requests = [request]; s.nextBookingId = 5;
+  const g = E.create(s, () => 0); assert(g.review(4).ok); assert.equal(g.dispatch(4, 1, { confirmRisk: true }).ok, true);
+  const active = s.cars[0].rental;
+  assert.deepEqual(active.payment, { dpReceived: 150000, balanceDue: 450000, installmentsPaid: 15000, installmentsKnown: true });
+  g.tick(1); assert.equal(s.day, 3); assert.equal(s.cars[0].status, 'rented');
+  const saved = E.create(JSON.parse(JSON.stringify(s)), () => .9); saved.tick(saved.state.cars[0].timer);
+  const row = saved.state.tripHistory[0];
+  assert.deepEqual({ outcome: row.outcome, totalFare: row.totalFare, downPayment: row.downPayment, settlement: row.settlement, recoveryCost: row.recoveryCost, installmentsPaid: row.installmentsPaid, completedDay: row.completedDay }, { outcome: 'late', totalFare: 600000, downPayment: 150000, settlement: 450000, recoveryCost: 75000, installmentsPaid: 60000, completedDay: 3 });
+  assert.equal(row.downPayment + row.settlement, row.totalFare); assert.equal(saved.state.tripHistory.length, 1); assert(E.validate(saved.state));
+  const settled = E.create(JSON.parse(JSON.stringify(saved.state))); settled.tick(2);
+  assert.equal(settled.state.tripHistory.length, 1); assert.equal(settled.state.totalTrips, 1);
+  assert.equal(E.validate(settled.state), true);
+});
+
+test('V4 save migration adds empty history without guessing old completions and retains active fare safely', () => {
+  const g = setup(() => .9); accept(g); const old = clone(g.state);
+  old.version = 4; delete old.tripHistory;
+  for (const c of old.cars) if (c.rental) { delete c.rental.payment.installmentsPaid; delete c.rental.payment.installmentsKnown; }
+  const original = clone(old);
+  const migrated = E.migrate(old);
+  assert(E.validate(migrated)); assert.deepEqual(migrated.tripHistory, []);
+  assert.deepEqual(migrated.cars[0].rental.payment, { dpReceived: 150000, balanceDue: 450000, installmentsPaid: 0, installmentsKnown: true });
+  assert.deepEqual(old, original);
+  const unprovable = clone(old); unprovable.ledger = unprovable.ledger.filter((l) => l.kind !== 'down-payment');
+  const cautious = E.migrate(unprovable);
+  assert(cautious); assert.equal(cautious.cars[0].rental.payment.installmentsKnown, false);
+  const g2 = E.create(cautious, () => .9); g2.tick(g2.state.cars[0].timer);
+  assert.equal(g2.state.tripHistory[0].installmentsKnown, false); assert.equal(g2.state.tripHistory[0].downPayment, 150000);
+});
+
+test('return estimates roll exactly at the next game day, including multi-day rentals', () => {
+  const state = { day: 4, elapsed: E.DAY_SECONDS - 1 };
+  assert.deepEqual(E.returnEstimate(state, 1), { day: 5, time: '08.00' });
+  assert.deepEqual(E.returnEstimate(state, 2), { day: 5, time: '08.04' });
+  assert.deepEqual(E.returnEstimate({ day: 4, elapsed: 120 }, 240), { day: 6, time: '08.00' });
 });
 
 test('seeded multi-day play and repeated reloads preserve every accepted fare and outcome under mixed risk', () => {

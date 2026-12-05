@@ -20,7 +20,7 @@
       sounds = localStorage.getItem('roda-sound') === 'on';
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
-        try { const data = JSON.parse(raw), next = restore(data); if (next) { if (data.version !== E.VERSION) loadMessage = 'Kontrak baru aktif. Kas, armada, dan sewa lama tetap dilanjutkan.'; return next; } } catch { /* Try the last known-good backup. */ }
+        try { const data = JSON.parse(raw), next = restore(data); if (next) { if (data.version !== E.VERSION) loadMessage = 'Buku Perjalanan aktif. Progres tetap aman; riwayat lama tidak dibuat ulang.'; return next; } } catch { /* Try the last known-good backup. */ }
         const backup = localStorage.getItem(BACKUP_KEY);
         if (backup) { try { const next = restore(JSON.parse(backup)); if (next) { loadMessage = 'Simpanan utama rusak. Cadangan dipulihkan.'; return next; } } catch { /* Keep both damaged files intact below. */ } }
         localStorage.setItem(`${SAVE_KEY}-invalid-${Date.now()}`, raw);
@@ -66,7 +66,7 @@
     const events = rental.drainEvents();
     for (const event of events) {
       const car = state().cars.find((c) => c.id === event.carId);
-      if (event.kind === 'returned') { important = `${car.model} kembali ${event.outcome === 'late' ? 'terlambat' : 'normal'} · +${money(event.amount)} bersih${event.recoveryCost ? ` · pemulihan ${short(event.recoveryCost)}` : ''}. Tap untuk periksa.`; chime('returned'); }
+      if (event.kind === 'returned') { important = `${car.model} kembali ${event.outcome === 'late' ? 'terlambat' : 'normal'}. Pelunasan ${money(event.balancePaid)}. Rincian di Buku Perjalanan admin. Tap mobil untuk periksa.`; chime('returned'); }
       else if (event.kind === 'inspected') important = `${car.model} diperiksa. Cek kebersihan, BBM, dan kondisi.`;
       else if (event.kind === 'cared') important ||= `${E.CARE[event.action].label} ${car.model} selesai`;
       else if (event.kind === 'day') important = `Hari ${event.day} selesai · omzet ${short(event.revenue)}${event.bonus ? ` · bonus +${short(event.bonus)}` : ''}`;
@@ -145,7 +145,25 @@
   }
   function officeMarkup() {
     const s = state();
-    return `${head('Buku rental', `HARI ${s.day} · ${E.clock(s)} · ${s.rating.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`)}<div class="balance-line"><strong>${money(s.cash)}</strong><small>${s.cars.length}/${E.capacity(s)} mobil</small></div><p class="book-note">Omzet ${short(s.dayRevenue)} / target ${short(E.goal(s))}${s.debt ? ` · utang ${short(s.debt)}` : ''}</p><div class="book-actions"><button data-action="shop">${icon('car')} Beli mobil</button><button data-action="team">${icon('team')} Tim rental</button><button data-action="ledger">${icon('book')} Catatan kas</button><button data-action="pause">${icon('pause')} Jeda & simpan</button></div><div class="book-foot"><button class="text-button" data-action="zone" data-zone="premium">${s.zones.premium ? 'Armada premium terbuka' : 'Buka armada premium'}</button><span class="eyebrow">${storageOK ? 'Tersimpan' : 'Belum tersimpan'}</span></div>${s.cash < 100000 ? '<button class="text-button" data-action="emergency">Dana darurat Rp250 rb</button>' : ''}`;
+    return `${head('Buku rental', `HARI ${s.day} · ${E.clock(s)} · ${s.rating.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`)}<div class="balance-line"><strong>${money(s.cash)}</strong><small>${s.cars.length}/${E.capacity(s)} mobil</small></div><p class="book-note">Omzet ${short(s.dayRevenue)} / target ${short(E.goal(s))}${s.debt ? ` · utang ${short(s.debt)}` : ''}</p><button class="journey-entry" data-action="journeys">${icon('book')}<span>Buku Perjalanan<small>${s.cars.filter((c) => c.status === 'rented').length} sewa aktif, ${s.tripHistory.length} hasil tercatat</small></span>${icon('arrow')}</button><div class="book-actions"><button data-action="shop">${icon('car')} Beli mobil</button><button data-action="team">${icon('team')} Tim rental</button><button data-action="ledger">${icon('book')} Catatan kas</button><button data-action="pause">${icon('pause')} Jeda & simpan</button></div><div class="book-foot"><button class="text-button" data-action="zone" data-zone="premium">${s.zones.premium ? 'Armada premium terbuka' : 'Buka armada premium'}</button><span class="eyebrow">${storageOK ? 'Tersimpan' : 'Belum tersimpan'}</span></div>${s.cash < 100000 ? '<button class="text-button" data-action="emergency">Dana darurat Rp250 rb</button>' : ''}`;
+  }
+  const bookingLabel = (id) => `BK-${String(id).padStart(3, '0')}`;
+  function activeStatus(c) { return c.rental.outcome.kind === 'late' && c.timer <= c.rental.outcome.delay ? 'Terlambat' : 'Disewa'; }
+  function estimateText(c) {
+    const eta = E.returnEstimate(state(), c.timer);
+    return `Hari ${eta.day} pukul ${eta.time} (${Math.ceil(c.timer)} dtk aktif lagi)`;
+  }
+  function activeTripMarkup(c) {
+    const r = c.rental;
+    return `<li class="trip-record" data-active-booking="${r.id}"><div class="trip-heading"><h3>${safe(c.model)}</h3><strong data-trip-status="${r.id}" class="trip-status">${activeStatus(c)}</strong></div><p class="trip-identity">${safe(c.plate)}</p><p class="trip-customer">${bookingLabel(r.id)} · ${safe(r.name)}</p><dl class="trip-money"><div class="trip-eta"><dt>Estimasi kembali</dt><dd data-trip-eta="${r.id}">${estimateText(c)}</dd></div><div><dt>DP diterima</dt><dd>${money(r.payment.dpReceived)}</dd></div><div><dt>Sisa tagihan</dt><dd>${money(r.payment.balanceDue)}</dd></div></dl></li>`;
+  }
+  function tripResultMarkup(h) {
+    return `<li class="trip-record" data-result-booking="${h.bookingId}"><div class="trip-heading"><h3>${safe(h.model)}</h3><strong class="trip-status">${h.outcome === 'late' ? 'Terlambat' : 'Normal'}</strong></div><p class="trip-identity">${safe(h.plate)}</p><p class="trip-customer">${bookingLabel(h.bookingId)} · ${safe(h.name)}</p><p class="trip-day">Selesai hari ${h.completedDay}</p><dl class="trip-money"><div class="trip-total"><dt>Total tarif</dt><dd>${money(h.totalFare)}</dd></div><div><dt>DP diterima</dt><dd>${money(h.downPayment)}</dd></div><div><dt>Pelunasan</dt><dd>${money(h.settlement)}</dd></div><div><dt>Biaya pemulihan</dt><dd>${money(h.recoveryCost)}</dd></div><div><dt>Cicilan dana darurat</dt><dd>${money(h.installmentsPaid)}${h.installmentsKnown ? '' : ' tercatat'}</dd></div></dl>${h.installmentsKnown ? '' : '<p class="trip-note">Cicilan dari DP lama belum diketahui lengkap; angka ini hanya cicilan yang masih tercatat.</p>'}</li>`;
+  }
+  function journeysMarkup() {
+    const active = state().cars.filter((c) => c.status === 'rented'), history = view.section === 'results';
+    const rows = history ? state().tripHistory.map(tripResultMarkup) : active.map(activeTripMarkup);
+    return `${head('Buku Perjalanan', '', true)}<div class="journey-switch" role="group" aria-label="Daftar perjalanan"><button data-action="journey-active" aria-pressed="${!history}">Sewa aktif (${active.length})</button><button data-action="journey-results" aria-pressed="${history}">20 hasil terakhir</button></div><p class="journey-note">${history ? `${state().tripHistory.length} hasil tercatat, terbaru di atas. DP + pelunasan = total tarif. Biaya pemulihan dan cicilan adalah pengeluaran terpisah.` : 'Waktu game, bukan jam nyata. Sewa berhenti saat jeda atau tab tidak aktif.'}</p>${rows.length ? `<ol class="trip-list" aria-label="${history ? 'Hasil perjalanan terakhir' : 'Sewa aktif'}">${rows.join('')}</ol>` : `<div class="journey-empty">${icon(history ? 'book' : 'car')}<h3>${history ? 'Belum ada hasil tercatat' : 'Belum ada sewa aktif'}</h3><p>${history ? 'Hasil baru dicatat saat mobil kembali. Perjalanan yang selesai sebelum pembaruan tidak dibuat ulang.' : 'Tap pelanggan, tinjau kontrak, lalu pilih mobil yang cocok untuk memulai perjalanan.'}</p></div>`}<button class="text-button" data-action="office">Kembali ke admin</button>`;
   }
   function shopMarkup() {
     const model = modelNames[selectedModel], m = E.MODELS[model], unlocked = rental.modelUnlocked(model), s = state();
@@ -174,9 +192,11 @@
     else if (view?.kind === 'shop') markup = shopMarkup();
     else if (view?.kind === 'team') markup = teamMarkup();
     else if (view?.kind === 'ledger') markup = ledgerMarkup();
+    else if (view?.kind === 'journeys') markup = journeysMarkup();
     panel.hidden = !markup;
     panel.classList.toggle('contract-panel', view?.kind === 'customer' && Boolean(markup) && (!state().requests.find((r) => r.id === view.id).contract.reviewed || Boolean(view.contractOpen)));
     panel.classList.toggle('contract-summary', view?.kind === 'customer' && Boolean(markup) && state().requests.find((r) => r.id === view.id).contract.reviewed && !view.contractOpen);
+    panel.classList.toggle('journey-panel', view?.kind === 'journeys');
     if (markup !== panelMarkup) { panel.innerHTML = markup; panelMarkup = markup; }
     live(); world?.invalidate();
   }
@@ -187,6 +207,13 @@
     }
     if (view?.kind === 'car' && $('operation-live')) {
       const c = state().cars.find((c) => c.id === view.id); if (c) $('operation-live').textContent = operationText(c);
+    }
+    if (view?.kind === 'journeys' && view.section !== 'results') {
+      for (const c of state().cars.filter((c) => c.status === 'rented')) {
+        const status = panel.querySelector(`[data-trip-status="${c.rental.id}"]`), eta = panel.querySelector(`[data-trip-eta="${c.rental.id}"]`);
+        if (status) status.textContent = activeStatus(c);
+        if (eta) eta.textContent = estimateText(c);
+      }
     }
   }
   function openPause(kind = 'pause') {
@@ -200,7 +227,7 @@
     }
     else if (kind === 'reset') content = '<h2 id="pause-title">Buka rental baru?</h2><p>Kas, mobil, zona, dan progres saat ini akan diganti. Unduh simpanan dulu jika ingin menyimpannya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="danger" data-action="confirm-reset">Ya, mulai ulang</button></div>';
     else if (kind === 'confirm-import') content = '<h2 id="pause-title">Pakai simpanan ini?</h2><p>Progres saat ini akan diganti dengan simpanan yang sudah diperiksa. Tidak ada perubahan sebelum kamu menyetujuinya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="primary" data-action="confirm-import">Ya, gunakan simpanan</button></div>';
-    else content = `<h2 id="pause-title">Rentalmu menunggu.</h2><p>Waktu, antrean, dan mobil berhenti selama jeda atau saat tab tidak aktif.</p><ul><li>Tap pelanggan, tinjau KTP, tujuan, tarif, DP, dan risiko. Lalu tap mobil yang cocok. Order berisiko meminta konfirmasi.</li><li>DP mengurangi sisa tagihan. Perjalanan hanya kembali normal atau terlambat dengan biaya terbatas; hasil tetap saat reload.</li><li>Tap mobil kembali, periksa, lalu cuci / isi BBM / servis. Tap admin untuk buku rental dan pembelian.</li><li>Hari berganti tiap 3 menit. Target harian memberi bonus Rp125 rb. Rental berjalan tetap dilanjutkan.</li></ul><p class="save-note">${storageOK ? 'Tersimpan di browser ini, bukan akun cloud. Tidak ada simulasi saat ditutup.' : 'Penyimpanan diblokir. Unduh simpanan sebelum menutup game.'}</p><div class="storage-actions"><button data-action="export">Unduh simpanan</button><button data-action="import">Impor simpanan</button></div><div class="dialog-actions"><button class="primary" data-action="resume">${icon('play')} Lanjut main</button><button class="subtle" data-action="sound">Suara ${sounds ? 'aktif' : 'mati'}</button><button class="text-button" data-action="reset">Mulai ulang rental</button></div>`;
+    else content = `<h2 id="pause-title">Rentalmu menunggu.</h2><p>Waktu, antrean, dan mobil berhenti selama jeda atau saat tab tidak aktif.</p><ul><li>Tap pelanggan, tinjau KTP, tujuan, tarif, DP, dan risiko. Lalu tap mobil yang cocok. Order berisiko meminta konfirmasi.</li><li>DP mengurangi sisa tagihan. Perjalanan hanya kembali normal atau terlambat dengan biaya terbatas; hasil tetap saat reload.</li><li>Tap mobil kembali, periksa, lalu cuci / isi BBM / servis. Buku Perjalanan di admin menyimpan sewa aktif dan 20 hasil terakhir, terpisah dari catatan kas.</li><li>Hari berganti tiap 3 menit. Target harian memberi bonus Rp125 rb. Rental berjalan tetap dilanjutkan.</li></ul><p class="save-note">${storageOK ? 'Tersimpan di browser ini, bukan akun cloud. Tidak ada simulasi saat ditutup.' : 'Penyimpanan diblokir. Unduh simpanan sebelum menutup game.'}</p><div class="storage-actions"><button data-action="export">Unduh simpanan</button><button data-action="import">Impor simpanan</button></div><div class="dialog-actions"><button class="primary" data-action="resume">${icon('play')} Lanjut main</button><button class="subtle" data-action="sound">Suara ${sounds ? 'aktif' : 'mati'}</button><button class="text-button" data-action="reset">Mulai ulang rental</button></div>`;
     $('pause-content').innerHTML = content; if (!dialog.open) dialog.showModal(); save(); world?.invalidate();
   }
   function resume() { pendingImport = null; pendingDispatch = null; dialog.close(); paused = false; last = performance.now(); render(); world?.invalidate(); }
@@ -218,6 +245,8 @@
     const action = b.dataset.action, id = Number(b.dataset.id); dismissCoach();
     if (action === 'close') closeView();
     else if (action === 'office') { view = { kind: 'office' }; render(); }
+    else if (action === 'journeys') { view = { kind: 'journeys', section: 'active' }; render(); panel.scrollTop = 0; }
+    else if ((action === 'journey-active' || action === 'journey-results') && view?.kind === 'journeys') { view.section = action === 'journey-results' ? 'results' : 'active'; render(); panel.scrollTop = 0; }
     else if (action === 'view-car') { view = { kind: 'car', id }; render(); }
     else if (action === 'verify') { if (view) { delete view.problem; delete view.problemCar; } outcome(rental.verify(id)); }
     else if (action === 'review') { if (view) { delete view.problem; delete view.problemCar; view.contractOpen = false; } outcome(rental.review(id)); panel.scrollTop = 0; }

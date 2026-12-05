@@ -209,6 +209,34 @@ h1, h2, h3, p { margin: 0; }
 .book-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 .book-actions button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 6px; font-size: 12px; }
 .book-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; gap: 8px; }
+.journey-entry { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 10px; text-align: left; background: var(--cream); }
+.journey-entry > span { flex: 1; min-width: 0; }
+.journey-entry small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.context.journey-panel { max-height: min(76dvh, 650px); }
+.journey-panel .eyebrow { font-size: 12px; }
+.journey-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.journey-switch button { font-size: 12px; padding: 8px 5px; }
+.journey-switch [aria-pressed="true"] { background: var(--coral); border-color: var(--coral-edge); color: var(--on-coral); }
+.context .journey-note { margin: 10px 0 3px; color: var(--muted); }
+.trip-list { list-style: none; padding: 0; margin: 0; }
+.trip-record { padding: 15px 0; }
+.trip-record + .trip-record { border-top: 1px solid var(--line); }
+.trip-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.trip-heading h3 { min-width: 0; }
+.trip-status { color: var(--coral); font-size: 12px; }
+.trip-identity { font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 3px; }
+.trip-customer, .trip-day { margin-top: 3px; }
+.trip-day, .trip-note { color: var(--muted); }
+.trip-money { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 11px 9px; margin: 12px 0 0; }
+.trip-money > div { min-width: 0; }
+.trip-money dt { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.trip-money dd { margin: 3px 0 0; font-size: 14px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.trip-eta, .trip-total { grid-column: 1 / -1; }
+.trip-total dd { font-size: 18px; }
+.trip-note { margin-top: 10px; }
+.journey-empty { padding-block: 20px; }
+.journey-empty .icon { width: 26px; height: 26px; margin-bottom: 10px; }
+.journey-empty p { margin-top: 7px; color: var(--muted); }
 .shop-stage { display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 106px; margin-top: -6px; }
 .shop-stage img { height: 106px; width: calc(100% - 90px); object-fit: contain; mix-blend-mode: multiply; }
 .shop-stage button { width: 44px; flex: 0 0 44px; background: transparent; border: 0; padding: 10px; }

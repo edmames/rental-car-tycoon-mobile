@@ -10,7 +10,7 @@
   const short = (n) => n >= 1000000 ? `Rp${(n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt` : `Rp${nf.format(Math.round(n / 1000))} rb`;
   const safe = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-  let storageOK = true, loadMessage = '', view = null, held = false, pendingRender = false, paused = false, graphicsLost = false;
+  let storageOK = true, loadMessage = '', view = null, held = false, pendingRender = false, paused = false, graphicsLost = false, activeStep = null;
   let selectedModel = 0, last = performance.now(), saveElapsed = 0, announcementTimer, pendingImport = null, pendingDispatch = null, pendingBank = null, world = null, lastPurchase = -Infinity;
   let sounds = false, audio = null, panelMarkup = '';
   const modelNames = Object.keys(E.MODELS);
@@ -47,7 +47,6 @@
     clearTimeout(announcementTimer); $('announcement').textContent = message; $('announcement').classList.add('show');
     announcementTimer = setTimeout(() => $('announcement').classList.remove('show'), duration);
   }
-  function dismissCoach() { $('coach').classList.add('dismissed'); }
   function chime(kind) {
     if (!sounds || document.hidden) return;
     try {
@@ -82,7 +81,6 @@
   function closeView() { view = null; render(); world?.invalidate(); }
   function pick(target) {
     if (!target || paused || graphicsLost) return;
-    dismissCoach();
     if (target.kind === 'customer') {
       if (!state().requests.some((r) => r.id === target.id)) return;
       view = view?.kind === 'customer' && view.id === target.id ? null : { kind: 'customer', id: target.id };
@@ -145,7 +143,15 @@
   }
   function officeMarkup() {
     const s = state();
-    return `${head('Buku rental', `HARI ${s.day} · ${E.clock(s)} · rating ${s.rating.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`)}<div class="balance-line"><strong>${money(s.cash)}</strong><small>${s.cars.length}/${E.capacity(s)} mobil</small></div><p class="book-note">Omzet ${short(s.dayRevenue)} / target ${short(E.goal(s))}</p><button class="journey-entry" data-action="bank">${icon('bank')}<span>Bank rental<small>Simpanan ${short(s.finance.savings)}, utang ${short(s.debt)}</small></span>${icon('arrow')}</button><div class="book-actions"><button data-action="shop">${icon('car')} Beli mobil</button><button data-action="team">${icon('team')} Tim rental</button><button data-action="journeys">${icon('clock')} Buku Perjalanan</button><button data-action="pause">${icon('pause')} Jeda & simpan</button></div><div class="book-foot"><button class="text-button" data-action="zone" data-zone="premium">${s.zones.premium ? 'Armada premium terbuka' : 'Buka armada premium'}</button><span class="eyebrow">${storageOK ? 'Tersimpan' : 'Belum tersimpan'}</span></div>`;
+    const goal = E.goal(s), targetRevenue = Math.min(s.dayRevenue, goal), goalPercent = Math.round(targetRevenue / goal * 100);
+    const milestone = (zone, label) => {
+      const required = E.ZONES[zone].trips, trips = Math.min(s.totalTrips, required), unlocked = s.zones[zone];
+      const status = unlocked ? 'Terbuka' : trips >= required ? 'Syarat perjalanan terpenuhi' : `${required - trips} perjalanan lagi`;
+      const statusMarkup = unlocked || trips >= required ? `<p class="progress-detail">${status}</p>` : '';
+      return `<div class="progress-item"><div class="progress-heading"><strong>${label}</strong><span>${trips} / ${required} perjalanan</span></div><div class="progress-track" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${required}" aria-valuenow="${trips}" aria-valuetext="${trips} dari ${required} perjalanan"><span style="width:${Math.round(trips / required * 100)}%"></span></div>${statusMarkup}</div>`;
+    };
+    const bonusNote = targetRevenue >= goal ? 'Target tercapai. Bonus Rp125 rb saat hari ditutup.' : 'Bonus Rp125 rb saat target tercapai dan hari ditutup.';
+    return `${head('Buku rental', `HARI ${s.day} · ${E.clock(s)} · rating ${s.rating.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`)}<div class="balance-line"><strong>${money(s.cash)}</strong><small>${s.cars.length}/${E.capacity(s)} mobil</small></div><section class="admin-progress" aria-label="Progres rental"><div class="progress-item"><div class="progress-heading"><strong>Target omzet harian</strong><span>${short(s.dayRevenue)} / ${short(goal)}</span></div><div class="progress-track" role="progressbar" aria-label="Target omzet harian" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goalPercent}" aria-valuetext="${money(s.dayRevenue)} dari ${money(goal)}"><span style="width:${goalPercent}%"></span></div><p class="progress-detail">${bonusNote}</p></div>${milestone('expansion', 'Lot +3 mobil')}${milestone('premium', 'Armada premium')}</section><button class="journey-entry" data-action="bank">${icon('bank')}<span>Bank rental<small>Simpanan ${short(s.finance.savings)}, utang ${short(s.debt)}</small></span>${icon('arrow')}</button><div class="book-actions"><button data-action="shop">${icon('car')} Beli mobil</button><button data-action="team">${icon('team')} Tim rental</button><button data-action="journeys">${icon('clock')} Buku Perjalanan</button><button data-action="pause">${icon('pause')} Jeda & simpan</button></div><div class="book-foot"><button class="text-button" data-action="zone" data-zone="premium">${s.zones.premium ? 'Armada premium terbuka' : 'Buka armada premium'}</button><span class="eyebrow">${storageOK ? 'Tersimpan' : 'Belum tersimpan'}</span></div>`;
   }
   function flowMarkup() {
     const s = state(), f = E.financeSummary(s), d = s.finance.day;
@@ -208,23 +214,34 @@
   }
   function nextStep() {
     const s = state(), returned = s.cars.filter((c) => c.status === 'idle' && c.needsInspection);
-    if (!storageOK) return { label: 'Simpan diblokir: unduh JSON', action: 'pause' };
-    if (returned.length) return { label: `${returned.length} mobil perlu diperiksa`, kind: 'car', id: returned[0].id };
-    const order = s.requests.find((r) => E.findCar(s, r));
-    if (order) return { label: `Tinjau order ${order.name.split(' ')[0]}`, kind: 'customer', id: order.id };
-    if (s.cars.some((c) => c.status === 'idle' && !E.ready(c))) return { label: 'Rawat mobil agar siap', kind: 'fleet' };
-    if (s.requests.length) return { label: 'Cek kebutuhan pelanggan', kind: 'customer', id: s.requests[0].id };
-    return { label: 'Pantau perjalanan aktif', kind: 'journeys', section: 'active' };
+    const officeTarget = { kind: 'staff', id: 'admin' };
+    if (!storageOK) return { label: 'Simpan diblokir: unduh JSON', hint: 'Buka Admin untuk mengunduh simpanan sebelum menutup game.', action: 'pause' };
+    if (returned.length) {
+      const car = returned[0];
+      return { label: `${returned.length} mobil perlu diperiksa`, hint: `Tap ${car.model} yang ditandai untuk periksa pengembalian.`, kind: 'car', id: car.id, worldTarget: { kind: 'car', id: car.id } };
+    }
+    const order = s.requests.find((r) => r.verification === 'verified' && E.cleared(r) && !E.riskInfo(r).requiresConfirmation && E.findCar(s, r));
+    if (order) return { label: `Tinjau order ${order.name.split(' ')[0]}`, hint: `Tap ${order.name.split(' ')[0]} yang ditandai, lalu tinjau kontrak.`, kind: 'customer', id: order.id, worldTarget: { kind: 'customer', id: order.id } };
+    const car = s.cars.find((c) => c.status === 'idle' && !c.needsInspection && !E.ready(c));
+    if (car) return { label: 'Rawat mobil agar siap', hint: `Tap ${car.model} yang ditandai untuk melihat perawatannya.`, kind: 'car', id: car.id, worldTarget: { kind: 'car', id: car.id } };
+    if (s.cars.some((c) => c.status === 'rented')) return { label: 'Pantau perjalanan aktif', hint: 'Buka Buku Perjalanan untuk melihat mobil yang sedang disewa.', kind: 'journeys', section: 'active', worldTarget: officeTarget };
+    return { label: 'Pantau progres rental', hint: 'Buka Admin untuk target harian dan progres armada.', kind: 'office', worldTarget: officeTarget };
   }
   function hud() {
     const s = state(), set = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+    activeStep = nextStep();
     $('hud').hidden = view?.kind === 'customer';
     set('hud-cash', s.cash >= 10000000 ? short(s.cash) : money(s.cash));
     $('hud-cash').title = `Kas operasional ${money(s.cash)}. Buka bank.`;
     set('hud-day', s.day > 999 ? `H ${nf.format(s.day)}` : `Hari ${s.day}`); set('hud-clock', paused ? 'Jeda' : E.clock(s));
     $('hud-day').title = `Hari ${s.day}`;
-    set('hud-task', nextStep().label);
+    set('hud-task', activeStep.label);
     set('hud-activity', `${s.requests.length} order, ${s.cars.filter((c) => c.status === 'rented').length} sewa`);
+    const target = activeStep.worldTarget;
+    $('hud-next').dataset.targetKind = target?.kind || ''; $('hud-next').dataset.targetId = target ? String(target.id) : '';
+    $('coach').dataset.targetKind = target?.kind || ''; $('coach').dataset.targetId = target ? String(target.id) : '';
+    set('coach', activeStep.hint || activeStep.label);
+    $('coach').hidden = Boolean(view || paused || graphicsLost);
   }
   function render() {
     if (held) { pendingRender = true; return; }
@@ -318,7 +335,7 @@
   }
   document.addEventListener('click', (event) => {
     const b = event.target.closest('button[data-action]'); if (!b || b.disabled) return;
-    const action = b.dataset.action, id = Number(b.dataset.id); dismissCoach();
+    const action = b.dataset.action, id = Number(b.dataset.id);
     if (action === 'close') closeView();
     else if (action === 'navigate' && !paused && !graphicsLost) {
       const kind = b.dataset.destination;
@@ -326,7 +343,7 @@
       view = view?.kind === kind ? null : { kind, section: kind === 'bank' ? 'summary' : 'active' }; render(); panel.scrollTop = 0;
     }
     else if (action === 'next-step' && !paused && !graphicsLost) {
-      const next = nextStep();
+      const next = (activeStep = nextStep());
       if (next.action === 'pause') openPause();
       else if (next.kind === 'customer' || next.kind === 'car') pick(next);
       else { view = { kind: next.kind, section: next.section }; render(); panel.scrollTop = 0; }
@@ -411,7 +428,7 @@
   window.addEventListener('pageshow', () => { last = performance.now(); world?.invalidate(); });
   function failed(message) { graphicsLost = true; save(); $('graphics-error').hidden = false; $('graphics-message').textContent = message; }
   try {
-    world = globalThis.RodaWorldV3.create({ canvas, overlay: $('needs'), getState: state,
+    world = globalThis.RodaWorldV3.create({ canvas, overlay: $('needs'), getState: state, getGuidance: () => activeStep,
       getSelection: () => ({ requestId: view?.kind === 'customer' ? view.id : null, carId: view?.kind === 'car' ? view.id : null }),
       isPaused: () => paused || graphicsLost || document.hidden, onPick: pick, onError: failed,
       getSaveWarning: () => !storageOK,
@@ -419,8 +436,6 @@
     });
   } catch (error) { console.error(error); failed('Mesin 3D tidak berhasil dimuat. Coba muat ulang.'); }
   save(); render();
-  if (state().tutorialDone) dismissCoach();
-  setTimeout(dismissCoach, 11000);
   if (loadMessage) announce(loadMessage, 6500);
   setInterval(() => {
     const now = performance.now(), dt = Math.min(.5, Math.max(0, (now - last) / 1000)); last = now;

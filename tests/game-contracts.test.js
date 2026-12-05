@@ -41,7 +41,7 @@ function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(sa
   };
   const context = vm.createContext(sandbox); vm.runInContext(source, context);
   return {
-    storage, element, boards, snapshot: () => clone(context.RodaApp.inspect()),
+    storage, element, boards, guidance: () => worldOptions.getGuidance(), snapshot: () => clone(context.RodaApp.inspect()),
     pick: (kind, id) => worldOptions.onPick({ kind, id }),
     click(action, id, data = {}) { listeners.get('click')({ target: { closest: () => ({ disabled: false, dataset: { action, id: String(id), ...data } }) } }); },
     importSave(data) { const text = typeof data === 'string' ? data : JSON.stringify(data); return element('import-save').handlers.get('change')({ target: { files: [{ size: Buffer.byteLength(text), text: async () => text }] } }); },
@@ -203,6 +203,46 @@ test('five destinations share one context, active state follows world picking an
   g.click('navigate', null, { destination: 'bank' }); assert.equal(g.element('hud').hidden, false);
   g.pick('staff', 'admin'); assert.equal(g.element('nav-office').attributes['aria-pressed'], 'true');
   g.click('shop'); assert.equal(g.element('nav-fleet').attributes['aria-pressed'], 'true');
+});
+
+test('one active step drives HUD, lower hint and a single safe world target', () => {
+  const s = E.createState();
+  s.cars = s.cars.map((car) => E.createCar(car.model, car.id));
+  s.requests = [
+    E.request(20, 'school', { orderType: 'premium', payout: 600000, contract: { route: 'out-of-town', schedule: 'tight' } }),
+    E.request(21, 'scammer', { verification: 'pending' }),
+    E.request(22, 'school')
+  ];
+  s.nextBookingId = 23; s.spawnIn = 60;
+  const g = harness({ saved: s }), step = g.guidance();
+  assert.equal(step.kind, 'customer'); assert.equal(step.id, 22);
+  assert.equal(step.worldTarget.kind, 'customer'); assert.equal(step.worldTarget.id, 22);
+  assert.equal(g.element('hud-task').textContent, step.label);
+  assert.equal(g.element('coach').textContent, step.hint);
+  assert.equal(g.element('hud-next').dataset.targetId, '22');
+  assert.equal(g.element('coach').dataset.targetId, '22');
+  g.click('next-step'); assert.equal(g.snapshot().view.kind, 'customer'); assert.equal(g.snapshot().view.id, 22);
+
+  const unsafeOnly = { ...s, requests: s.requests.slice(0, 2), nextBookingId: 22 };
+  const fallback = harness({ saved: unsafeOnly }).guidance();
+  assert.equal(fallback.kind, 'office');
+  assert.deepEqual({ ...fallback.worldTarget }, { kind: 'staff', id: 'admin' });
+  assert(!['20', '21'].includes(String(fallback.id)));
+});
+
+test('Admin shows daily bonus progress and expansion/premium trip thresholds without mutating the save', () => {
+  for (const trips of [0, 3, 6]) {
+    const s = E.createState(); s.totalTrips = trips;
+    const g = harness({ saved: s }), before = g.snapshot().state;
+    g.click('navigate', null, { destination: 'office' });
+    const markup = g.element('context').innerHTML;
+    for (const text of ['Target omzet harian', 'Bonus Rp125 rb saat target tercapai dan hari ditutup.', 'Lot +3 mobil', 'Armada premium', `${Math.min(trips, 3)} / 3 perjalanan`, `${Math.min(trips, 6)} / 6 perjalanan`]) assert(markup.includes(text), text);
+    assert(markup.includes('aria-label="Target omzet harian"'));
+    assert(markup.includes('aria-label="Lot +3 mobil"'));
+    assert(markup.includes('aria-label="Armada premium"'));
+    assert.equal(g.snapshot().state.totalTrips, before.totalTrips);
+    assert.equal(g.snapshot().state.cash, before.cash);
+  }
 });
 
 test('bank confirms exact balances, pauses time, cancels atomically and consumes a confirmation once', () => {

@@ -1,14 +1,14 @@
 {
   "status": "PASS",
   "focus": "full",
-  "startedAt": "2026-12-05T06:26:35.680Z",
+  "startedAt": "2026-12-05T07:44:47.545Z",
   "saveVersion": 6,
   "sourceHashes": {
-    "index.html": "ddb491564ee4edf47ce1fe41074788770832aa23963ed090fdbbccca6735c3d6",
+    "index.html": "1d535ddc175b62d97d9fd9fc0dfb725a09db33ebe3e8cfbbd8689904042c584b",
     "engine.js": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66",
-    "game.js": "5d0fffabefe3e18d0e59bc316bf3df6f8420385b194ddb5ccb4691ec5d9adf2c",
-    "game.css": "66a4d01ced64a3da321934fa737eebcc53cf603764a6b563874093ba6a950c79",
-    "tests/mobile-qa.mjs": "0fce934703601e67ab04eb36fbd489a7e4a622a616de0db17555dc5df0f60eee",
+    "game.js": "eb764e8c823dafee1c5d2c9e7e7065105ce5a10a859e8208ed8636c9ceba9337",
+    "game.css": "28d149a6a3f429cfe52f8ab42b0b8a77f5c05cd9498e9f31f208c725eb652952",
+    "tests/mobile-qa.mjs": "ae90addab2631c63dffe0de4fdfa0a58571dd516be2f24f83c9bd4e99ce5e2a4",
     "tests/fixtures/save-v4.cjs": "063c907ce553aea3b6d040cd498871c78c17189dbb976372a35bd339ea499b0b",
     "tests/fixtures/save-v5.cjs": "05393b0ad530222082230772f21d7760809039d78a349bc1b77aeca1f4d04bd2"
   },
@@ -480,6 +480,105 @@
       "tapTargets44px": true,
       "noHorizontalOverflow": true,
       "clearOfHUDAndNavigation": true
+    }
+  ],
+  "adminChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    }
+  ],
+  "guidanceChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
     }
   ],
   "navigationChecks": [
@@ -1161,8 +1260,8 @@
   "recoveryChecks": [
     {
       "mode": "bank-confirmation",
-      "drawsBefore": 20,
-      "drawsAfter": 21,
+      "drawsBefore": 29,
+      "drawsAfter": 30,
       "shadowRecreated": true,
       "size": [
         360,
@@ -1171,8 +1270,8 @@
     },
     {
       "mode": "playing",
-      "drawsBefore": 5,
-      "drawsAfter": 7,
+      "drawsBefore": 4,
+      "drawsAfter": 6,
       "shadowRecreated": true,
       "size": [
         390,
@@ -1185,8 +1284,8 @@
     },
     {
       "mode": "player-paused",
-      "drawsBefore": 22,
-      "drawsAfter": 23,
+      "drawsBefore": 28,
+      "drawsAfter": 29,
       "shadowRecreated": true,
       "size": [
         390,
@@ -1199,8 +1298,8 @@
     },
     {
       "mode": "player-paused-hidden-resized",
-      "drawsBefore": 23,
-      "drawsAfter": 24,
+      "drawsBefore": 29,
+      "drawsAfter": 30,
       "shadowRecreated": true,
       "size": [
         360,
@@ -1243,6 +1342,7 @@
   ],
   "screenshots": [
     "hud-navigation-320-690.png",
+    "admin-progress-320-690.png",
     "bank-summary-320-690.png",
     "bank-confirm-320-690.png",
     "bank-savings-320-690.png",
@@ -1259,6 +1359,7 @@
     "cash-records-360-780.png",
     "fleet-360-780.png",
     "hud-navigation-390-844.png",
+    "admin-progress-390-844.png",
     "bank-summary-390-844.png",
     "bank-confirm-390-844.png",
     "bank-savings-390-844.png",
@@ -1360,6 +1461,6 @@
   ],
   "clockPolicy": "Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.",
   "inputPolicy": "Live DOM targets use Playwright locator.tap actionability checks for stable geometry and hit testing, including world labels after queue reindexing. Frozen-clock fixtures use measured touchscreen taps and explicit clock steps. No forced or synthetic DOM clicks.",
-  "finishedAt": "2026-12-05T06:40:32.878Z",
+  "finishedAt": "2026-12-05T07:55:24.272Z",
   "note": "Headless Chromium software WebGL; measured FPS is diagnostic, not a physical-phone performance claim. Advanced screenshots use explicit saved-game fixtures. Gameplay actions use touch; diagnostics never mutate production game state."
 }

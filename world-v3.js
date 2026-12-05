@@ -125,7 +125,7 @@
     return { root, facilities };
   }
   function create(options) {
-    const { canvas, overlay, getState, getSelection, isPaused, onPick, onError, onReady, getSaveWarning } = options;
+    const { canvas, overlay, getState, getSelection, getGuidance, isPaused, onPick, onError, onReady, getSaveWarning } = options;
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' }); }
     catch { onError('HP ini belum menyediakan WebGL. Aktifkan akselerasi grafis lalu coba lagi.'); return null; }
@@ -194,7 +194,7 @@
       return { model, design, goal: v(point), exiting: false, boarded: null, until: 0 };
     }
     function desired(car) { return car.status === 'rented' ? 'out' : car.status === 'care' && !['queued', 'returning'].includes(car.care.phase) ? `bay:${car.care.action}` : 'home'; }
-    function syncCars(s, dt) {
+    function syncCars(s, dt, worldTarget) {
       for (const [id, item] of cars) if (!s.cars.some((c) => c.id === id)) { if (activeDrive === item) activeDrive = null; free(item.model); cars.delete(id); removeTag(`car-${id}`); }
       for (const [index, car] of s.cars.entries()) {
         let item = cars.get(car.id);
@@ -246,9 +246,10 @@
         label.element.hidden = !item.model.visible || Boolean(item.path) || car.status === 'rented';
         label.element.classList.toggle('attention', car.needsInspection || (!E.ready(car) && car.status === 'idle'));
         label.element.classList.toggle('match', Boolean(match));
+        label.element.classList.toggle('active-step', worldTarget?.kind === 'car' && String(worldTarget.id) === String(car.id));
       }
     }
-    function syncActors(s, dt) {
+    function syncActors(s, dt, worldTarget) {
       for (const [index, request] of s.requests.entries()) {
         const design = catalog.forRequest(request), spot = spots[index];
         let item = customers.get(request.id);
@@ -263,6 +264,7 @@
         setTag(label, request.verification === 'verified' ? request.orderType === 'premium' ? 'star' : need.icon : 'document', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z], getSelection().requestId === request.id);
         label.element.dataset.role = request.persona; label.element.classList.toggle('urgent', request.patience < 15);
         label.element.style.setProperty('--patience', request.patience / request.maxPatience);
+        label.element.classList.toggle('active-step', worldTarget?.kind === 'customer' && String(worldTarget.id) === String(request.id));
         label.element.setAttribute('aria-label', `${design.label}: ${copy}. ${Math.ceil(request.patience)} detik. Tap pilih pelanggan.`);
       }
       for (const [id, item] of customers) if (!s.requests.some((r) => r.id === id)) {
@@ -291,6 +293,7 @@
         if (role === 'admin' && getSaveWarning?.()) copy = 'Simpan tak tersedia';
         setTag(label, role === 'admin' ? getSaveWarning?.() ? 'info' : 'key' : role === 'cleaner' ? 'wash' : 'tool', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z]);
         label.element.dataset.role = role;
+        label.element.classList.toggle('active-step', worldTarget?.kind === 'staff' && String(worldTarget.id) === role);
       }
     }
     const foam = new THREE.Group(); scene.add(foam);
@@ -350,7 +353,8 @@
       // Transfers must keep up with the simulation even when WebGL renders below 10 FPS.
       const elapsed = last ? Math.min(.5, (now - last) / 1000) : 0;
       const dt = isPaused() ? 0 : elapsed; time += dt; last = now; lastDraw = now;
-      const s = getState(); syncCars(s, dt); syncActors(s, dt); effects(s); placeLabels();
+      const s = getState(), guidance = getGuidance?.(), worldTarget = guidance?.worldTarget;
+      syncCars(s, dt, worldTarget); syncActors(s, dt, worldTarget); effects(s); placeLabels();
       try { renderer.render(scene, camera); }
       catch { lost = true; readyPending = true; last = 0; onError('Grafis belum berhasil dimuat. Progres diamankan. Coba muat ulang.'); return; }
       // A restored event alone does not prove that Three.js submitted a new frame.

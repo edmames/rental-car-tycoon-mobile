@@ -13,7 +13,7 @@
 
 Keep the local native HTML/Three.js game, Indonesian copy, approved V3 art, daylight palette, all eight models, and tap-only world interactions. No desktop conversion, WASD movement, investors, leasing, insurance, multiplayer, open world, or permanent vehicle loss.
 
-The compact HUD exposes operating cash, day/time, pause, actionable next step, and actual queued/active counts. It hides during customer contract selection. Admin, Bank, Armada, Perjalanan, and Catatan share one contextual sheet; the selected bottom destination follows world picking, and tapping an open root again closes it. Fleet entries open the existing inspection/care controls rather than another simulation system.
+The compact HUD exposes operating cash, day/time, pause, actionable next step, and actual queued/active counts. The lower hint and single marked world target follow that same step; automatic guidance skips unverified documents and orders that require risk confirmation. It hides during customer contract selection. Admin, Bank, Armada, Perjalanan, and Catatan share one contextual sheet; Admin shows the current daily turnover goal/closing bonus and the 3-trip expansion and 6-trip premium-fleet milestones. The selected bottom destination follows world picking, and tapping an open root again closes it. Fleet entries open the existing inspection/care controls rather than another simulation system.
 
 Bank has Ringkasan, Simpanan, and Pinjaman sections. Cash records show all 40 retained transactions, exact amounts, transaction categories, and daily movement; journey results remain an independent 20-entry book.
 
@@ -51,6 +51,7 @@ Bank has Ringkasan, Simpanan, and Pinjaman sections. Cash records show all 40 re
 | Confirmation atomicity | Production `game.js` controller tests cover before/after amounts, paused time, cancellation, Escape, reload, duplicate acceptance, pause/reset/import replacement, blocked storage, hidden tabs, and WebGL recovery. |
 | Migration accuracy | Frozen V3/V4/V5 fixtures, primary/backup/import/reload, preserved old raw backup, exact active fare/payment/history, zero invented flows, partial-day disclosure, and rollover. |
 | Mobile shell | Browser checks at 320×690, 360×780, 390×740, 390×844, and 430×932: five touch destinations, selected state, root-tap closing, 44px targets, 12px text, no page/horizontal overflow, and no needs obscured by the shell. |
+| Onboarding and Admin progress | Controller tests reject risky/unverified requests as automatic targets and prove the HUD, lower hint, and world marker share one safe step. Browser checks verify one marked target at all mobile sizes and inspect daily target/bonus plus 3/6-trip progress; Admin captures are isolated at 320×690 and 390×844. |
 | Bank/fleet/cash panels | Empty and populated balances, touch deposit/withdraw/manual repayment, paused before/after confirmation, exact incoming/outgoing/change, persisted balances, and internally scrollable fields. |
 | Edge layouts | Actual CDP safe-area override (24px top, 34px bottom), maximum imported money/day at 320px, debt-cap reason, and touch access to the oldest cash row and migrated partial-day explanation. |
 | Live emergency flow | One loan, an actual rental return, 10% automatic repayment, refreshed cash/debt/HUD, WebGL loss during confirmation, and actual JSON download/import/reload. |

@@ -150,6 +150,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .need-face .icon { width: 15px; height: 15px; flex-basis: 15px; }
 .world-need.urgent:not(.selected) .need-face { border-color: var(--coral); background: var(--cream); }
+.world-need.active-step .need-face { outline: 2px solid var(--coral); outline-offset: 2px; }
 .world-need.urgent .need-face::before {
   content: "";
   position: absolute;
@@ -229,6 +230,13 @@ h1, h2, h3, p { margin: 0; }
 .balance-line strong { font-size: 24px; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
 .balance-line small { font-size: 12px; color: var(--muted); }
 .book-note { margin-top: 6px; color: var(--muted); }
+.admin-progress { display: grid; gap: 8px; margin-top: 9px; }
+.progress-item { min-width: 0; }
+.progress-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.35; }
+.progress-heading > span { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.progress-track { height: 7px; margin-top: 4px; overflow: hidden; border-radius: var(--radius-meter); background: #d6dfd0; }
+.progress-track > span { display: block; height: 100%; background: #608b78; }
+.progress-detail { margin-top: 3px; color: var(--muted); font-size: 12px !important; }
 .book-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 .book-actions button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 6px; font-size: 12px; }
 .book-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; gap: 8px; }
@@ -360,8 +368,7 @@ dialog .bank-amount { font-size: 28px; line-height: 1.3; font-weight: 700; font-
   line-height: 1.4;
   pointer-events: none;
 }
-.coach { bottom: var(--sheet-bottom); transition: opacity .25s var(--ease); }
-.coach.dismissed { opacity: 0; }
+.coach { bottom: var(--sheet-bottom); }
 .announcement { top: var(--hud-clear); opacity: 0; transition: opacity .18s var(--ease), translate .18s var(--ease); translate: 0 -6px; }
 .context.contract-panel:not([hidden]) ~ .announcement { top: max(8px, env(safe-area-inset-top)); }
 .announcement.show { opacity: 1; translate: 0 0; }

@@ -14,9 +14,9 @@ const v5Save = require('./fixtures/save-v5.cjs');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const focus = process.env.RODA_QA_FOCUS;
 assert(!focus || ['scroll', 'persistence', 'finance', 'recovery'].includes(focus), 'RODA_QA_FOCUS must be scroll, persistence, finance or recovery');
-const out = focus ? path.join('/tmp/opencode', `roda-qa-${focus}`) : path.join(root, 'qa/finance'); fs.mkdirSync(out, { recursive: true });
+const out = process.env.RODA_QA_OUT ? path.resolve(process.env.RODA_QA_OUT) : focus ? path.join('/tmp/opencode', `roda-qa-${focus}`) : path.join(root, 'qa/finance'); fs.mkdirSync(out, { recursive: true });
 const sourceHashes = () => Object.fromEntries(['index.html', 'engine.js', 'game.js', 'game.css', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs', 'tests/fixtures/save-v5.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
-const report = { status: 'RUNNING', focus: focus || 'full', startedAt: new Date().toISOString(), saveVersion: E.VERSION, sourceHashes: sourceHashes(), viewportChecks: [], financeChecks: [], navigationChecks: [], contractChecks: [], journeyChecks: [], scrollChecks: [], persistenceChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], browserCrashes: [], diagnostics: [], recoveryChecks: [], raycastChecks: [], screenshots: [] };
+const report = { status: 'RUNNING', focus: focus || 'full', startedAt: new Date().toISOString(), saveVersion: E.VERSION, sourceHashes: sourceHashes(), viewportChecks: [], financeChecks: [], adminChecks: [], guidanceChecks: [], navigationChecks: [], contractChecks: [], journeyChecks: [], scrollChecks: [], persistenceChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], browserCrashes: [], diagnostics: [], recoveryChecks: [], raycastChecks: [], screenshots: [] };
 report.clockPolicy = 'Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.';
 report.inputPolicy = 'Live DOM targets use Playwright locator.tap actionability checks for stable geometry and hit testing, including world labels after queue reindexing. Frozen-clock fixtures use measured touchscreen taps and explicit clock steps. No forced or synthetic DOM clicks.';
 const lockPath = path.join('/tmp/opencode', `roda-mobile-${createHash('sha256').update(root).digest('hex').slice(0, 16)}.lock`);
@@ -392,6 +392,33 @@ async function checkNavigation(page, width, height) {
   }
   report.navigationChecks.push({ width, height, destinations: 5, repeatedTapCloses: true, singleSelectedState: true, minFont: 12, minTarget: 44, HUDHeight: data.hud.height, navHeight: data.nav.height });
 }
+async function checkGuidance(page, width, height) {
+  const data = await page.evaluate(() => {
+    const hud = document.getElementById('hud-next'), coach = document.getElementById('coach');
+    const targets = [...document.querySelectorAll('.world-need.active-step')].map((e) => ({ kind: e.dataset.kind, id: e.dataset.id }));
+    return { label: document.getElementById('hud-task').textContent, coach: coach.textContent, coachHidden: coach.hidden, targetKind: hud.dataset.targetKind, targetId: hud.dataset.targetId, coachTargetKind: coach.dataset.targetKind, coachTargetId: coach.dataset.targetId, targets };
+  });
+  assert(data.label.length > 0 && data.coach.length > 0);
+  assert.equal(data.coachHidden, false, 'active lower hint should be visible on the world screen');
+  assert.equal(data.targets.length, 1, 'exactly one world target is marked for the current step');
+  assert.deepEqual(data.targets[0], { kind: data.targetKind, id: data.targetId });
+  assert.deepEqual([data.coachTargetKind, data.coachTargetId], [data.targetKind, data.targetId]);
+  report.guidanceChecks.push({ width, height, sameStepSource: true, oneMarkedWorldTarget: true, target: data.targets[0] });
+}
+async function checkAdminProgress(page, width, height) {
+  const data = await page.evaluate(() => {
+    const panel = document.getElementById('context'), bounds = panel.getBoundingClientRect().toJSON();
+    const bars = [...panel.querySelectorAll('.admin-progress [role="progressbar"]')].map((bar) => ({ label: bar.getAttribute('aria-label'), now: Number(bar.getAttribute('aria-valuenow')), max: Number(bar.getAttribute('aria-valuemax')) }));
+    const fonts = [...panel.querySelectorAll('.admin-progress *')].filter((e) => e.getClientRects().length).map((e) => parseFloat(getComputedStyle(e).fontSize));
+    return { text: panel.innerText, bars, fonts, bounds, overflow: panel.scrollWidth > panel.clientWidth };
+  });
+  assert(data.bounds.left >= 0 && data.bounds.right <= width && data.bounds.bottom <= height);
+  assert.equal(data.overflow, false, `Admin progress horizontal overflow at ${width}px`);
+  for (const expected of ['Target omzet harian', 'Bonus Rp125 rb', 'Lot +3 mobil', 'Armada premium', '0 / 3 perjalanan', '0 / 6 perjalanan']) assert(data.text.includes(expected), `${width}px Admin missing ${expected}`);
+  assert.deepEqual(data.bars.map(({ label, now, max }) => [label, now, max]), [['Target omzet harian', 0, 100], ['Lot +3 mobil', 0, 3], ['Armada premium', 0, 6]]);
+  assert(data.fonts.every((font) => font >= 12), `Admin progress font below 12px at ${width}px`);
+  report.adminChecks.push({ width, height, targetAndBonus: true, expansion3Trips: true, premium6Trips: true, readable: true, noHorizontalOverflow: true });
+}
 async function checkBankConfirmation(page, width, height, expected) {
   const data = await page.locator('#pause-dialog').evaluate((d) => ({ text: d.innerText, rect: d.getBoundingClientRect().toJSON(), overflow: d.scrollWidth > d.clientWidth, elements: [...d.querySelectorAll('h2, p, dt, dd, button')].map((e) => ({ text: e.textContent, rect: e.getBoundingClientRect().toJSON(), font: parseFloat(getComputedStyle(e).fontSize), button: e.tagName === 'BUTTON' })) }));
   assert(data.rect.left >= 0 && data.rect.right <= width && data.rect.top >= 0 && data.rect.bottom <= height && !data.overflow);
@@ -426,7 +453,9 @@ try {
     for (const [w, h] of [[320, 690], [360, 780], [390, 844], [430, 932], [390, 740]]) {
       const fixture = E.createState(); fixture.debt = 250000;
       const bank = await open(w, h, fixture, { staticClock: true });
-      await checkNavigation(bank, w, h); await checkLayout(bank, w, h); await shot(bank, `hud-navigation-${w}-${h}`);
+      await checkNavigation(bank, w, h); await checkLayout(bank, w, h); await checkGuidance(bank, w, h); await shot(bank, `hud-navigation-${w}-${h}`);
+      await navigate(bank, 'office'); await checkAdminProgress(bank, w, h);
+      if ((w === 320 && h === 690) || (w === 390 && h === 844)) await shot(bank, `admin-progress-${w}-${h}`);
       await navigate(bank, 'bank'); await checkFinanceLayout(bank, w, h, 'bank-summary'); await shot(bank, `bank-summary-${w}-${h}`);
       await bankSection(bank, 'savings'); await checkFinanceLayout(bank, w, h, 'bank-savings-empty');
       assert.equal(await bank.locator('[data-bank="withdraw"]:enabled').count(), 0);

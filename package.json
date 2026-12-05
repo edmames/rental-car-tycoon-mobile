@@ -5,7 +5,7 @@
   "description": "Portrait tap-only 3D Indonesian rental tycoon",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check engine.js && node --check world-v3.js && node --check game.js && node --check vehicles-3d.js && node --check characters-3d.js && node --check tests/mobile-qa.mjs",
+    "check": "node --check engine.js && node --check world-v3.js && node --check game.js && node --check vehicles-3d.js && node --check characters-3d.js && node --check materials-3d.js && node --check world-props.js && node --check camera-controls.js && node --check tests/mobile-qa.mjs",
     "qa:mobile": "node tests/mobile-qa.mjs"
   },
   "devDependencies": {

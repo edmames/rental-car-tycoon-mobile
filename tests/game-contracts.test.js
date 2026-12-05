@@ -18,7 +18,7 @@ function fixture() {
 // Execute the complete production controller; replace only DOM, storage, time and WebGL boundaries.
 function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(saved)]]), roll = .9, blocked = false } = {}) {
   const elements = new Map(), listeners = new Map(), boards = [];
-  let now = 0, interval, worldOptions;
+  let now = 0, interval, worldOptions, cameraResets = 0;
   const element = (id) => {
     if (!elements.has(id)) {
       const classes = new Set(), handlers = new Map();
@@ -37,7 +37,7 @@ function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(sa
     localStorage: { getItem(key) { if (blocked) throw new Error('Storage blocked'); return storage.get(key) ?? null; }, setItem(key, value) { if (blocked) throw new Error('Storage blocked'); storage.set(key, value); } },
     performance: { now: () => now }, setTimeout: () => 1, clearTimeout() {}, setInterval(fn) { interval = fn; },
     RodaEngine: { ...E, create: (s) => E.create(s, () => roll) },
-    RodaWorldV3: { create(options) { worldOptions = options; return { invalidate() {}, reset() {}, board(id, carId) { boards.push({ id, carId }); }, inspect: () => ({ draws: 3 }) }; } }
+    RodaWorldV3: { create(options) { worldOptions = options; return { invalidate() {}, reset() {}, resetCamera() { cameraResets++; }, board(id, carId) { boards.push({ id, carId }); }, inspect: () => ({ draws: 3 }) }; } }
   };
   const context = vm.createContext(sandbox); vm.runInContext(source, context);
   return {
@@ -49,10 +49,18 @@ function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(sa
     lose() { worldOptions.onError('Konteks WebGL hilang'); }, restore() { worldOptions.onReady(); },
     cancel() { element('pause-dialog').handlers.get('cancel')({ preventDefault() {} }); },
     hidden(value) { document.hidden = value; listeners.get('visibilitychange')(); },
-    get pausedRenderer() { return worldOptions.isPaused(); }, get saveWarning() { return worldOptions.getSaveWarning(); }
+    get pausedRenderer() { return worldOptions.isPaused(); }, get saveWarning() { return worldOptions.getSaveWarning(); }, get cameraResets() { return cameraResets; }
   };
 }
 function confirmView(g, id = 4, carId = 1) { g.pick('customer', id); g.click('review', id); g.pick('car', carId); }
+
+test('camera reset only delegates the view and never resets a rental or bank balance; paused/graphics guards apply', () => {
+  const g = harness(), before = g.snapshot().state;
+  g.click('camera-reset'); assert.equal(g.cameraResets, 1); assert.deepEqual(g.snapshot().state, before);
+  g.click('pause'); g.click('camera-reset'); assert.equal(g.cameraResets, 1);
+  g.click('resume'); g.lose(); g.click('camera-reset'); assert.equal(g.cameraResets, 1);
+  g.restore(); g.click('camera-reset'); assert.equal(g.cameraResets, 2); assert.deepEqual(g.snapshot().state, before);
+});
 
 test('production controller gates review, pauses risk confirmation, cancels without DP and ignores duplicate confirmations', () => {
   const g = harness();

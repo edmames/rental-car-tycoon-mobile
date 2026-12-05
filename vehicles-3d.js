@@ -37,6 +37,7 @@
   function quad(parent, points, surface) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 1, 0], 2));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
     geometry.computeVertexNormals();
     return mesh(parent, geometry, surface);
@@ -125,7 +126,7 @@
     return geometry;
   }
 
-  function build(car) {
+  function build(car, surfaces = null) {
     const design = catalog.forCar(car);
     const { width: w, length: l, height: h, belt, wheelRadius: r, wheelbase } = design;
     const group = new THREE.Group();
@@ -133,14 +134,16 @@
     group.userData = { kind: 'car', id: car.id, design: design.name, wheels: [] };
     const shell = new THREE.Group();
     group.add(shell);
-    const paint = material(catalog.paintFor(car), { roughness: .34, metalness: .22 });
+    const paint = surfaces ? surfaces.paint(catalog.paintFor(car)) : material(catalog.paintFor(car), { roughness: .34, metalness: .22 });
+    const glassSurface = surfaces?.glass || glass, tireSurface = surfaces?.rubber || rubber;
+    const cabinSurface = surfaces?.interior || trim;
     mesh(shell, bodyGeometry(design), paint);
     const [rearFoot, rearRoof, frontRoof, frontFoot] = design.roof.map((z) => z * l);
     const topW = w * design.roofWidth / 2, bottomW = w * .47;
 
     // Separate side glass, sloping screens, curved roof and visible A/B/C pillars.
     for (const side of [-1, 1]) {
-      quad(shell, [[side * bottomW, belt, rearFoot], [side * topW, h - .045, rearRoof], [side * topW, h - .045, frontRoof], [side * bottomW, belt, frontFoot]], glass);
+      quad(shell, [[side * bottomW, belt, rearFoot], [side * topW, h - .045, rearRoof], [side * topW, h - .045, frontRoof], [side * bottomW, belt, frontFoot]], glassSurface);
       bar(shell, [side * bottomW, belt, rearFoot], [side * topW, h, rearRoof], .042, paint);
       bar(shell, [side * bottomW, belt, frontFoot], [side * topW, h, frontRoof], .038, paint);
       bar(shell, [side * bottomW, belt + .015, rearFoot], [side * bottomW, belt + .015, frontFoot], .022, chrome);
@@ -151,13 +154,19 @@
       }
       for (const z of [-l * .17, l * .12]) box(shell, [.035, .034, .15], [side * w * .503, belt * .91, z], chrome);
       box(shell, [.14, .1, .23], [side * (w * .51 + .05), belt + .05, frontFoot - .1], paint);
-      box(shell, [.022, .072, .17], [side * (w * .51 + .12), belt + .05, frontFoot - .105], glass);
+      box(shell, [.022, .072, .17], [side * (w * .51 + .12), belt + .05, frontFoot - .105], glassSurface);
       // Sill and subtle character line follow each model's length.
       bar(shell, [side * w * .49, .29, -wheelbase * .34], [side * w * .49, .29, wheelbase * .34], .03, design.body === 'tall-suv' ? chrome : paint);
       bar(shell, [side * w * .502, belt * .79, -l * .4], [side * w * .502, belt * .79, l * .38], .011, paint);
     }
-    quad(shell, [[-bottomW, belt, frontFoot], [-topW, h - .04, frontRoof], [topW, h - .04, frontRoof], [bottomW, belt, frontFoot]], glass);
-    quad(shell, [[bottomW, belt, rearFoot], [topW, h - .04, rearRoof], [-topW, h - .04, rearRoof], [-bottomW, belt, rearFoot]], glass);
+    quad(shell, [[-bottomW, belt, frontFoot], [-topW, h - .04, frontRoof], [topW, h - .04, frontRoof], [bottomW, belt, frontFoot]], glassSurface);
+    quad(shell, [[bottomW, belt, rearFoot], [topW, h - .04, rearRoof], [-topW, h - .04, rearRoof], [-bottomW, belt, rearFoot]], glassSurface);
+    // Seats and dash are deliberately simple; no transmission/refraction pass on phones.
+    for (const x of [-w * .23, w * .23]) {
+      box(shell, [w * .32, .16, .42], [x, belt - .12, frontRoof - .23], cabinSurface);
+      box(shell, [w * .29, .29, .12], [x, belt + .05, frontRoof - .44], cabinSurface);
+    }
+    box(shell, [w * .77, .12, .22], [0, belt + .02, frontFoot - .14], cabinSurface);
     // Roof is a low cambered loft, not another box stacked on the chassis.
     const crown = h + .006;
     for (const side of [-1, 1]) {
@@ -167,7 +176,7 @@
     bar(shell, [-topW, h - .02, frontRoof], [topW, h - .02, frontRoof], .024, paint);
     bar(shell, [-topW, h - .02, rearRoof], [topW, h - .02, rearRoof], .025, paint);
     if (design.body === 'low-sedan') {
-      box(shell, [topW * 1.5, .014, (frontRoof - rearRoof) * .38], [0, h + .016, (rearRoof + frontRoof) * .4], glass);
+      box(shell, [topW * 1.5, .014, (frontRoof - rearRoof) * .38], [0, h + .016, (rearRoof + frontRoof) * .4], glassSurface);
     }
     if (design.rails) for (const side of [-1, 1]) {
       bar(shell, [side * topW * .86, h + .075, rearRoof], [side * topW * .86, h + .075, frontRoof], .022, chrome);
@@ -196,13 +205,11 @@
       box(shell, [.38, .12, .025], [0, design.clearance + .2, z], plate);
       box(shell, [.25, .022, .028], [0, design.clearance + .21, z + Math.sign(z) * .015], trim);
     }
-    batch(shell);
-
     for (const side of [-1, 1]) for (const axle of [-1, 1]) {
       const wheel = new THREE.Group();
       wheel.name = 'rolling-wheel';
       wheel.position.set(side * w * .485, r, axle * wheelbase / 2);
-      const tire = mesh(wheel, new THREE.CylinderGeometry(r, r, .18, 16), rubber);
+      const tire = mesh(wheel, new THREE.CylinderGeometry(r, r, .18, 20), tireSurface);
       tire.rotation.z = Math.PI / 2;
       const rim = mesh(wheel, new THREE.CylinderGeometry(r * .64, r * .64, .19, 12), chrome);
       rim.rotation.z = Math.PI / 2;
@@ -217,6 +224,7 @@
       const arch = mesh(shell, new THREE.TorusGeometry(r + .055, .026, 5, 18, Math.PI), design.body === 'tall-suv' ? trim : paint, side * w * .503, r, axle * wheelbase / 2);
       arch.rotation.y = Math.PI / 2;
     }
+    batch(shell);
     // Procedural dust patches can be faded without changing the paint colour.
     const dustMaterial = material('#8f7d5e', { transparent: true, opacity: 0, depthWrite: false });
     const dust = new THREE.Group();
@@ -237,6 +245,7 @@
     group.userData.dust = dustMaterial;
     group.userData.designSpec = design;
     group.userData.ownedMaterials = [paint, dustMaterial, selection.material];
+    group.userData.surfaces = { paint, glass: glassSurface, rubber: tireSurface, interior: cabinSurface };
     return group;
   }
 

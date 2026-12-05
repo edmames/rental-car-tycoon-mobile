@@ -13,10 +13,11 @@ const v4Save = require('./fixtures/save-v4.cjs');
 const v5Save = require('./fixtures/save-v5.cjs');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const focus = process.env.RODA_QA_FOCUS;
-assert(!focus || ['scroll', 'persistence', 'finance', 'recovery'].includes(focus), 'RODA_QA_FOCUS must be scroll, persistence, finance or recovery');
+assert(!focus || ['scroll', 'persistence', 'finance', 'recovery', 'camera'].includes(focus), 'RODA_QA_FOCUS must be scroll, persistence, finance, recovery or camera');
 const out = process.env.RODA_QA_OUT ? path.resolve(process.env.RODA_QA_OUT) : focus ? path.join('/tmp/opencode', `roda-qa-${focus}`) : path.join(root, 'qa/finance'); fs.mkdirSync(out, { recursive: true });
-const sourceHashes = () => Object.fromEntries(['index.html', 'engine.js', 'game.js', 'game.css', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs', 'tests/fixtures/save-v5.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
+const sourceHashes = () => Object.fromEntries(['index.html', 'engine.js', 'game.js', 'game.css', 'world-v3.js', 'vehicles-3d.js', 'characters-3d.js', 'camera-controls.js', 'materials-3d.js', 'world-props.js', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs', 'tests/fixtures/save-v5.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
 const report = { status: 'RUNNING', focus: focus || 'full', startedAt: new Date().toISOString(), saveVersion: E.VERSION, sourceHashes: sourceHashes(), viewportChecks: [], financeChecks: [], adminChecks: [], guidanceChecks: [], navigationChecks: [], contractChecks: [], journeyChecks: [], scrollChecks: [], persistenceChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], browserCrashes: [], diagnostics: [], recoveryChecks: [], raycastChecks: [], screenshots: [] };
+report.cameraChecks = []; report.materialChecks = [];
 report.clockPolicy = 'Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.';
 report.inputPolicy = 'Live DOM targets use Playwright locator.tap actionability checks for stable geometry and hit testing, including world labels after queue reindexing. Frozen-clock fixtures use measured touchscreen taps and explicit clock steps. No forced or synthetic DOM clicks.';
 const lockPath = path.join('/tmp/opencode', `roda-mobile-${createHash('sha256').update(root).digest('hex').slice(0, 16)}.lock`);
@@ -163,7 +164,8 @@ async function checkLayout(page, width, height) {
     const d = RodaApp.inspect();
     const hud = rect(document.getElementById('hud')), nav = rect(document.querySelector('.bottom-nav'));
     const shellOverlap = bubbles.filter((b) => [hud, nav].some((a) => Math.min(a.right, b.face.right) > Math.max(a.left, b.face.left) && Math.min(a.bottom, b.face.bottom) > Math.max(a.top, b.face.top))).map((b) => b.text);
-    return { world: rect(document.getElementById('world')), scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight], bubbles, overlaps, shellOverlap, characters: d.state.requests.length + d.world.staff.size, characterNeeds: buttons.filter((b) => ['customer', 'staff'].includes(b.dataset.kind)).length, calls: d.world.renderer.info.render.calls, triangles: d.world.renderer.info.render.triangles, fps: d.world.fps, renderer: d.world.renderer.getContext().getParameter(d.world.renderer.getContext().RENDERER) };
+    const materials = new Set(); d.world.scene.traverse((node) => { if (node.material) materials.add(node.material); });
+    return { world: rect(document.getElementById('world')), scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight], bubbles, overlaps, shellOverlap, characters: d.state.requests.length + d.world.staff.size, characterNeeds: buttons.filter((b) => ['customer', 'staff'].includes(b.dataset.kind)).length, calls: d.world.renderer.info.render.calls, triangles: d.world.renderer.info.render.triangles, geometries: d.world.renderer.info.memory.geometries, textures: d.world.renderer.info.memory.textures, materials: materials.size, materialKit: d.world.materialKit, dpr: d.world.renderer.getPixelRatio(), fps: d.world.fps, renderer: d.world.renderer.getContext().getParameter(d.world.renderer.getContext().RENDERER) };
   });
   assert.deepEqual(data.scroll, [width, height]); assert.equal(data.world.width, width); assert.equal(data.world.height, height);
   assert.deepEqual(data.shellOverlap, [], `HUD/nav overlap needs at ${width}px`); assert.equal(data.characterNeeds, data.characters);
@@ -175,7 +177,7 @@ async function checkLayout(page, width, height) {
   assert.deepEqual(data.overlaps, [], `bubble overlap at ${width}`);
   assert(data.calls <= 360 && data.triangles < 45000, 'mobile geometry budget');
   report.viewportChecks.push({ width, height, bubbles: data.bubbles.length, characterNeeds: data.characterNeeds, noScroll: true, compactHUD: true, bottomDestinations: 5, noOverlap: true });
-  report.diagnostics.push({ width, height, calls: data.calls, triangles: data.triangles, observedFPS: data.fps, renderer: data.renderer });
+  report.diagnostics.push({ width, height, calls: data.calls, triangles: data.triangles, geometries: data.geometries, textures: data.textures, materials: data.materials, materialKit: data.materialKit, dpr: data.dpr, observedFPS: data.fps, renderer: data.renderer });
 }
 async function checkContract(page, width, height) {
   const data = await page.evaluate(() => {
@@ -448,7 +450,124 @@ async function readFinanceByTouch(page, surface) {
   report.scrollChecks.push({ surface, touchSwipes: swipes, everyFieldReached: true, fields: seen.size });
 }
 
+async function canvasPoint(page, kind = null, id = null, avoid = null, edge = null) {
+  return page.evaluate(({ kind, id, avoid, edge }) => {
+    const w = RodaApp.inspect().world, canvas = document.getElementById('world'), r = canvas.getBoundingClientRect();
+    const models = [...w.cars.values(), ...w.customers.values(), ...w.staff.values()].filter((item) => item.model.visible && !item.exiting && !item.path).map((item) => item.model);
+    w.scene.traverse((p) => { if (p.userData.target?.kind === 'zone') models.push(p); });
+    const ray = new THREE.Raycaster(); w.scene.updateMatrixWorld(true);
+    const coords = [];
+    if (kind) {
+      const model = models.find((m) => m.userData.target?.kind === kind && String(m.userData.target.id) === String(id));
+      if (!model) throw new Error(`No ${kind} ${id}`);
+      const p = model.position.clone(); p.y += kind === 'customer' ? 1.8 : .8; p.project(w.camera);
+      const x = r.x + (p.x + 1) * r.width / 2, y = r.y + (1 - p.y) * r.height / 2;
+      for (const dy of [0, -8, -16, -24, 8, 16, 24]) for (const dx of [0, -8, 8, -16, 16, -24, 24]) coords.push({ x: x + dx, y: y + dy });
+    } else {
+      for (let y = r.height * .52; y < r.height * .78; y += 16) for (let x = 20; x < r.width - 20; x += 16) coords.push({ x: x + r.x, y: y + r.y });
+      for (let y = r.height * .35; y < r.height * .8; y += 14) for (let x = 12; x < r.width - 12; x += 14) coords.push({ x: x + r.x, y: y + r.y });
+    }
+    if (edge) coords.sort((a, b) => edge === 'left' ? a.x - b.x : b.x - a.x);
+    for (const p of coords) {
+      if (document.elementFromPoint(p.x, p.y) !== canvas || (avoid && Math.hypot(p.x - avoid.x, p.y - avoid.y) < 90)) continue;
+      ray.setFromCamera(new THREE.Vector2((p.x - r.x) / r.width * 2 - 1, -(p.y - r.y) / r.height * 2 + 1), w.camera);
+      let target = null;
+      for (const hit of ray.intersectObjects(models, true)) { let node = hit.object; while (node && !node.userData.target) node = node.parent; if (node) { target = node.userData.target; break; } }
+      if (kind ? target?.kind === kind && String(target.id) === String(id) : !target) return p;
+    }
+    throw new Error(`No exposed canvas point: ${kind || 'empty'} ${id || ''}`);
+  }, { kind, id, avoid, edge });
+}
+async function touchGesture(page, frames, cancel = false) {
+  const cdp = await page.context().newCDPSession(page);
+  const points = (frame) => frame.map((p, i) => ({ ...p, id: i + 1, radiusX: 2, radiusY: 2, force: 1 }));
+  try {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(frames[0]) });
+    for (const frame of frames.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(frame) }); await page.clock.runFor(32); }
+    await cdp.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+    await page.clock.runFor(64);
+  } finally { await cdp.detach(); }
+}
+async function cameraState(page) { return page.evaluate(() => ({ view: RodaApp.inspect().world.cameraView, projection: RodaApp.inspect().world.camera.projectionMatrix.toArray() })); }
+async function cameraQA(width, height) {
+  const page = await open(width, height, null, { staticClock: true });
+  await page.evaluate(() => {
+    globalThis.qaCameraInputs = [];
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) document.addEventListener(type, (e) => {
+      qaCameraInputs.push({ type, target: e.target.closest('button')?.dataset.action || e.target.id || e.target.tagName, x: e.clientX, y: e.clientY, time: e.timeStamp });
+      if (qaCameraInputs.length > 24) qaCameraInputs.shift();
+    }, true);
+  });
+  const before = await snapshot(page), initial = await cameraState(page);
+  await checkLayout(page, width, height); await shot(page, `after-${width}-${height}`);
+  const material = await page.evaluate(() => {
+    const w = RodaApp.inspect().world, mats = new Set(); w.scene.traverse((p) => { if (p.material) mats.add(p.material); });
+    return { kit: w.materialKit, props: [...new Set(w.props)], maps: [...mats].filter((m) => m.map).map((m) => ({ name: m.name, size: [m.map.image.width, m.map.image.height], anisotropy: m.map.anisotropy, mipmaps: m.map.generateMipmaps })), shadowSize: w.scene.children.find((p) => p.isDirectionalLight).shadow.mapSize.toArray(), dpr: w.renderer.getPixelRatio() };
+  });
+  assert(material.kit.textureBytes < 2 * 1024 * 1024); assert(material.kit.anisotropy <= 4); assert(material.dpr <= 1.5);
+  assert(material.props.includes('poster-rute-wisata') && material.props.includes('rak-helm-aksesoris')); report.materialChecks.push({ width, height, ...material });
+  const p = await canvasPoint(page);
+  await touchGesture(page, [[p], [{ x: p.x + 40, y: p.y + 24 }], [p]]);
+  assert.equal((await snapshot(page)).view, null, 'return-to-start drag cannot pick');
+  await touchGesture(page, [[p], [{ x: p.x + 50, y: p.y + 32 }]]);
+  const orbited = await cameraState(page); assert.notDeepEqual(orbited.view, initial.view); assert.equal((await snapshot(page)).view, null);
+  await checkLayout(page, width, height); await shot(page, `camera-orbit-${width}-${height}`);
+  const resetRect = await page.locator('#camera-reset').boundingBox(); assert(resetRect.width >= 44 && resetRect.height >= 44);
+  await button(page, 'camera-reset'); assert.deepEqual(await cameraState(page), initial, 'button resets framing, tilt, yaw and zoom');
+  const car = await canvasPoint(page, 'car', 1);
+  await touchGesture(page, [[car], [{ x: car.x + 45, y: car.y + 10 }], [car]]);
+  assert.equal((await snapshot(page)).view, null); assert.deepEqual(await cameraState(page), initial, 'car drag must neither dispatch nor rotate');
+  await page.touchscreen.tap(car.x, car.y); await page.clock.runFor(64);
+  assert.equal((await snapshot(page)).view.kind, 'car'); assert.equal((await snapshot(page)).view.id, 1); await button(page, 'close');
+  // At 320px the 44px need target can legitimately cover the whole chibi body.
+  // Use its real label, not a forced click through the accessible overlay.
+  await need(page, 'customer', 1);
+  assert.equal((await snapshot(page)).view.id, 1); assert.equal((await snapshot(page)).view.kind, 'customer'); await button(page, 'close');
+  const zone = await canvasPoint(page, 'zone', 'wash'); await page.touchscreen.tap(zone.x, zone.y); await page.clock.runFor(64);
+  assert.equal((await snapshot(page)).view.kind, 'zone'); assert.equal((await snapshot(page)).view.id, 'wash'); await button(page, 'close');
+  const a = await canvasPoint(page), b = await canvasPoint(page, null, null, a);
+  await touchGesture(page, [[a, b], [{ x: a.x - 18, y: a.y }, { x: b.x + 18, y: b.y }], [{ x: a.x - 28, y: a.y }, { x: b.x + 28, y: b.y }]]);
+  assert.notEqual((await cameraState(page)).view.zoom, initial.view.zoom); assert.equal((await snapshot(page)).view, null, 'pinch releases cannot pick');
+  await shot(page, `camera-pinch-${width}-${height}`); await button(page, 'camera-reset');
+  const blank = await canvasPoint(page); await touchGesture(page, [[blank], [{ x: blank.x + 40, y: blank.y + 30 }]]);
+  const double = await canvasPoint(page); await page.touchscreen.tap(double.x, double.y); await page.clock.runFor(64); await page.touchscreen.tap(double.x, double.y); await page.clock.runFor(64);
+  assert.deepEqual(await cameraState(page), initial, 'double empty tap resets'); assert.equal((await snapshot(page)).view, null);
+  await touchGesture(page, [[blank], [{ x: blank.x - 35, y: blank.y - 25 }]], true);
+  const cancelled = await cameraState(page); const afterCancel = await canvasPoint(page, 'car', 1); await page.touchscreen.tap(afterCancel.x, afterCancel.y); await page.clock.runFor(64);
+  assert.equal((await snapshot(page)).view.kind, 'car'); assert.deepEqual(await cameraState(page), cancelled, 'cancel cannot leave a stuck drag'); await button(page, 'close');
+  await button(page, 'camera-reset');
+  for (const [dx, dy] of [[-120, 120], [120, -120]]) {
+    // Repeated in-viewport swipes match a thumb gesture. Out-of-screen CDP jumps
+    // can leave Chromium's compatibility-click suppression latched after resize.
+    for (let swipe = 0; swipe < 3; swipe++) {
+      const start = await canvasPoint(page, null, null, null, dx < 0 ? 'right' : 'left');
+      await touchGesture(page, [[start], [{ x: Math.max(8, Math.min(width - 8, start.x + dx)), y: Math.max(120, Math.min(height - 120, start.y + dy)) }]]);
+    }
+    const state = await cameraState(page); const limits = await page.evaluate(() => RodaCameraControls.limits);
+    for (const [key, range] of Object.entries(limits)) assert(state.view[key] >= range[0] && state.view[key] <= range[1]);
+    const bounds = await page.evaluate(() => {
+      const w = RodaApp.inspect().world;
+      return [...RodaWorldV3.layout.slots, ...RodaWorldV3.layout.spots, ...Object.values(RodaWorldV3.layout.zones)].map((p) => new THREE.Vector3(p.x, 2.2, p.z).project(w.camera).toArray());
+    });
+    assert(bounds.every(([x, y, z]) => Math.abs(x) <= .881 && Math.abs(y) <= .761 && Math.abs(z) < 1));
+    await shot(page, `camera-limit-${dx < 0 ? 'right' : 'left'}-${width}-${height}`);
+  }
+  const resized = await cameraState(page); await page.setViewportSize({ width: width === 320 ? 390 : 320, height: width === 320 ? 844 : 690 }); await page.clock.runFor(96);
+  assert.deepEqual((await cameraState(page)).view, resized.view, 'resize preserves camera direction');
+  await page.setViewportSize({ width, height }); await page.clock.runFor(96); await button(page, 'camera-reset');
+  assert.deepEqual(await cameraState(page), initial, `reset after resize: ${JSON.stringify(await page.evaluate(() => qaCameraInputs))}`);
+  const after = await snapshot(page);
+  for (const field of ['cash', 'debt', 'finance', 'dayRevenue', 'dayExpenses', 'totalTrips', 'cars', 'zones', 'upgrades']) assert.deepEqual(after.state[field], before.state[field], `camera cannot change ${field}`);
+  assert.equal(after.view, null); assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), [width, height]);
+  report.cameraChecks.push({ width, height, trustedTouch: true, orbitOnEmptyOnly: true, tapCarCustomerZone: true, customerViaLabel: true, carAndZoneViaCanvas: true, noDragPick: true, noPinchPick: true, resetButton44px: true, doubleTapReset: true, cancelRecovery: true, clampedEnvelope: true, resizePreservesView: true, economyUnchanged: true });
+  await close(page);
+}
+
 try {
+  if (!focus || focus === 'camera') {
+    for (const [width, height] of [[320, 690], [360, 780], [390, 844], [430, 932], [390, 740]]) await cameraQA(width, height);
+    scenario('real touch camera: empty drag/tilt, bounded pinch, button and double-tap reset, car/customer/zone taps, cancellation, resize, no accidental selection or economic changes at all five portrait sizes');
+  }
   if (!focus || focus === 'finance') {
     for (const [w, h] of [[320, 690], [360, 780], [390, 844], [430, 932], [390, 740]]) {
       const fixture = E.createState(); fixture.debt = 250000;
@@ -645,14 +764,22 @@ try {
   const washed = (await snapshot(page)).state.cars[0]; assert.equal(washed.clean, 100);
   assert.equal((await snapshot(page)).state.ledger.filter((l) => l.kind === 'care').length, 1);
   scenario('actual touch + 3D body raycast, wrong car rejection, departure, paid return, inspection and wash');
-
-  await button(page, 'close');
-  await need(page, 'customer', 3); await button(page, 'verify');
-  assert.equal((await snapshot(page)).state.requests.find((r) => r.id === 3).verification, 'rejected');
-  await shot(page, 'document-check'); const rating = (await snapshot(page)).state.rating;
-  await button(page, 'decline'); assert.equal((await snapshot(page)).state.rating, rating);
-  scenario('document mismatch checked from KTP/contract, rejected without a rating penalty');
   await close(page);
+
+  // A separate live session keeps the document test independent of the prior
+  // rental/return/wash duration and software-WebGL screenshot latency. Never
+  // extend customer patience or freeze the production clock to rescue the test.
+  const documents = await open(390, 844, null, { motion: true });
+  await need(documents, 'customer', 3); await button(documents, 'verify');
+  const rejected = await snapshot(documents);
+  assert.equal(rejected.state.requests.find((r) => r.id === 3).verification, 'rejected');
+  await shot(documents, 'document-check');
+  await button(documents, 'decline'); const declinedDocument = await snapshot(documents);
+  assert.equal(declinedDocument.state.rating, rejected.state.rating);
+  assert.equal(declinedDocument.state.cash, rejected.state.cash); assert.equal(declinedDocument.state.missed, rejected.state.missed);
+  assert.equal(declinedDocument.state.requests.some((r) => r.id === 3), false);
+  scenario('document mismatch checked from KTP/contract, rejected without a rating penalty');
+  await close(documents);
 
   const advanced = E.createState(); advanced.cash = 18000000; advanced.totalTrips = 8;
   advanced.zones = { wash: true, fuel: true, service: true, expansion: true, premium: true };

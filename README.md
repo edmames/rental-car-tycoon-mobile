@@ -1,6 +1,6 @@
 # RODA / Rental Mobil 3D
 
-Game rental tycoon berbahasa Indonesia, portrait dan tap-only. Dunia Three.js tetap memenuhi layar: kantor terbuka, ubin biru, pelanggan beserta kebutuhan, parkir, area cuci, pom mini, dan bengkel. HUD ringkas menampilkan kas, hari/jam, jeda, serta langkah berikutnya. Menu bawah membuka **Admin, Bank, Armada, Perjalanan, dan Catatan** dalam satu panel kontekstual. Tidak ada kontrol WASD atau perubahan menjadi dashboard desktop.
+Game rental tycoon berbahasa Indonesia, portrait dengan interaksi tap dan kamera sentuh terbatas. Dunia Three.js tetap memenuhi layar: kantor terbuka berubin biru, pelanggan beserta kebutuhan, parkir aspal, area cuci, pom mini, dan bengkel. HUD ringkas menampilkan kas, hari/jam, jeda, serta langkah berikutnya. Menu bawah membuka **Admin, Bank, Armada, Perjalanan, dan Catatan** dalam satu panel kontekstual. Tidak ada kontrol WASD atau perubahan menjadi dashboard desktop.
 
 Implementasi mengikuti [desain V3](design/DESIGN-3D-V3.md) dan [design sheet](design/design-sheet-v3.html). Dokumen desain tersebut menyimpan riwayat tahap studi visual; game interaktif kini dimulai dari `index.html`.
 
@@ -26,6 +26,15 @@ Buka `http://localhost:8080`. Tidak perlu build, API key, CDN, atau backend. Thr
 8. Tombol jeda pada HUD atau **Jeda & simpan** di buku rental menyediakan bantuan, suara opsional, unduh/impor JSON, dan mulai ulang dengan konfirmasi. HUD disembunyikan selama memilih kontrak pelanggan agar mobil yang cocok tetap mudah ditap.
 
 Delapan model tanpa logo memiliki geometri berbeda: **Brio, Calya, Sigra, Avanza, Innova, Fortuner, Pajero, dan BMW**. Kap, wheelbase, kabin, fascia, lampu, ekor, serta roda bukan sekadar pertukaran warna. Karakter memakai figur 3D berartikulasi, aksesori per peran, rombongan, ekspresi kesabaran, dan gerak berjalan/kerja.
+
+### Kamera dan material
+
+- Geser **area kosong** untuk memutar dan memiringkan kamera. Cubit dengan dua jari yang dimulai di area kosong untuk zoom terbatas.
+- Tap dua kali area kosong atau tombol kamera 44×44px untuk kembali ke pandangan awal. Kamera tidak dapat dipan bebas; seluruh slot, antrean, dan fasilitas dipertahankan dalam bingkai.
+- Tap pelanggan, mobil, dan zona tetap memilih objek. Drag yang dimulai pada objek atau pelepasan pinch tidak dianggap tap. Kamera tidak mengubah saldo, progres, atau simpanan dan kembali ke posisi awal saat reload.
+- Ubin, aspal, atap, kaca, cat, ban, interior, furnitur, dan tanaman memakai material procedural lokal. Detail rental mencakup rak helm, dispenser, papan kunci, poster rute, papan info tarif, dan rak perawatan. Tidak ada unduhan aset tambahan atau efek post-processing.
+
+Pembanding dua ukuran, anggaran render, dan cakupan pengujian tersedia di [`qa/visual-camera/VISUAL-CAMERA.md`](qa/visual-camera/VISUAL-CAMERA.md).
 
 ## Aturan bisnis
 
@@ -66,10 +75,10 @@ npm test
 # Hanya untuk pemeriksaan browser, bukan menjalankan game:
 npm ci
 npx playwright install chromium
-npm run qa:mobile
+RODA_QA_OUT=qa/visual-camera/mobile npm run qa:mobile
 ```
 
-Runner browser melayani proyek pada subpath `/rental-car-tycoon-mobile/`, sama seperti Pages. Screenshot dan laporan terbaru berada di [`qa/finance/`](qa/finance/); bukti iterasi terdahulu di `qa/mobile/` tetap dipertahankan. `RODA_CHROMIUM=/path/to/chromium` dapat memilih browser lokal; `RODA_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs` dapat memilih instalasi Playwright yang sudah tersedia. Tanpa override, runner memakai paket lokal dan browser Playwright. `RODA_QA_FOCUS=finance` menjalankan subset bank ke `/tmp/opencode/roda-qa-finance/`; pilihan subset lain adalah `scroll`, `persistence`, dan `recovery`, dengan folder output terpisah. Hasil subset bukan PASS suite lengkap.
+Runner browser melayani proyek pada subpath `/rental-car-tycoon-mobile/`, sama seperti Pages. Bukti material/kamera terbaru berada di [`qa/visual-camera/mobile/`](qa/visual-camera/mobile/); bukti bank di `qa/finance/` dan iterasi terdahulu di `qa/mobile/` tetap dipertahankan. Untuk mereproduksi suite lengkap tanpa menimpa bukti bank, jalankan `RODA_QA_OUT=qa/visual-camera/mobile npm run qa:mobile`; tanpa override output lengkap tetap ke `qa/finance/`. `RODA_CHROMIUM=/path/to/chromium` dapat memilih browser lokal; `RODA_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs` dapat memilih instalasi Playwright yang sudah tersedia. Tanpa override, runner memakai paket lokal dan browser Playwright. `RODA_QA_FOCUS=finance` menjalankan subset bank ke `/tmp/opencode/roda-qa-finance/`; pilihan subset lain adalah `scroll`, `persistence`, `recovery`, dan `camera`, dengan folder output terpisah. Hasil subset bukan PASS suite lengkap.
 
 Software-WebGL dapat membuat seluruh QA berjalan beberapa menit. Di lingkungan ini, beri timeout perintah setidaknya 600 detik, atau 1200 detik untuk suite lengkap dengan gestur 20 hasil; browser yang ditutup karena batas waktu shell bukan bukti kegagalan pemulihan konteks. Jalankan hanya satu runner QA per checkout agar tidak berebut WebGL dan menimpa laporan/screenshot yang sama. Runner menolak proses kedua lewat PID lock di `/tmp/opencode`; hapus lock sisa interupsi hanya setelah memastikan PID pemiliknya sudah berhenti. Pemeriksaan layout/scroll memakai jam browser terkontrol agar durasi screenshot tidak menghabiskan kesabaran pelanggan atau menyelesaikan fixture sewa. Skenario gameplay live, migrasi, persistence, dan recovery tetap memakai waktu nyata.
 
@@ -93,6 +102,9 @@ Bagian statis karakter dan aksesori digabung per tubuh, kepala, serta anggota ge
 | --- | --- |
 | `engine.js` | Simulasi murni, kebutuhan, ekonomi/bank, arus kas, antrean, progres, validasi dan migrasi simpanan. |
 | `world-v3.js` | Scene, kamera portrait, jalur mobil, karakter, kebutuhan, picking, dan pemulihan WebGL. |
+| `camera-controls.js` | State dan batas orbit/tilt/zoom, pemisahan tap/drag/pinch, reset, serta pembersihan pointer. |
+| `materials-3d.js` | Tekstur deterministik, material bersama, environment kecil, dan lifecycle GPU. |
+| `world-props.js` | Detail kantor dan lot rental yang digabung per material. |
 | `game.js`, `game.css` | Sentuhan, HUD/menu bawah, panel kontekstual, konfirmasi bank, penyimpanan, bantuan, audio opsional, dan status kegagalan. |
 | `vehicles-3d.js`, `characters-3d.js`, `designs/` | Geometri delapan mobil serta katalog dan rig karakter. |
 | `vendor/` | Dependensi lokal beserta lisensi. |

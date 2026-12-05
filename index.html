@@ -15,6 +15,9 @@
   <script src="vehicles-3d.js" defer></script>
   <script src="characters-3d.js" defer></script>
   <script src="engine.js" defer></script>
+  <script src="camera-controls.js" defer></script>
+  <script src="materials-3d.js" defer></script>
+  <script src="world-props.js" defer></script>
   <script src="world-v3.js" defer></script>
   <script src="game.js" defer></script>
 </head>
@@ -48,7 +51,7 @@
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></symbol>
   </svg>
   <main id="game" aria-label="RODA, rental mobil 3D">
-    <canvas id="world" tabindex="0" aria-label="Lot rental 3D. Tap pelanggan, tinjau kontrak, lalu mobil yang cocok. Tap kru untuk perawatan dan buku rental.">Aktifkan JavaScript dan WebGL untuk memainkan RODA.</canvas>
+    <canvas id="world" tabindex="0" aria-label="Lot rental 3D. Tap pelanggan, tinjau kontrak, lalu mobil yang cocok. Geser area kosong untuk mengarahkan kamera, cubit untuk zoom, tap dua kali area kosong untuk reset.">Aktifkan JavaScript dan WebGL untuk memainkan RODA.</canvas>
     <div id="needs" aria-label="Kebutuhan pelanggan, kru, dan kendaraan"></div>
     <header id="hud" class="business-hud" aria-label="Status rental">
       <div class="hud-bar">
@@ -58,6 +61,7 @@
       </div>
       <button type="button" id="hud-next" class="hud-next" data-action="next-step"><span id="hud-task">Periksa mobil kembali</span><small id="hud-activity">3 order, 0 sewa</small><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     </header>
+    <button type="button" id="camera-reset" class="camera-reset" data-action="camera-reset" aria-label="Reset kamera" title="Reset kamera. Geser area kosong untuk putar, cubit untuk zoom."><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></button>
     <section id="context" class="context" aria-label="Pilihan kontekstual" hidden></section>
     <nav class="bottom-nav" aria-label="Menu rental">
       <button type="button" data-action="navigate" data-destination="office" aria-controls="context" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span>Admin</span></button>

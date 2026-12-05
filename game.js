@@ -242,6 +242,7 @@
     $('coach').dataset.targetKind = target?.kind || ''; $('coach').dataset.targetId = target ? String(target.id) : '';
     set('coach', activeStep.hint || activeStep.label);
     $('coach').hidden = Boolean(view || paused || graphicsLost);
+    $('camera-reset').hidden = Boolean(view || paused || graphicsLost);
   }
   function render() {
     if (held) { pendingRender = true; return; }
@@ -313,7 +314,7 @@
     }
     else if (kind === 'reset') content = '<h2 id="pause-title">Buka rental baru?</h2><p>Kas, mobil, zona, dan progres saat ini akan diganti. Unduh simpanan dulu jika ingin menyimpannya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="danger" data-action="confirm-reset">Ya, mulai ulang</button></div>';
     else if (kind === 'confirm-import') content = '<h2 id="pause-title">Pakai simpanan ini?</h2><p>Progres saat ini akan diganti dengan simpanan yang sudah diperiksa. Tidak ada perubahan sebelum kamu menyetujuinya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="primary" data-action="confirm-import">Ya, gunakan simpanan</button></div>';
-    else content = `<h2 id="pause-title">Rentalmu menunggu.</h2><p>Waktu, antrean, dan mobil berhenti selama jeda atau saat tab tidak aktif.</p><ul><li>Tap pelanggan, tinjau KTP, tujuan, tarif, DP, dan risiko. Lalu tap mobil yang cocok. Order berisiko meminta konfirmasi.</li><li>DP mengurangi sisa tagihan. Perjalanan hanya kembali normal atau terlambat dengan biaya terbatas; hasil tetap saat reload.</li><li>Tap mobil kembali, periksa, lalu cuci / isi BBM / servis. Menu bawah membuka admin, bank, armada, perjalanan, dan catatan kas.</li><li>Simpanan terpisah dari kas. Dana darurat tanpa bunga dicicil 10% tiap DP dan pelunasan. Semua transaksi bank meminta konfirmasi.</li><li>Hari berganti tiap 3 menit. Target harian memberi bonus Rp125 rb. Rental berjalan tetap dilanjutkan.</li></ul><p class="save-note">${storageOK ? 'Tersimpan di browser ini, bukan akun cloud. Tidak ada simulasi saat ditutup.' : 'Penyimpanan diblokir. Unduh simpanan sebelum menutup game.'}</p><div class="storage-actions"><button data-action="export">Unduh simpanan</button><button data-action="import">Impor simpanan</button></div><div class="dialog-actions"><button class="primary" data-action="resume">${icon('play')} Lanjut main</button><button class="subtle" data-action="sound">Suara ${sounds ? 'aktif' : 'mati'}</button><button class="text-button" data-action="reset">Mulai ulang rental</button></div>`;
+    else content = `<h2 id="pause-title">Rentalmu menunggu.</h2><p>Waktu, antrean, dan mobil berhenti selama jeda atau saat tab tidak aktif.</p><ul><li>Tap pelanggan, tinjau KTP, tujuan, tarif, DP, dan risiko. Lalu tap mobil yang cocok. Order berisiko meminta konfirmasi.</li><li>Geser area kosong untuk putar dan miringkan kamera. Cubit area kosong untuk zoom. Tap dua kali area kosong atau tombol kamera untuk reset.</li><li>DP mengurangi sisa tagihan. Perjalanan hanya kembali normal atau terlambat dengan biaya terbatas; hasil tetap saat reload.</li><li>Tap mobil kembali, periksa, lalu cuci / isi BBM / servis. Menu bawah membuka admin, bank, armada, perjalanan, dan catatan kas.</li><li>Simpanan terpisah dari kas. Dana darurat tanpa bunga dicicil 10% tiap DP dan pelunasan. Semua transaksi bank meminta konfirmasi.</li><li>Hari berganti tiap 3 menit. Target harian memberi bonus Rp125 rb. Rental berjalan tetap dilanjutkan.</li></ul><p class="save-note">${storageOK ? 'Tersimpan di browser ini, bukan akun cloud. Tidak ada simulasi saat ditutup.' : 'Penyimpanan diblokir. Unduh simpanan sebelum menutup game.'}</p><div class="storage-actions"><button data-action="export">Unduh simpanan</button><button data-action="import">Impor simpanan</button></div><div class="dialog-actions"><button class="primary" data-action="resume">${icon('play')} Lanjut main</button><button class="subtle" data-action="sound">Suara ${sounds ? 'aktif' : 'mati'}</button><button class="text-button" data-action="reset">Mulai ulang rental</button></div>`;
     $('pause-content').innerHTML = content; if (!dialog.open) dialog.showModal(); save(); hud(); world?.invalidate();
   }
   function resume() { pendingImport = null; pendingDispatch = null; pendingBank = null; dialog.close(); paused = false; last = performance.now(); render(); world?.invalidate(); }
@@ -348,6 +349,7 @@
       else if (next.kind === 'customer' || next.kind === 'car') pick(next);
       else { view = { kind: next.kind, section: next.section }; render(); panel.scrollTop = 0; }
     }
+    else if (action === 'camera-reset' && !paused && !graphicsLost) world?.resetCamera();
     else if (action === 'office') { view = { kind: 'office' }; render(); }
     else if (action === 'bank' || action === 'fleet') { view = { kind: action, section: 'summary' }; render(); panel.scrollTop = 0; }
     else if (action === 'bank-section' && view?.kind === 'bank' && ['summary', 'savings', 'loans'].includes(b.dataset.section)) { view.section = b.dataset.section; render(); panel.scrollTop = 0; }
@@ -405,32 +407,23 @@
       pendingImport = next; openPause('confirm-import');
     } catch { announce('Simpanan tidak valid. Rentalmu tidak diubah.', 4500); }
   });
-  let down = null;
-  canvas.addEventListener('pointerdown', (event) => { down = { x: event.clientX, y: event.clientY }; });
-  canvas.addEventListener('pointerup', (event) => {
-    if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) < 12) {
-      const target = world?.pick(event.clientX, event.clientY); if (target) pick(target); else closeView();
-    }
-    down = null;
-  });
-  canvas.addEventListener('pointercancel', () => { down = null; });
   document.addEventListener('pointerdown', () => { held = true; }, { passive: true });
   function release() { held = false; setTimeout(() => { if (pendingRender) render(); }, 0); }
   document.addEventListener('pointerup', release, { passive: true }); document.addEventListener('pointercancel', release, { passive: true });
-  window.addEventListener('blur', () => { held = false; down = null; });
+  window.addEventListener('blur', () => { held = false; });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !dialog.open) closeView();
     if ((event.key === 'Enter' || event.key === ' ') && event.target === canvas && state().requests.length) { event.preventDefault(); pick({ kind: 'customer', id: state().requests[0].id }); }
   });
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); resume(); });
-  document.addEventListener('visibilitychange', () => { held = false; down = null; last = performance.now(); save(); if (!document.hidden) { render(); world?.invalidate(); } });
+  document.addEventListener('visibilitychange', () => { held = false; last = performance.now(); save(); if (!document.hidden) { render(); world?.invalidate(); } });
   window.addEventListener('pagehide', save);
   window.addEventListener('pageshow', () => { last = performance.now(); world?.invalidate(); });
   function failed(message) { graphicsLost = true; save(); $('graphics-error').hidden = false; $('graphics-message').textContent = message; }
   try {
     world = globalThis.RodaWorldV3.create({ canvas, overlay: $('needs'), getState: state, getGuidance: () => activeStep,
       getSelection: () => ({ requestId: view?.kind === 'customer' ? view.id : null, carId: view?.kind === 'car' ? view.id : null }),
-      isPaused: () => paused || graphicsLost || document.hidden, onPick: pick, onError: failed,
+      isPaused: () => paused || graphicsLost || document.hidden, onPick: pick, onEmptyTap: closeView, onError: failed,
       getSaveWarning: () => !storageOK,
       onReady: () => { graphicsLost = false; $('graphics-error').hidden = true; last = performance.now(); }
     });

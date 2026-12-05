@@ -1,9 +1,9 @@
 'use strict';
 
 (function expose(root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory;
-  else root.RodaWorldV3 = factory(root.THREE, root.RodaVehicle3D, root.RodaCharacter3D, root.RodaCharacters, root.RodaEngine);
-})(globalThis, function worldFactory(THREE, vehicles, characters, catalog, E) {
+  if (typeof module === 'object' && module.exports) module.exports = (T, V, C, catalog, E) => factory(T, V, C, catalog, E, require('./camera-controls.js'), require('./materials-3d.js')(T), require('./world-props.js')(T, V));
+  else root.RodaWorldV3 = factory(root.THREE, root.RodaVehicle3D, root.RodaCharacter3D, root.RodaCharacters, root.RodaEngine, root.RodaCameraControls, root.RodaMaterials3D, root.RodaWorldProps);
+})(globalThis, function worldFactory(THREE, vehicles, characters, catalog, E, cameraTools, materialTools, propTools) {
   const { box, mesh, bar, material, batch } = vehicles;
   const slots = Array.from({ length: 8 }, (_, i) => Object.freeze({ x: [-6.4, 0, 6.4][i % 3], z: 1.5 + Math.floor(i / 3) * 7.6, angle: 0 }));
   const spots = [{ x: -2.2, z: -6.8 }, { x: -5.9, z: -.4 }, { x: -7, z: -10.4 }, { x: .8, z: -3.2 }];
@@ -26,27 +26,43 @@
       : [start, [start.x, 0, start.z + 3.1], [11.6, 0, start.z + 3.1], [11.6, 0, targetAisle], [target.x, 0, targetAisle]];
     return { points, park: [target.x, 0, target.z], reverse: true };
   }
-  function fitCamera(camera, width, height) {
+  function fitCamera(camera, width, height, view = cameraTools.defaults) {
     // The lot continues to the viewport edges, rather than shrinking into a desktop diorama.
-    camera.position.set(3.2, 58, 38);
+    const radius = Math.hypot(3.2, 58, 38.5), flat = Math.cos(view.tilt) * radius;
+    camera.position.set(Math.sin(view.azimuth) * flat, Math.sin(view.tilt) * radius, Math.cos(view.azimuth) * flat - .5);
     camera.lookAt(0, 0, -.5); camera.updateMatrixWorld(true);
     const aspect = width / height;
-    const viewWidth = Math.max(23.7, 47 * aspect);
+    // Zoom is subordinate to a readability envelope: all eight spaces, queue and
+    // work bays remain recoverable, with no pan or camera/ground collision path.
+    let viewWidth = Math.max(23.7, 47 * aspect) / view.zoom;
+    for (const p of [...slots, ...spots, ...Object.values(zones)]) {
+      const q = new THREE.Vector3(p.x, 2.2, p.z).applyMatrix4(camera.matrixWorldInverse);
+      viewWidth = Math.max(viewWidth, Math.abs(q.x) * 2 / .88, Math.abs(q.y) * 2 * aspect / .76);
+    }
     const viewHeight = viewWidth / aspect;
     camera.left = -viewWidth / 2; camera.right = viewWidth / 2;
     camera.top = viewHeight / 2; camera.bottom = -viewHeight / 2;
     camera.updateProjectionMatrix();
   }
-  function makeWorld(sign, tiled) {
+  function makeWorld(sign, surfaces = null) {
     const root = new THREE.Group(), structure = new THREE.Group(), ground = new THREE.Group();
     root.add(ground, structure);
-    const blue = material('#91c7d2'), pale = material('#d2e7e5'), cream = material('#eee3bf'), coral = material('#cb7950'), white = material('#faf4d9'), steel = material('#6b9ca6');
-    box(ground, [60, .3, 90], [0, -.22, 0], tiled || material('#b6dce2'));
-    box(ground, [60, .04, 4], [0, -.02, 24], material('#86a9af'));
+    const m = surfaces || { ...propTools.fallback(), tile: material('#a4d3e0'), asphalt: material('#819ca0'), paving: material('#c9dace'), plaster: material('#b6dce1'), roof: material('#d9b891') };
+    const blue = m.wallTrim, pale = m.plaster, cream = m.wood, coral = m.upholstery, white = m.marking, steel = m.metal;
+    box(ground, [60, .3, 90], [0, -.22, 0], m.paving);
+    box(ground, [21.4, .035, 22], [0, -.045, 10.6], m.asphalt);
+    box(ground, [4, .035, 46], [11.7, -.045, -.8], m.asphalt);
+    box(ground, [14.35, .045, 23.5], [-3.5, -.037, -12], m.tile);
+    box(ground, [60, .04, 4], [0, -.02, 24], m.asphalt);
     for (let x = -28; x < 30; x += 5) box(ground, [2.7, .012, .08], [x, .007, 24], white);
     for (let x = -14; x < 15; x += 1.3) box(ground, [1.24, .18, .38], [x, .035, 21.9], Math.round(x / 1.3) % 2 ? pale : blue);
     // A driveable gate, not a curb across the vehicle route.
-    box(ground, [4, .2, .7], [11.5, -.12, 21.9], tiled || pale);
+    box(ground, [4, .2, .7], [11.5, -.12, 21.9], m.asphalt);
+    // Painted entry/exit lane, kept clear of the existing driving path.
+    for (const z of [4.7, 12.3]) {
+      box(ground, [.09, .012, 1.8], [11.7, .006, z], white);
+      for (const side of [-1, 1]) { const line = box(ground, [.08, .012, .65], [11.7 + side * .22, .006, z + .61], white); line.rotation.y = side * -.75; }
+    }
     for (let i = 0; i < slots.length; i++) {
       const p = slots[i];
       for (const side of [-1, 1]) box(ground, [.065, .014, 5.9], [p.x + side * 2.35, .005, p.z], white);
@@ -54,9 +70,14 @@
       for (const dx of [-.6, .6]) box(ground, [.43, .12, .16], [p.x + dx, .06, p.z - 2.5], blue);
     }
     // Open-roof office, counter and waiting area match the approved V3 composition.
-    box(structure, [21, .3, .25], [-.2, .15, -23.8], blue);
+    box(structure, [21, 2.6, .25], [-.2, 1.3, -23.8], pale);
     box(structure, [21, .2, .44], [-.2, 2.5, -23.8], blue);
     for (const x of [-10.8, 3.8, 10.6]) box(structure, [.2, 2.5, .22], [x, 1.25, -23.8], blue);
+    // A narrow ribbed awning suggests the roof without hiding office gameplay.
+    box(structure, [21.7, .15, 1.35], [-.2, 2.95, -24.1], m.roof);
+    box(structure, [21.7, .1, .12], [-.2, 2.84, -23.4], cream);
+    box(structure, [3.2, 1.1, .04], [.6, 1.7, -23.64], m.glass);
+    for (const x of [-1.03, .6, 2.23]) box(structure, [.07, 1.2, .065], [x, 1.7, -23.6], blue);
     box(structure, [.18, .5, 23], [-10.7, .25, -12.5], blue);
     box(structure, [.18, 1.15, 20], [3.8, .575, -13.5], blue);
     box(structure, [.28, .08, 20], [3.8, 1.2, -13.5], pale);
@@ -64,13 +85,13 @@
     box(structure, [8.8, .85, 1.2], [-2, .45, -10.3], coral);
     box(structure, [9.2, .18, 1.45], [-2, .94, -10.3], cream);
     box(structure, [1.3, .58, .08], [-2.6, 1.3, -10.5], steel);
-    box(structure, [1.1, .43, .09], [-2.6, 1.3, -10.43], material('#d4efed'));
+    box(structure, [1.1, .43, .09], [-2.6, 1.3, -10.43], m.glass);
     box(structure, [.16, .2, .15], [-2.6, 1, -10.5], steel);
     box(structure, [.7, .03, .4], [-.3, 1.045, -10.1], material('#e3c86e'));
-    box(structure, [4, .7, 1.7], [-6.7, .4, -19.5], material('#d7b86e'));
-    box(structure, [4, .72, .34], [-6.7, .9, -20.2], cream);
-    for (let i = 0; i < 3; i++) box(structure, [1.05, .23, 1.13], [-7.9 + i * 1.2, .85, -19.45], cream);
-    for (const x of [-8.6, -4.8]) box(structure, [.26, .75, 1.6], [x, .73, -19.5], cream);
+    box(structure, [4, .7, 1.7], [-6.7, .4, -19.5], cream);
+    box(structure, [4, .72, .34], [-6.7, .9, -20.2], coral);
+    for (let i = 0; i < 3; i++) box(structure, [1.05, .23, 1.13], [-7.9 + i * 1.2, .85, -19.45], coral);
+    for (const x of [-8.6, -4.8]) box(structure, [.26, .75, 1.6], [x, .73, -19.5], coral);
     box(structure, [2.4, .25, 1.2], [-6.4, .48, -16.1], white);
     box(structure, [.2, .4, .6], [-7.2, .2, -16.1], pale);
     box(structure, [.2, .4, .6], [-5.6, .2, -16.1], pale);
@@ -81,12 +102,12 @@
     const facilities = new Map();
     for (const [name, z] of Object.entries(zones)) {
       const group = new THREE.Group(); group.position.set(z.x, 0, z.z); root.add(group);
-      box(group, [5.2, .035, name === 'fuel' ? 3 : 6.1], [0, -.002, 0], name === 'wash' ? material('#b8dedf') : pale);
+      box(group, [5.2, .035, name === 'fuel' ? 3 : 6.1], [0, -.002, 0], name === 'wash' ? m.tile : m.paving);
       if (name === 'fuel') {
         box(group, [.85, 1.25, .65], [1.25, .64, -.1], cream);
         box(group, [.9, .32, .68], [1.25, 1.43, -.1], coral);
         box(group, [.6, .4, .025], [1.25, 1.01, .24], steel);
-        mesh(group, new THREE.TorusGeometry(.36, .035, 5, 14, Math.PI * 1.6), material('#435f63'), 1.9, .75, .1);
+        mesh(group, new THREE.TorusGeometry(.36, .035, 5, 14, Math.PI * 1.6), m.rubber || steel, 1.9, .75, .1);
       } else {
         box(group, [5.1, .95, .75], [0, .5, -3.2], pale);
         for (const x of [-1.65, 0, 1.65]) box(group, [1.55, .7, .025], [x, .9, -2.8], name === 'wash' ? blue : cream);
@@ -99,7 +120,7 @@
           box(group, [1.4, .85, .7], [1.6, .43, 1.3], coral);
           for (let y = .2; y <= .7; y += .2) box(group, [1.2, .04, .025], [1.6, y, 1.67], cream);
           for (const x of [-.65, .65]) box(group, [.3, .08, 3.8], [x, .07, 0], steel);
-          for (let i = 0; i < 3; i++) mesh(group, new THREE.CylinderGeometry(.36, .36, .23, 10), material('#36525b'), 2, .14 + i * .23, 2.4);
+          for (let i = 0; i < 3; i++) mesh(group, new THREE.CylinderGeometry(.36, .36, .23, 16), m.rubber || steel, 2, .14 + i * .23, 2.4);
         }
       }
       sign?.(group, z.label, [0, .04, name === 'fuel' ? 1.3 : -2.2], name === 'fuel' ? 1.7 : 2.8, .45, '#476d76', name === 'fuel' ? '#d2e7e5' : '#b8dedf', true);
@@ -111,18 +132,9 @@
       }
       facilities.set(name, { group, lock });
     }
-    function plant(x, z, scale = 1) {
-      const p = new THREE.Group(); p.position.set(x, 0, z); p.scale.setScalar(scale); structure.add(p);
-      mesh(p, new THREE.CylinderGeometry(.4, .32, .5, 8), cream, 0, .25, 0);
-      bar(p, [0, .4, 0], [0, 1.4, 0], .08, material('#a68d5d'));
-      for (const [dx, y, dz, r] of [[0, 1.6, 0, .55], [.35, 1.3, 0, .42], [-.25, 1.2, .22, .46], [0, 2, 0, .35]]) {
-        const leaf = mesh(p, new THREE.SphereGeometry(r, 7, 5), material(y > 1.5 ? '#87ac54' : '#669952'), dx, y, dz); leaf.scale.y = 1.15;
-      }
-      batch(p);
-    }
-    for (const [x, z, scale] of [[-9, -22.5, 1], [2.1, -22, 1], [-9.5, -1, .9], [9.7, -.8, .9], [-9.5, 19.5, 1], [9.7, 19.5, 1]]) plant(x, z, scale);
+    const props = propTools.build(m, sign); root.add(props);
     batch(ground); batch(structure);
-    return { root, facilities };
+    return { root, facilities, props };
   }
   function create(options) {
     const { canvas, overlay, getState, getSelection, getGuidance, isPaused, onPick, onError, onReady, getSaveWarning } = options;
@@ -132,28 +144,26 @@
     renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.13;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     const scene = new THREE.Scene(); scene.background = new THREE.Color('#b6dce2');
     const camera = new THREE.OrthographicCamera(-12, 12, 26, -26, .1, 180);
-    scene.add(new THREE.HemisphereLight('#fff9e9', '#9cb8c0', 2.1));
-    const sun = new THREE.DirectionalLight('#fff4dd', 2.3); sun.position.set(-16, 36, -12); sun.castShadow = true;
+    scene.add(new THREE.HemisphereLight('#fff9e9', '#9cb8c0', 1.8));
+    const sun = new THREE.DirectionalLight('#fff4dd', 2); sun.position.set(-16, 36, -12); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 30, bottom: -30, near: .1, far: 100 });
     sun.shadow.normalBias = .025; sun.shadow.bias = -.00015; scene.add(sun);
+    sun.shadow.radius = 2;
+    const fill = new THREE.DirectionalLight('#dceff1', .45); fill.position.set(15, 16, 20); scene.add(fill);
+    const surfaces = materialTools.create(renderer), cameraView = cameraTools.createState();
     const textures = [];
-    const tile = document.createElement('canvas'); tile.width = tile.height = 256;
-    const tc = tile.getContext('2d'); tc.fillStyle = '#8dcbdc'; tc.fillRect(0, 0, 256, 256);
-    tc.strokeStyle = '#6eabbc'; tc.lineWidth = 7; tc.strokeRect(0, 0, 256, 256);
-    const tileMap = new THREE.CanvasTexture(tile); tileMap.wrapS = tileMap.wrapT = THREE.RepeatWrapping; tileMap.repeat.set(40, 60); tileMap.colorSpace = THREE.SRGBColorSpace; textures.push(tileMap);
-    const tileMaterial = material('#ffffff', { map: tileMap, roughness: .95 });
     function sign(parent, text, position, width, height, ink, bg, floor = false) {
       const bitmap = document.createElement('canvas'); bitmap.width = 1024; bitmap.height = 128;
       const ctx = bitmap.getContext('2d'); ctx.fillStyle = bg; ctx.fillRect(0, 0, 1024, 128); ctx.fillStyle = ink;
       ctx.font = 'bold 77px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 512, 66, 980);
-      const texture = new THREE.CanvasTexture(bitmap); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture);
+      const texture = new THREE.CanvasTexture(bitmap); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = surfaces.anisotropy; textures.push(texture);
       const p = mesh(parent, new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }), ...position); p.castShadow = false;
       if (floor) p.rotation.x = -Math.PI / 2;
     }
-    const world = makeWorld(sign, tileMaterial); scene.add(world.root);
+    const world = makeWorld(sign, surfaces); scene.add(world.root);
     const cars = new Map(), customers = new Map(), staff = new Map(), tags = new Map();
     let frame = 0, last = 0, lastDraw = 0, time = 0, started = false, lost = false, readyPending = true, destroyed = false, activeDrive = null, draws = 0;
     let fpsFrames = 0, fpsStart = 0, measuredFPS = 0, slowFrames = 0;
@@ -199,7 +209,7 @@
       for (const [index, car] of s.cars.entries()) {
         let item = cars.get(car.id);
         if (!item) {
-          const model = vehicles.build({ ...car, paint: paints[car.model] }); model.scale.setScalar(1.25); model.userData.target = { kind: 'car', id: car.id };
+          const model = vehicles.build({ ...car, paint: paints[car.model] }, surfaces); model.scale.setScalar(1.25); model.userData.target = { kind: 'car', id: car.id };
           const home = slots[index]; model.position.copy(v(home)); scene.add(model);
           item = { model, home, goal: started ? 'new' : desired(car), path: null, progress: 0, car };
           if (!started && item.goal === 'out') model.visible = false;
@@ -310,6 +320,10 @@
     }
     function placeLabels() {
       const occupied = [], projected = [], width = canvas.clientWidth, height = canvas.clientHeight;
+      const canvasRect = canvas.getBoundingClientRect?.() || { left: 0, top: 0 };
+      const controls = ['hud', 'camera-reset'].map((id) => document.getElementById?.(id)).concat(document.querySelector?.('.bottom-nav')).filter((node) => node && !node.hidden && node.getClientRects().length).map((node) => {
+        const r = node.getBoundingClientRect(); return { left: r.left - canvasRect.left - 3, right: r.right - canvasRect.left + 3, top: r.top - canvasRect.top - 3, bottom: r.bottom - canvasRect.top + 3 };
+      });
       for (const item of tags.values()) {
         if (item.element.hidden || !item.point) continue;
         const p = v(item.point).project(camera);
@@ -324,7 +338,7 @@
         const { item, x: anchorX, y: anchorY, w, h } = entry;
         let best = null;
         // Search locally, never shove a need several characters away from its owner.
-        for (const dy of [0, -12, 12, -24, 24]) for (const dx of [0, -16, 16, -32, 32, -48, 48]) {
+        for (const dy of [0, -12, 12, -24, 24, -36, 36, -48, 48]) for (const dx of [0, -16, 16, -32, 32, -48, 48]) {
           const x = Math.max(w / 2 + 5, Math.min(width - w / 2 - 5, anchorX + dx));
           const y = Math.max(h + 8, Math.min(height - 8, anchorY + dy));
           let overlap = 0;
@@ -333,6 +347,7 @@
             const iy = (o.h + h) / 2 + 2 - Math.abs(o.y - y);
             if (ix > 0 && iy > 0) overlap += ix * iy;
           }
+          for (const r of controls) overlap += Math.max(0, Math.min(x + w / 2, r.right) - Math.max(x - w / 2, r.left)) * Math.max(0, Math.min(y, r.bottom) - Math.max(y - h, r.top));
           const cost = overlap * 10000 + (x - anchorX) ** 2 + (y - anchorY) ** 2 * 1.5;
           if (!best || cost < best.cost) best = { x, y, w, h, cost };
         }
@@ -344,8 +359,9 @@
     function resize() {
       const width = canvas.clientWidth || 390, height = canvas.clientHeight || 844;
       if (!lost) renderer.setSize(width, height, false);
-      fitCamera(camera, width, height); invalidate();
+      fitCamera(camera, width, height, cameraView.state); invalidate();
     }
+    function reframe() { fitCamera(camera, canvas.clientWidth || 390, canvas.clientHeight || 844, cameraView.state); invalidate(); }
     function draw(now) {
       frame = 0;
       if (destroyed || lost || document.hidden) { last = 0; return; }
@@ -386,11 +402,17 @@
     function reset() {
       for (const collection of [cars, customers, staff]) { for (const item of collection.values()) free(item.model); collection.clear(); }
       for (const key of [...tags.keys()]) removeTag(key);
-      activeDrive = null; started = false; time = 0; last = 0; invalidate();
+      activeDrive = null; started = false; time = 0; last = 0; resetCamera(); invalidate();
     }
+    function resetCamera() { input?.cancel(); cameraView.reset(); reframe(); }
+    const input = cameraTools.attach(canvas, { enabled: () => !isPaused() && !lost && !destroyed,
+      pick, tap(target) { if (target) onPick(target); else options.onEmptyTap?.(); },
+      orbit(dx, dy) { cameraView.orbit(dx, dy); reframe(); },
+      zoom(ratio) { cameraView.zoom(ratio); reframe(); }, reset: resetCamera
+    });
     const observer = new ResizeObserver(resize); observer.observe(canvas);
     function contextLost(event) {
-      event.preventDefault(); lost = true; readyPending = true; last = 0;
+      event.preventDefault(); input.cancel(); lost = true; readyPending = true; last = 0;
       cancelAnimationFrame(frame); frame = 0; onError('Grafis terhenti. Progres diamankan dan permainan dijeda.');
     }
     function restored() {
@@ -398,6 +420,7 @@
       fpsFrames = 0; fpsStart = 0; measuredFPS = 0; slowFrames = 0;
       // CPU-side textures survive, but shadow render targets belong to the old context.
       for (const texture of textures) texture.needsUpdate = true;
+      surfaces.restore();
       sun.shadow.dispose(); sun.shadow.map = null; sun.shadow.mapPass = null;
       sun.shadow.needsUpdate = true; renderer.shadowMap.needsUpdate = true;
       renderer.setRenderTarget(null); resize();
@@ -410,13 +433,13 @@
     canvas.addEventListener('webglcontextlost', contextLost); canvas.addEventListener('webglcontextrestored', restored);
     document.addEventListener('visibilitychange', visible); reduced.addEventListener('change', invalidate);
     resize();
-    return { invalidate, pick, reset, board(id, carId) { const c = customers.get(id); if (c) c.boarded = carId; },
-      inspect() { return { scene, camera, renderer, cars, customers, staff, time, draws, fps: measuredFPS, lost, ready: !lost && !readyPending, activeDrive }; },
+    return { invalidate, pick, reset, resetCamera, board(id, carId) { const c = customers.get(id); if (c) c.boarded = carId; },
+      inspect() { return { scene, camera, renderer, cars, customers, staff, time, draws, fps: measuredFPS, lost, ready: !lost && !readyPending, activeDrive, cameraView: { ...cameraView.state }, materialKit: surfaces.inspect(), props: world.props.userData.props }; },
       dispose() {
         if (destroyed) return;
-        destroyed = true; cancelAnimationFrame(frame); observer.disconnect(); reset();
+        destroyed = true; input.dispose(); cancelAnimationFrame(frame); observer.disconnect(); reset();
         canvas.removeEventListener('webglcontextlost', contextLost); canvas.removeEventListener('webglcontextrestored', restored); document.removeEventListener('visibilitychange', visible); reduced.removeEventListener('change', invalidate);
-        const materials = new Set(); scene.traverse((p) => { p.geometry?.dispose(); if (p.material) materials.add(p.material); }); materials.forEach((m) => m.dispose()); textures.forEach((t) => t.dispose()); sun.shadow.dispose(); renderer.dispose(); overlay.replaceChildren();
+        const materials = new Set(); scene.traverse((p) => { p.geometry?.dispose(); if (p.material) materials.add(p.material); }); materials.forEach((m) => m.dispose()); textures.forEach((t) => t.dispose()); surfaces.dispose(); sun.shadow.dispose(); renderer.dispose(); overlay.replaceChildren();
       }
     };
   }

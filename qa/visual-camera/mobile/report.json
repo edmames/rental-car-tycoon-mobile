@@ -1,0 +1,2717 @@
+{
+  "status": "PASS",
+  "focus": "full",
+  "startedAt": "2026-12-05T08:32:45.088Z",
+  "saveVersion": 6,
+  "sourceHashes": {
+    "index.html": "486e223872f01ae00e3e3f2cf703dcef099763d05b9b73c78419bfa9bf30d0eb",
+    "engine.js": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66",
+    "game.js": "655557f8b2f5fe76e6b9c5980fa3514ac1819ccb58f371005a5158a239d543e5",
+    "game.css": "29316853ded8fcaa25e7372c8d2509d848fca03bf22d8568b11f8f223789136a",
+    "world-v3.js": "21d051e0f5d55889fd96e8562f7c89cc788ebe3ffdf958a3618d9d5601ed49f5",
+    "vehicles-3d.js": "893a5ce6fddeca2f1cdef3cf78d7b00a8572f117cf537e0dfb39e0c2f058f6c9",
+    "characters-3d.js": "8e09afc1bd493a85d2f458a030a8fe718a0d09216cb579f94c41b5b0982e4e7f",
+    "camera-controls.js": "7f6ce0a60bafadb58d4ed8609d6ac99494224beb8e05a7b43c330684decd5c1e",
+    "materials-3d.js": "e5ea97ee16d6d4655cb3eac2612fb4d36f42b7b6ecbbe5a16af7aec739e0ee59",
+    "world-props.js": "e3dc1ae191235442cf4e487c7bd1f6218c89d62b73a7874b29084b56e7cbc96c",
+    "tests/mobile-qa.mjs": "33a82f5b24f688d751dfc23325da260b2eecc3677e78d48ab82ae2130f816f7c",
+    "tests/fixtures/save-v4.cjs": "063c907ce553aea3b6d040cd498871c78c17189dbb976372a35bd339ea499b0b",
+    "tests/fixtures/save-v5.cjs": "05393b0ad530222082230772f21d7760809039d78a349bc1b77aeca1f4d04bd2"
+  },
+  "viewportChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bubbles": 15,
+      "characterNeeds": 7,
+      "noScroll": true,
+      "compactHUD": true,
+      "bottomDestinations": 5,
+      "noOverlap": true
+    }
+  ],
+  "financeChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "bank-summary",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "bank-savings-empty",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "bank-savings-populated",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "bank-loans",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "ledger-with-transfers",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "fleet",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "scenario": "touch transfer and manual repayment",
+      "cancelledWithoutMutation": true,
+      "pausedConfirmation": true,
+      "exactBalances": true,
+      "noTransferRevenueOrExpenses": true,
+      "reload": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "surface": "bank-summary",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "surface": "bank-savings-empty",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "surface": "bank-savings-populated",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "surface": "bank-loans",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "surface": "ledger-with-transfers",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "surface": "fleet",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "scenario": "touch transfer and manual repayment",
+      "cancelledWithoutMutation": true,
+      "pausedConfirmation": true,
+      "exactBalances": true,
+      "noTransferRevenueOrExpenses": true,
+      "reload": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "surface": "bank-summary",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "surface": "bank-savings-empty",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "surface": "bank-savings-populated",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "surface": "bank-loans",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "surface": "ledger-with-transfers",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "surface": "fleet",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scenario": "touch transfer and manual repayment",
+      "cancelledWithoutMutation": true,
+      "pausedConfirmation": true,
+      "exactBalances": true,
+      "noTransferRevenueOrExpenses": true,
+      "reload": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "surface": "bank-summary",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "surface": "bank-savings-empty",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "surface": "bank-savings-populated",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "surface": "bank-loans",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "surface": "ledger-with-transfers",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "surface": "fleet",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "scenario": "touch transfer and manual repayment",
+      "cancelledWithoutMutation": true,
+      "pausedConfirmation": true,
+      "exactBalances": true,
+      "noTransferRevenueOrExpenses": true,
+      "reload": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "surface": "bank-summary",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "surface": "bank-savings-empty",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "surface": "bank-savings-populated",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "surface": "bank-loans",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "surface": "ledger-with-transfers",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "surface": "fleet",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "scenario": "touch transfer and manual repayment",
+      "cancelledWithoutMutation": true,
+      "pausedConfirmation": true,
+      "exactBalances": true,
+      "noTransferRevenueOrExpenses": true,
+      "reload": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "surface": "safe-area-insets-24-34",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "largest-imported-balances",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "V5-migrated-partial",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "surface": "V5-migrated-partial",
+      "minFont": 12,
+      "tapTargets44px": true,
+      "noHorizontalOverflow": true,
+      "clearOfHUDAndNavigation": true
+    }
+  ],
+  "adminChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "targetAndBonus": true,
+      "expansion3Trips": true,
+      "premium6Trips": true,
+      "readable": true,
+      "noHorizontalOverflow": true
+    }
+  ],
+  "guidanceChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "sameStepSource": true,
+      "oneMarkedWorldTarget": true,
+      "target": {
+        "kind": "car",
+        "id": "3"
+      }
+    }
+  ],
+  "navigationChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "destinations": 5,
+      "repeatedTapCloses": true,
+      "singleSelectedState": true,
+      "minFont": 12,
+      "minTarget": 44,
+      "HUDHeight": 101,
+      "navHeight": 66
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "destinations": 5,
+      "repeatedTapCloses": true,
+      "singleSelectedState": true,
+      "minFont": 12,
+      "minTarget": 44,
+      "HUDHeight": 101.6875,
+      "navHeight": 66
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "destinations": 5,
+      "repeatedTapCloses": true,
+      "singleSelectedState": true,
+      "minFont": 12,
+      "minTarget": 44,
+      "HUDHeight": 101.6875,
+      "navHeight": 66
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "destinations": 5,
+      "repeatedTapCloses": true,
+      "singleSelectedState": true,
+      "minFont": 12,
+      "minTarget": 44,
+      "HUDHeight": 101.6875,
+      "navHeight": 66
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "destinations": 5,
+      "repeatedTapCloses": true,
+      "singleSelectedState": true,
+      "minFont": 12,
+      "minTarget": 44,
+      "HUDHeight": 101.6875,
+      "navHeight": 66
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "destinations": 5,
+      "repeatedTapCloses": true,
+      "singleSelectedState": true,
+      "minFont": 12,
+      "minTarget": 44,
+      "HUDHeight": 101,
+      "navHeight": 66
+    }
+  ],
+  "contractChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    }
+  ],
+  "journeyChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "active",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true,
+      "exactBookingAndAccounting": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "active-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results-empty",
+      "records": 0,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results-full",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "section": "results-scrolled",
+      "records": 20,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "V4-settled",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "section": "partial-old-installments",
+      "records": 1,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "tapTargetsAtLeast44px": true,
+      "noProfitLabels": true
+    }
+  ],
+  "scrollChecks": [
+    {
+      "surface": "bank-loans-320",
+      "touchSwipes": 2,
+      "everyFieldReached": true,
+      "fields": 17
+    },
+    {
+      "surface": "cash-records-320",
+      "touchSwipes": 2,
+      "everyFieldReached": true,
+      "fields": 25
+    },
+    {
+      "surface": "V5-partial-primary",
+      "touchSwipes": 2,
+      "everyFieldReached": true,
+      "fields": 36
+    },
+    {
+      "surface": "V5-partial-backup",
+      "touchSwipes": 2,
+      "everyFieldReached": true,
+      "fields": 36
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "records": 20,
+      "touchSwipes": 27,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "records": 20,
+      "touchSwipes": 23,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "records": 20,
+      "touchSwipes": 20,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "records": 20,
+      "touchSwipes": 18,
+      "fullyVisibleFields": 300,
+      "everyFieldReached": true,
+      "exactNewestToOldest": true,
+      "largeMoneyAndLongIdentity": true
+    }
+  ],
+  "persistenceChecks": [
+    {
+      "source": "V6 bank JSON download/import/reload",
+      "savingsAndCounters": true,
+      "debtAndCash": true,
+      "autoRepaymentOnce": true,
+      "completedTripPreserved": true
+    },
+    {
+      "source": "V4 and V6 file chooser imports and JSON downloads",
+      "cancellationAtomic": true,
+      "invalidHistoryAndFutureVersionRejected": true,
+      "activeExportImportReload": true,
+      "settledExportImportReload": true,
+      "crossDay": true,
+      "downPaymentOnce": true,
+      "settlementOnce": true,
+      "recoveryOnce": true,
+      "installmentsPaid": 60000,
+      "historyEntries": 1
+    }
+  ],
+  "migrationChecks": [
+    {
+      "source": "V5 primary and file import",
+      "cashDebtFleetHistoryPreserved": true,
+      "activeTermsPreserved": true,
+      "noInventedSavingsOrFlows": true,
+      "partialDayDisclosed": true,
+      "oldRepaymentsNotMisclassified": true
+    },
+    {
+      "source": "V5 backup and file import",
+      "cashDebtFleetHistoryPreserved": true,
+      "activeTermsPreserved": true,
+      "noInventedSavingsOrFlows": true,
+      "partialDayDisclosed": true,
+      "oldRepaymentsNotMisclassified": true
+    },
+    {
+      "source": "V3 primary",
+      "cashFleetProgressPreserved": true,
+      "activeFareOnce": true,
+      "crossDay": true,
+      "careNotRecharged": true
+    },
+    {
+      "source": "V3 backup with corrupt primary",
+      "recoveredWithoutReset": true
+    },
+    {
+      "source": "V4 primary",
+      "cashFleetProgressPreserved": true,
+      "oldFilePreserved": true,
+      "oldHistoryEmpty": true,
+      "dpInstallmentRecovered": 15000,
+      "reloadWithoutDuplicateDP": true
+    },
+    {
+      "source": "V4 backup with corrupt primary",
+      "cashFleetProgressPreserved": true,
+      "oldFilePreserved": true,
+      "oldHistoryEmpty": true,
+      "dpInstallmentRecovered": 15000,
+      "reloadWithoutDuplicateDP": true
+    }
+  ],
+  "scenarios": [
+    "real touch camera: empty drag/tilt, bounded pinch, button and double-tap reset, car/customer/zone taps, cancellation, resize, no accidental selection or economic changes at all five portrait sizes",
+    "five bottom destinations and compact live HUD: touch switching/closing plus bank, fleet and cash-record layout at all five 320-430px viewports",
+    "touch bank: empty/populated savings, paused before/after confirmation, cancellation, deposit, withdrawal, manual repayment, exact cash-flow breakdown, eligibility reason and persisted balances",
+    "actual emulated 24px top and 34px bottom safe-area insets keep HUD, bank panel and navigation separated",
+    "low-cash recovery: one interest-free loan, actual rental return with 10% automatic repayment, cash/debt/HUD update and JSON round-trip; capped debt and insufficient transfers remain blocked",
+    "frozen shipped V5 primary/backup and file imports preserve cash, debt, completed results and active DP/balance; empty savings and partial-day reporting are explicit",
+    "fullscreen portrait, 12px icon + text needs, 44px tap targets, compact HUD/navigation without scroll or need overlap at five mobile sizes",
+    "premium contract readable at 320-430px: fictional KTP/phone, route, exact total/DP/balance, risk odds and bounded costs; reviewed sheet leaves matching cars tappable",
+    "journey book active and completed-result views show exact booking/accounting details at 320, 360, 390 and 430px",
+    "empty states plus 20 results from 25 real engine returns: every field reached by touch at 320-430px, exact ordering, normal/late, zero DP, partial debt, long identities and large money independent of the cash log",
+    "actual touch + 3D body raycast, wrong car rejection, departure, paid return, inspection and wash",
+    "document mismatch checked from KTP/contract, rejected without a rating penalty",
+    "all eight distinct 3D models, all remaining personas, wedding class rejection and VIP dispatch",
+    "unlock + purchase + staff hire, pause, actual JSON download, invalid import safety, confirmed import and reload persistence",
+    "touch-only risky premium: paused confirmation, cancel + decline without payment/penalty, one DP, active reload with locked late outcome, one balance/recovery settlement and settled reload without double payment",
+    "V3 primary and backup migrate without reset; old active rental crosses the day, receives its outstanding fare once and paid care is not recharged",
+    "V4 primary/backup and touch-confirmed V4/V6 file imports preserve progress, actual active/settled JSON downloads survive reimport and reload, cross-day debt/DP/balance/recovery settle once, old partial records are explicit and invalid imports stay atomic",
+    "blocked localStorage stays playable, corrupt saves are preserved before a safe restart",
+    "background visibility stops simulation and drawing until the tab becomes visible",
+    "WebGL loss saves and freezes progress; recovery recreates shadows, draws nonblank pixels and resumes simulation",
+    "three recovery cycles preserve player pause and pixels, defer hidden-tab readiness, resize correctly and retain touch picking"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "networkErrors": [],
+  "externalRequests": [],
+  "browserCrashes": [],
+  "diagnostics": [
+    {
+      "width": 320,
+      "height": 690,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 288,
+      "triangles": 43521,
+      "geometries": 306,
+      "textures": 20,
+      "materials": 72,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    }
+  ],
+  "recoveryChecks": [
+    {
+      "mode": "bank-confirmation",
+      "drawsBefore": 29,
+      "drawsAfter": 30,
+      "shadowRecreated": true,
+      "size": [
+        360,
+        780
+      ]
+    },
+    {
+      "mode": "playing",
+      "drawsBefore": 7,
+      "drawsAfter": 9,
+      "shadowRecreated": true,
+      "size": [
+        390,
+        844
+      ],
+      "colors": 1188,
+      "opaqueFraction": 1,
+      "nonBlackFraction": 0.9976671006944444,
+      "meanDifference": null
+    },
+    {
+      "mode": "player-paused",
+      "drawsBefore": 34,
+      "drawsAfter": 35,
+      "shadowRecreated": true,
+      "size": [
+        390,
+        844
+      ],
+      "colors": 1188,
+      "opaqueFraction": 1,
+      "nonBlackFraction": 0.9976671006944444,
+      "meanDifference": 0
+    },
+    {
+      "mode": "player-paused-hidden-resized",
+      "drawsBefore": 35,
+      "drawsAfter": 36,
+      "shadowRecreated": true,
+      "size": [
+        360,
+        780
+      ],
+      "colors": 1160,
+      "opaqueFraction": 1,
+      "nonBlackFraction": 0.9976671006944444,
+      "meanDifference": null
+    }
+  ],
+  "raycastChecks": [
+    {
+      "carId": 1,
+      "width": 390,
+      "height": 844,
+      "x": 87.31936309024624,
+      "y": 430.17768572616814,
+      "DOMTarget": "CANVAS",
+      "visibleVehicleGeometry": true
+    },
+    {
+      "carId": 8,
+      "width": 390,
+      "height": 844,
+      "x": 171.555608166484,
+      "y": 644.8967092097965,
+      "DOMTarget": "CANVAS",
+      "visibleVehicleGeometry": true
+    },
+    {
+      "carId": 1,
+      "width": 360,
+      "height": 780,
+      "x": 80.60248900638115,
+      "y": 385.54863297800136,
+      "DOMTarget": "CANVAS",
+      "visibleVehicleGeometry": true
+    }
+  ],
+  "screenshots": [
+    "after-320-690.png",
+    "camera-orbit-320-690.png",
+    "camera-pinch-320-690.png",
+    "camera-limit-right-320-690.png",
+    "camera-limit-left-320-690.png",
+    "after-360-780.png",
+    "camera-orbit-360-780.png",
+    "camera-pinch-360-780.png",
+    "camera-limit-right-360-780.png",
+    "camera-limit-left-360-780.png",
+    "after-390-844.png",
+    "camera-orbit-390-844.png",
+    "camera-pinch-390-844.png",
+    "camera-limit-right-390-844.png",
+    "camera-limit-left-390-844.png",
+    "after-430-932.png",
+    "camera-orbit-430-932.png",
+    "camera-pinch-430-932.png",
+    "camera-limit-right-430-932.png",
+    "camera-limit-left-430-932.png",
+    "after-390-740.png",
+    "camera-orbit-390-740.png",
+    "camera-pinch-390-740.png",
+    "camera-limit-right-390-740.png",
+    "camera-limit-left-390-740.png",
+    "hud-navigation-320-690.png",
+    "admin-progress-320-690.png",
+    "bank-summary-320-690.png",
+    "bank-confirm-320-690.png",
+    "bank-savings-320-690.png",
+    "bank-loan-eligibility-320.png",
+    "bank-loans-320-690.png",
+    "cash-records-320-690.png",
+    "cash-records-oldest-320.png",
+    "fleet-320-690.png",
+    "hud-navigation-360-780.png",
+    "bank-summary-360-780.png",
+    "bank-confirm-360-780.png",
+    "bank-savings-360-780.png",
+    "bank-loans-360-780.png",
+    "cash-records-360-780.png",
+    "fleet-360-780.png",
+    "hud-navigation-390-844.png",
+    "admin-progress-390-844.png",
+    "bank-summary-390-844.png",
+    "bank-confirm-390-844.png",
+    "bank-savings-390-844.png",
+    "bank-loans-390-844.png",
+    "cash-records-390-844.png",
+    "fleet-390-844.png",
+    "hud-navigation-430-932.png",
+    "bank-summary-430-932.png",
+    "bank-confirm-430-932.png",
+    "bank-savings-430-932.png",
+    "bank-loans-430-932.png",
+    "cash-records-430-932.png",
+    "fleet-430-932.png",
+    "hud-navigation-390-740.png",
+    "bank-summary-390-740.png",
+    "bank-confirm-390-740.png",
+    "bank-savings-390-740.png",
+    "bank-loans-390-740.png",
+    "cash-records-390-740.png",
+    "fleet-390-740.png",
+    "bank-safe-area.png",
+    "bank-largest-balances.png",
+    "emergency-confirmation.png",
+    "emergency-auto-repayment.png",
+    "bank-debt-cap.png",
+    "bank-v5-primary.png",
+    "bank-v5-primary-flows.png",
+    "bank-v5-backup.png",
+    "bank-v5-backup-flows.png",
+    "fullscreen-320-690.png",
+    "contract-320-690.png",
+    "contract-risk-320-690.png",
+    "contract-reviewed-320-690.png",
+    "premium-confirmation-320-690.png",
+    "fullscreen-360-780.png",
+    "contract-360-780.png",
+    "contract-risk-360-780.png",
+    "contract-reviewed-360-780.png",
+    "premium-confirmation-360-780.png",
+    "fullscreen-390-844.png",
+    "contract-390-844.png",
+    "contract-risk-390-844.png",
+    "contract-reviewed-390-844.png",
+    "premium-confirmation-390-844.png",
+    "fullscreen-430-932.png",
+    "contract-430-932.png",
+    "contract-risk-430-932.png",
+    "contract-reviewed-430-932.png",
+    "premium-confirmation-430-932.png",
+    "fullscreen-390-740.png",
+    "contract-390-740.png",
+    "contract-risk-390-740.png",
+    "contract-reviewed-390-740.png",
+    "premium-confirmation-390-740.png",
+    "journey-active-320-690.png",
+    "journey-results-320-690.png",
+    "journey-active-360-780.png",
+    "journey-results-360-780.png",
+    "journey-active-390-844.png",
+    "journey-results-390-844.png",
+    "journey-active-430-932.png",
+    "journey-results-430-932.png",
+    "journey-empty-active-320-690.png",
+    "journey-empty-results-320-690.png",
+    "journey-20-newest-320-690.png",
+    "journey-20-oldest-320-690.png",
+    "journey-empty-active-360-780.png",
+    "journey-empty-results-360-780.png",
+    "journey-20-newest-360-780.png",
+    "journey-20-oldest-360-780.png",
+    "journey-empty-active-390-844.png",
+    "journey-empty-results-390-844.png",
+    "journey-20-newest-390-844.png",
+    "journey-20-oldest-390-844.png",
+    "journey-empty-active-430-932.png",
+    "journey-empty-results-430-932.png",
+    "journey-20-newest-430-932.png",
+    "journey-20-oldest-430-932.png",
+    "customer-selected.png",
+    "car-departing.png",
+    "return-inspection.png",
+    "washing.png",
+    "document-check.png",
+    "all-eight-models.png",
+    "shop-sigra.png",
+    "premium-confirmation.png",
+    "premium-active-reloaded.png",
+    "journey-live-late.png",
+    "premium-late-settled.png",
+    "legacy-v3-migrated.png",
+    "journey-v4-active-import.png",
+    "journey-v4-settled-import.png",
+    "journey-partial-old-installments.png",
+    "storage-blocked.png",
+    "graphics-paused.png",
+    "graphics-restored.png",
+    "graphics-restored-paused.png",
+    "graphics-recovered-touch.png"
+  ],
+  "cameraChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    }
+  ],
+  "materialChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "kit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "props": [
+        "tanaman-daun",
+        "palem-pot",
+        "dispenser-air",
+        "rak-helm-aksesoris",
+        "papan-info-rental",
+        "jam-dinding",
+        "poster-rute-wisata",
+        "papan-kunci",
+        "lampu-gantung",
+        "meja-majalah",
+        "cone-pembatas",
+        "rak-perawatan"
+      ],
+      "maps": [
+        {
+          "name": "roda-fine-asphalt",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ceramic-tile",
+          "size": [
+            256,
+            256
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ribbed-canopy",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-warm-laminate",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-tinted-glass",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-coral-upholstery",
+          "size": [
+            64,
+            64
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        }
+      ],
+      "shadowSize": [
+        1024,
+        1024
+      ],
+      "dpr": 1
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "kit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "props": [
+        "tanaman-daun",
+        "palem-pot",
+        "dispenser-air",
+        "rak-helm-aksesoris",
+        "papan-info-rental",
+        "jam-dinding",
+        "poster-rute-wisata",
+        "papan-kunci",
+        "lampu-gantung",
+        "meja-majalah",
+        "cone-pembatas",
+        "rak-perawatan"
+      ],
+      "maps": [
+        {
+          "name": "roda-fine-asphalt",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ceramic-tile",
+          "size": [
+            256,
+            256
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ribbed-canopy",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-warm-laminate",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-tinted-glass",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-coral-upholstery",
+          "size": [
+            64,
+            64
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        }
+      ],
+      "shadowSize": [
+        1024,
+        1024
+      ],
+      "dpr": 1
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "kit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "props": [
+        "tanaman-daun",
+        "palem-pot",
+        "dispenser-air",
+        "rak-helm-aksesoris",
+        "papan-info-rental",
+        "jam-dinding",
+        "poster-rute-wisata",
+        "papan-kunci",
+        "lampu-gantung",
+        "meja-majalah",
+        "cone-pembatas",
+        "rak-perawatan"
+      ],
+      "maps": [
+        {
+          "name": "roda-fine-asphalt",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ceramic-tile",
+          "size": [
+            256,
+            256
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ribbed-canopy",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-warm-laminate",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-tinted-glass",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-coral-upholstery",
+          "size": [
+            64,
+            64
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        }
+      ],
+      "shadowSize": [
+        1024,
+        1024
+      ],
+      "dpr": 1
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "kit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "props": [
+        "tanaman-daun",
+        "palem-pot",
+        "dispenser-air",
+        "rak-helm-aksesoris",
+        "papan-info-rental",
+        "jam-dinding",
+        "poster-rute-wisata",
+        "papan-kunci",
+        "lampu-gantung",
+        "meja-majalah",
+        "cone-pembatas",
+        "rak-perawatan"
+      ],
+      "maps": [
+        {
+          "name": "roda-fine-asphalt",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ceramic-tile",
+          "size": [
+            256,
+            256
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ribbed-canopy",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-warm-laminate",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-tinted-glass",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-coral-upholstery",
+          "size": [
+            64,
+            64
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        }
+      ],
+      "shadowSize": [
+        1024,
+        1024
+      ],
+      "dpr": 1
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "kit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "props": [
+        "tanaman-daun",
+        "palem-pot",
+        "dispenser-air",
+        "rak-helm-aksesoris",
+        "papan-info-rental",
+        "jam-dinding",
+        "poster-rute-wisata",
+        "papan-kunci",
+        "lampu-gantung",
+        "meja-majalah",
+        "cone-pembatas",
+        "rak-perawatan"
+      ],
+      "maps": [
+        {
+          "name": "roda-fine-asphalt",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ceramic-tile",
+          "size": [
+            256,
+            256
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-ribbed-canopy",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-warm-laminate",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-tinted-glass",
+          "size": [
+            128,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "roda-coral-upholstery",
+          "size": [
+            64,
+            64
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        },
+        {
+          "name": "",
+          "size": [
+            1024,
+            128
+          ],
+          "anisotropy": 4,
+          "mipmaps": true
+        }
+      ],
+      "shadowSize": [
+        1024,
+        1024
+      ],
+      "dpr": 1
+    }
+  ],
+  "clockPolicy": "Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.",
+  "inputPolicy": "Live DOM targets use Playwright locator.tap actionability checks for stable geometry and hit testing, including world labels after queue reindexing. Frozen-clock fixtures use measured touchscreen taps and explicit clock steps. No forced or synthetic DOM clicks.",
+  "finishedAt": "2026-12-05T08:54:36.169Z",
+  "note": "Headless Chromium software WebGL; measured FPS is diagnostic, not a physical-phone performance claim. Advanced screenshots use explicit saved-game fixtures. Gameplay actions use touch; diagnostics never mutate production game state."
+}

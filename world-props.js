@@ -1,0 +1,101 @@
+'use strict';
+
+(function expose(root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory;
+  else root.RodaWorldProps = factory(root.THREE, root.RodaVehicle3D);
+})(globalThis, function propFactory(THREE, shapes) {
+  const { box, mesh, bar, batch, material } = shapes;
+  function build(m, sign) {
+    const root = new THREE.Group(); root.name = 'rental-environment-details';
+    const white = m.marking, metal = m.metal, coral = m.upholstery, wood = m.wood;
+    const dark = m.interior, green = m.foliage, tip = m.leafTip;
+    const props = [];
+    function prop(name, x, z, yaw = 0) {
+      const group = new THREE.Group(); group.name = name; group.position.set(x, 0, z); group.rotation.y = yaw; root.add(group); props.push(name); return group;
+    }
+    function plant(name, x, z, scale, broad = false) {
+      const p = prop(name, x, z); p.scale.setScalar(scale);
+      mesh(p, new THREE.CylinderGeometry(.39, .29, .54, 10), m.ceramic, 0, .27, 0);
+      mesh(p, new THREE.CylinderGeometry(.4, .4, .07, 10), white, 0, .53, 0);
+      mesh(p, new THREE.CylinderGeometry(.34, .34, .012, 10), dark, 0, .57, 0);
+      for (let i = 0; i < (broad ? 7 : 5); i++) {
+        const a = i * 2.4, y = .95 + i % 3 * .21, spread = broad ? .37 : .22;
+        bar(p, [0, .56, 0], [Math.sin(a) * spread, y, Math.cos(a) * spread], .025, green);
+        const leaf = mesh(p, new THREE.SphereGeometry(.24, 8, 4), i % 2 ? green : tip, Math.sin(a) * spread, y, Math.cos(a) * spread);
+        leaf.scale.set(broad ? 1.15 : .58, broad ? 1.7 : 2.35, .24); leaf.rotation.set(.25, -a, broad ? -.55 : -.2);
+      }
+    }
+    for (const [i, x, z, scale] of [[0, -9, -22, 1], [1, 2.3, -22, .95], [2, -9.7, -1, 1], [3, 9.9, -.8, 1], [4, -9.7, 19.8, 1.15], [5, 9.5, 19.7, 1]]) plant(i % 2 ? 'palem-pot' : 'tanaman-daun', x, z, scale, i % 2 === 0);
+
+    const dispenser = prop('dispenser-air', 2.2, -18.9);
+    box(dispenser, [.75, 1.2, .7], [0, .62, 0], white);
+    mesh(dispenser, new THREE.CylinderGeometry(.25, .26, .61, 12), m.glass, 0, 1.56, 0);
+    box(dispenser, [.48, .38, .03], [0, .95, .37], metal);
+    for (const x of [-.13, .13]) box(dispenser, [.09, .08, .12], [x, 1.03, .43], x < 0 ? coral : metal);
+    box(dispenser, [.5, .04, .22], [0, .68, .4], metal);
+
+    const rack = prop('rak-helm-aksesoris', -9.5, -14.1, Math.PI / 2);
+    for (const x of [-.9, .9]) box(rack, [.075, 1.95, .6], [x, .98, 0], metal);
+    for (const y of [.18, .95, 1.72]) box(rack, [1.9, .08, .72], [0, y, 0], wood);
+    for (const [i, x] of [-.53, .5].entries()) {
+      mesh(rack, new THREE.SphereGeometry(.29, 12, 7, 0, Math.PI * 2, 0, Math.PI * .64), i ? coral : m.ceramic, x, 1.98, 0);
+      box(rack, [.43, .1, .04], [x, 1.94, .25], m.glass);
+      box(rack, [.46, .44, .4], [x, .45, 0], i ? m.ceramic : coral);
+      box(rack, [.05, .44, .42], [x, .45, .01], white);
+    }
+
+    const rate = prop('papan-info-rental', 2.5, -6.1, -.12);
+    for (const x of [-.55, .55]) for (const z of [-.3, .3]) bar(rate, [x, 0, z], [x, 1.5, 0], .035, wood);
+    box(rate, [1.45, 1.15, .09], [0, 1.3, 0], wood);
+    // Sign is decorative, with no invented or stale economic figures.
+    sign?.(rate, 'TARIF SEWA', [0, 1.57, .051], 1.25, .29, '#213e4a', '#fff3d5');
+    sign?.(rate, 'CEK DI ADMIN', [0, 1.18, .052], 1.25, .26, '#586e70', '#fff3d5');
+
+    const clock = prop('jam-dinding', -4.8, -23.5);
+    mesh(clock, new THREE.CylinderGeometry(.55, .55, .08, 16), metal, 0, 2, 0).rotation.x = Math.PI / 2;
+    mesh(clock, new THREE.CylinderGeometry(.47, .47, .09, 16), white, 0, 2, .015).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; const mark = box(clock, [.035, .09, .015], [Math.sin(a) * .37, 2 + Math.cos(a) * .37, .066], dark); mark.rotation.z = -a; }
+    bar(clock, [0, 2, .08], [-.18, 2.16, .08], .023, dark); bar(clock, [0, 2, .08], [.08, 2.32, .08], .016, dark);
+
+    const poster = prop('poster-rute-wisata', -8.1, -23.5);
+    box(poster, [1.75, 1.5, .08], [0, 1.85, 0], wood);
+    box(poster, [1.6, 1.35, .02], [0, 1.85, .05], white);
+    sign?.(poster, 'RUTE WISATA', [0, 2.3, .066], 1.45, .27, '#213e4a', '#fff3d5');
+    for (const [a, b] of [[[-.53, 1.45, .08], [-.24, 1.95, .08]], [[-.24, 1.95, .08], [.26, 1.65, .08]], [[.26, 1.65, .08], [.55, 2.04, .08]]]) bar(poster, a, b, .025, m.foliage);
+    for (const [x, y] of [[-.53, 1.45], [-.24, 1.95], [.26, 1.65], [.55, 2.04]]) mesh(poster, new THREE.SphereGeometry(.07, 8, 5), coral, x, y, .09);
+
+    const keys = prop('papan-kunci', .5, -23.5);
+    box(keys, [2.3, 1.05, .09], [0, 1.8, 0], wood);
+    for (let i = 0; i < 8; i++) { const x = -.84 + i % 4 * .55, y = 1.61 + Math.floor(i / 4) * .44; mesh(keys, new THREE.TorusGeometry(.07, .014, 4, 8), metal, x, y, .08); box(keys, [.1, .15, .035], [x, y - .1, .09], i % 2 ? coral : m.wallTrim); }
+
+    for (const x of [-6.6, .3]) {
+      const lamp = prop('lampu-gantung', x, -17.4);
+      bar(lamp, [0, 2.8, 0], [0, 3.4, 0], .025, metal);
+      mesh(lamp, new THREE.ConeGeometry(.43, .24, 12), metal, 0, 2.73, 0);
+      mesh(lamp, new THREE.CylinderGeometry(.35, .35, .025, 12), m.lamp, 0, 2.61, 0);
+    }
+    const magazine = prop('meja-majalah', -6.4, -16.1);
+    for (const [i, x] of [-.45, .35].entries()) { const book = box(magazine, [.53, .035, .65], [x, .64, 0], i ? m.wallTrim : coral); book.rotation.y = i ? -.13 : .12; box(magazine, [.32, .014, .35], [x, .663, 0], white); }
+
+    for (const [x, z] of [[-9.9, 3.1], [9.85, -9.2], [13.9, 20.4]]) {
+      const cone = prop('cone-pembatas', x, z);
+      box(cone, [.55, .07, .55], [0, .04, 0], dark);
+      mesh(cone, new THREE.ConeGeometry(.23, .75, 12), coral, 0, .43, 0);
+      mesh(cone, new THREE.CylinderGeometry(.09, .14, .17, 12), white, 0, .43, 0);
+    }
+    const supplies = prop('rak-perawatan', 9.8, -18.3);
+    for (const y of [.15, .8]) box(supplies, [1.15, .08, .7], [0, y, 0], metal);
+    for (const x of [-.53, .53]) box(supplies, [.05, 1.2, .6], [x, .6, 0], metal);
+    for (let i = 0; i < 3; i++) { box(supplies, [.23, .4, .24], [-.35 + i * .35, 1.04, 0], i % 2 ? m.ceramic : white); box(supplies, [.1, .06, .14], [-.35 + i * .35, 1.27, 0], metal); }
+
+    batch(root, null, { recursive: true });
+    // All furniture/foliage is static. One merged draw per shared surface, no loops.
+    root.userData.props = props;
+    return root;
+  }
+  function fallback() {
+    const colors = { marking: '#fff3d5', metal: '#527b86', upholstery: '#d47b64', wood: '#dfbd87', interior: '#5b6865', foliage: '#548c59', leafTip: '#88ad5c', ceramic: '#edc393', glass: '#7099a5', wallTrim: '#84b9c5', lamp: '#fff0ca' };
+    return Object.fromEntries(Object.entries(colors).map(([key, color]) => [key, material(color)]));
+  }
+  return { build, fallback };
+});

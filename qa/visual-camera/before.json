@@ -1,0 +1,30 @@
+{
+  "revision": "c34a149",
+  "captures": [
+    {
+      "width": 320,
+      "height": 690,
+      "calls": 274,
+      "triangles": 28968,
+      "geometries": 283,
+      "textures": 6,
+      "materials": 90,
+      "dpr": 1
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 274,
+      "triangles": 28968,
+      "geometries": 283,
+      "textures": 6,
+      "materials": 90,
+      "dpr": 1
+    }
+  ],
+  "sourceHashes": {
+    "world-v3.js": "4b9f6d84ceca9cf68fa8be5a63943c83f1aebbd9b3b3dcd765f2edd8c70aedce",
+    "vehicles-3d.js": "9e1f39d3367bdb6fd06e2b206534289d5257e97851d7591e83f723c4858ef931",
+    "game.js": "eb764e8c823dafee1c5d2c9e7e7065105ce5a10a859e8208ed8636c9ceba9337"
+  }
+}

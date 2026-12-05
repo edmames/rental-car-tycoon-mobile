@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const E = require('../engine.js');
+const legacySave = require('./fixtures/save-v3.cjs');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'qa/mobile'); fs.mkdirSync(out, { recursive: true });
-const report = { status: 'RUNNING', viewportChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], diagnostics: [], recoveryChecks: [], screenshots: [] };
+const report = { status: 'RUNNING', viewportChecks: [], contractChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], diagnostics: [], recoveryChecks: [], screenshots: [] };
 const playwright = process.env.RODA_PLAYWRIGHT_MODULE || (fs.existsSync(path.join(root, 'node_modules/playwright/index.mjs')) ? path.join(root, 'node_modules/playwright/index.mjs') : '/tmp/opencode/roda-qa/node_modules/playwright/index.mjs');
 const { chromium } = await import(playwright);
 const localChromium = path.join(root, 'design/.qa/runtime/chromium');
@@ -32,12 +33,19 @@ if (!base) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}/rental-car-tycoon-mobile/`;
 }
-const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let contexts = [];
 async function open(width = 390, height = 844, fixture = null, options = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: options.motion ? 'no-preference' : 'reduce', acceptDownloads: true });
   contexts.push(context);
   if (fixture) await context.addInitScript(({ fixture }) => { if (!sessionStorage.getItem('fixture-loaded')) { localStorage.setItem('roda-rental-save-v3', JSON.stringify(fixture)); sessionStorage.setItem('fixture-loaded', '1'); } }, { fixture });
+  if (options.random !== undefined) await context.addInitScript((value) => {
+    // Control only simulation entropy. Global Math.random also generates Three.js UUIDs.
+    Object.defineProperty(globalThis, 'RodaEngine', { configurable: true, set(engine) {
+      Object.defineProperty(globalThis, 'RodaEngine', { configurable: true, value: { ...engine, create: (initial) => engine.create(initial, () => value) } });
+    } });
+  }, options.random);
+  if (options.backup) await context.addInitScript((save) => { localStorage.setItem('roda-rental-save-v3-backup', JSON.stringify(save)); }, options.backup);
   if (options.blockedStorage) await context.addInitScript(() => { Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'SecurityError'); }; });
   if (options.corrupt) await context.addInitScript(() => { localStorage.setItem('roda-rental-save-v3', '{invalid'); });
   const page = await context.newPage();
@@ -52,8 +60,18 @@ async function open(width = 390, height = 844, fixture = null, options = {}) {
 }
 async function snapshot(page) { return page.evaluate(() => { const d = RodaApp.inspect(); return { state: d.state, view: d.view, paused: d.paused, graphicsLost: d.graphicsLost, storageOK: d.storageOK }; }); }
 async function shot(page, name) { await page.screenshot({ path: path.join(out, `${name}.png`) }); report.screenshots.push(`${name}.png`); }
-async function need(page, kind, id) { await page.locator(`.world-need[data-kind="${kind}"][data-id="${id}"]`).tap(); }
-async function button(page, action, suffix = '') { await page.locator(`button[data-action="${action}"]${suffix}`).filter({ visible: true }).first().tap(); }
+async function tapElement(page, locator, scroll = false) {
+  await locator.waitFor({ state: 'visible', timeout: 20000 });
+  const target = await locator.evaluate((element, scroll) => {
+    if (scroll) element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    const r = element.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    return { x, y, hittable: element.contains(document.elementFromPoint(x, y)), disabled: element.disabled, text: element.innerText };
+  }, scroll);
+  assert(target.hittable && !target.disabled, `touch blocked: ${target.text}`);
+  await page.touchscreen.tap(target.x, target.y);
+}
+async function need(page, kind, id) { await tapElement(page, page.locator(`.world-need[data-kind="${kind}"][data-id="${id}"]`)); }
+async function button(page, action, suffix = '') { await tapElement(page, page.locator(`button[data-action="${action}"]${suffix}`).filter({ visible: true }).first(), true); }
 async function bodyTap(page, id) {
   const point = await page.evaluate((id) => {
     const w = RodaApp.inspect().world, model = w.cars.get(id).model;
@@ -87,6 +105,23 @@ async function checkLayout(page, width, height) {
   assert(data.calls <= 360 && data.triangles < 45000, 'mobile geometry budget');
   report.viewportChecks.push({ width, height, bubbles: data.bubbles.length, characterNeeds: data.characterNeeds, noScroll: true, noHUD: true, noOverlap: true });
   report.diagnostics.push({ width, height, calls: data.calls, triangles: data.triangles, observedFPS: data.fps, renderer: data.renderer });
+}
+async function checkContract(page, width, height) {
+  const data = await page.evaluate(() => {
+    const panel = document.getElementById('context'), r = RodaApp.inspect().state.requests.find((r) => r.id === 2);
+    const rect = panel.getBoundingClientRect().toJSON();
+    const elements = [...panel.querySelectorAll('h2, .eyebrow, .documents span, .documents small, dt, dd, li, .contract-risk p, .contract-risk strong, button')].map((e) => ({ text: e.textContent, rect: e.getBoundingClientRect().toJSON(), font: parseFloat(getComputedStyle(e).fontSize), button: e.tagName === 'BUTTON' }));
+    return { text: panel.innerText, r, rect, elements, scrollWidth: panel.scrollWidth, clientWidth: panel.clientWidth };
+  });
+  assert(data.rect.left >= 0 && data.rect.right <= width && data.rect.top >= 0 && data.rect.bottom <= height);
+  assert(data.rect.height <= height * .76 + 1); assert.equal(data.scrollWidth, data.clientWidth, 'no contract horizontal scroll');
+  for (const e of data.elements) {
+    assert(e.font >= 12, `${width}px contract font: ${e.text}`);
+    assert(e.rect.left >= data.rect.left && e.rect.right <= data.rect.right, `${width}px clipped contract: ${e.text}`);
+    if (e.button) assert(e.rect.width >= 44 && e.rect.height >= 44, `contract tap target: ${e.text}`);
+  }
+  for (const expected of ['Tinjau kontrak', 'ORDER PREMIUM', data.r.documents.identity, data.r.documents.contract, data.r.contract.phone, data.r.contract.destination, 'Rp660.000', 'Rp165.000', 'Rp495.000', 'Risiko tinggi', '50%', '12 dtk aktif', 'Rp75.000']) assert(data.text.includes(expected), `missing contract text: ${expected}`);
+  report.contractChecks.push({ width, height, readable: true, minFont: Math.min(...data.elements.map((e) => e.font)), noHorizontalScroll: true, identityAndTerms: true, exactMoney: true, riskAndCapDisclosed: true });
 }
 async function close(page) { const c = page.context(); await c.close(); contexts = contexts.filter((x) => x !== c); }
 function scenario(name) { report.scenarios.push(name); console.log(`PASS ${name}`); }
@@ -143,13 +178,39 @@ async function waitForRecovery(page, before, mode) {
 
 try {
   for (const [w, h] of [[320, 690], [360, 780], [390, 844], [430, 932], [390, 740]]) {
-    const page = await open(w, h); await checkLayout(page, w, h); await shot(page, `fullscreen-${w}-${h}`); await close(page);
+    const page = await open(w, h); await checkLayout(page, w, h); await shot(page, `fullscreen-${w}-${h}`);
+    await need(page, 'customer', 2); await checkContract(page, w, h); await shot(page, `contract-${w}-${h}`);
+    await page.locator('.contract-risk').scrollIntoViewIfNeeded(); await shot(page, `contract-risk-${w}-${h}`);
+    await button(page, 'review');
+    assert.equal((await snapshot(page)).state.requests.find((r) => r.id === 2).contract.reviewed, true);
+    const summary = await page.evaluate(() => {
+      const rect = document.getElementById('context').getBoundingClientRect(), toast = document.getElementById('announcement').getBoundingClientRect();
+      return { overlap: Math.min(rect.right, toast.right) > Math.max(rect.left, toast.left) && Math.min(rect.bottom, toast.bottom) > Math.max(rect.top, toast.top), fonts: [...document.querySelectorAll('#context h2, #context p, #context button')].map((e) => parseFloat(getComputedStyle(e).fontSize)) };
+    });
+    assert.equal(summary.overlap, false, 'announcement must not obscure the reviewed contract'); assert(summary.fonts.every((font) => font >= 12));
+    const touchable = await page.evaluate(() => [...document.querySelectorAll('.car-need.match')].map((e) => { const r = e.getBoundingClientRect(), target = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { text: e.innerText, touchable: e.contains(target) }; }));
+    assert(touchable.length >= 2); assert(touchable.every((c) => c.touchable), `contract obstructs matching cars at ${w}: ${JSON.stringify(touchable)}`);
+    await shot(page, `contract-reviewed-${w}-${h}`);
+    await need(page, 'car', 2);
+    const confirmation = await page.evaluate(() => {
+      const dialog = document.getElementById('pause-dialog'), rect = dialog.getBoundingClientRect().toJSON();
+      return { rect, scrollWidth: dialog.scrollWidth, clientWidth: dialog.clientWidth, items: [...dialog.querySelectorAll('h2, p, strong, li, button')].map((e) => ({ rect: e.getBoundingClientRect().toJSON(), font: parseFloat(getComputedStyle(e).fontSize), button: e.tagName === 'BUTTON' })) };
+    });
+    assert(confirmation.rect.left >= 0 && confirmation.rect.right <= w && confirmation.rect.top >= 0 && confirmation.rect.bottom <= h);
+    assert.equal(confirmation.scrollWidth, confirmation.clientWidth);
+    for (const item of confirmation.items) { assert(item.font >= 12); assert(item.rect.left >= confirmation.rect.left && item.rect.right <= confirmation.rect.right); if (item.button) assert(item.rect.height >= 44); }
+    report.contractChecks.at(-1).confirmationReadable = true; report.contractChecks.at(-1).summaryNotObscured = true;
+    await shot(page, `premium-confirmation-${w}-${h}`); await button(page, 'cancel-dispatch');
+    assert.equal((await snapshot(page)).state.cash, 1250000); assert.equal((await snapshot(page)).paused, false);
+    await close(page);
   }
   scenario('fullscreen portrait, 12px icon + text needs, 44px tap targets, no HUD/scroll at five mobile sizes');
+  scenario('premium contract readable at 320-430px: fictional KTP/phone, route, exact total/DP/balance, risk odds and bounded costs; reviewed sheet leaves matching cars tappable');
 
   const page = await open(390, 844, null, { motion: true });
   await need(page, 'customer', 1);
   assert.equal((await snapshot(page)).view.id, 1);
+  await button(page, 'review');
   await need(page, 'car', 3); assert.match(await page.locator('#context').innerText(), /Periksa mobil kembali dulu/);
   await shot(page, 'customer-selected');
   await bodyTap(page, 1);
@@ -186,9 +247,9 @@ try {
   const fleet = await open(390, 844, advanced); await checkLayout(fleet, 390, 844); await shot(fleet, 'all-eight-models');
   assert.equal(await fleet.locator('[data-kind="car"]').count(), 8);
   for (const r of advanced.requests) assert(await fleet.locator(`[data-role="${r.persona}"] use`).getAttribute('href'));
-  await need(fleet, 'customer', 6); await need(fleet, 'car', 1);
+  await need(fleet, 'customer', 6); await button(fleet, 'review'); await need(fleet, 'car', 1);
   assert.match(await fleet.locator('#context').innerText(), /Butuh kelas lebih nyaman/);
-  await button(fleet, 'close'); await need(fleet, 'customer', 7); await bodyTap(fleet, 8);
+  await button(fleet, 'close'); await need(fleet, 'customer', 7); await button(fleet, 'review'); await bodyTap(fleet, 8);
   assert.equal((await snapshot(fleet)).state.cars[7].status, 'rented');
   scenario('all eight distinct 3D models, all remaining personas, wedding class rejection and VIP dispatch');
   await close(fleet);
@@ -217,6 +278,62 @@ try {
   assert.equal((await snapshot(shop)).state.cash, imported.cash);
   scenario('unlock + purchase + staff hire, pause, actual JSON download, invalid import safety, confirmed import and reload persistence');
   await close(shop);
+
+  const premium = E.createState(); premium.spawnIn = 60; premium.nextBookingId = 6;
+  premium.requests = [4, 5].map((id) => E.request(id, 'school', { orderType: 'premium', payout: 600000, contract: { route: 'out-of-town', schedule: 'tight', downPayment: 150000 } }));
+  const risky = await open(390, 844, premium, { random: 0 });
+  await need(risky, 'customer', 4); await button(risky, 'review'); await need(risky, 'car', 1);
+  assert.equal(await risky.locator('#pause-dialog').isVisible(), true);
+  assert.match(await risky.locator('#pause-dialog').innerText(), /Order mahal, berani ambil\?/);
+  const beforeCancel = await snapshot(risky); assert.equal(beforeCancel.state.cash, premium.cash); assert.equal(beforeCancel.state.cars[0].status, 'idle');
+  await risky.waitForTimeout(1300); assert.equal((await snapshot(risky)).state.elapsed, beforeCancel.state.elapsed);
+  await shot(risky, 'premium-confirmation'); await button(risky, 'cancel-dispatch');
+  await button(risky, 'decline'); const declined = await snapshot(risky);
+  assert.equal(declined.state.cash, premium.cash); assert.equal(declined.state.rating, premium.rating);
+  assert.equal(declined.state.requests.some((r) => r.id === 4), false); assert.equal(declined.state.ledger.length, 1);
+  await need(risky, 'customer', 5); await button(risky, 'review'); await need(risky, 'car', 1);
+  await button(risky, 'confirm-dispatch');
+  const accepted = await snapshot(risky), lockedOutcome = accepted.state.cars[0].rental.outcome;
+  assert.equal(accepted.state.cash, premium.cash + 150000); assert.equal(lockedOutcome.kind, 'late');
+  assert.deepEqual(accepted.state.cars[0].rental.payment, { dpReceived: 150000, balanceDue: 450000 });
+  assert.equal(accepted.paused, false); assert.equal(accepted.view, null);
+  await risky.reload(); await risky.waitForFunction(() => globalThis.RodaApp?.inspect().world?.draws > 2);
+  const activeReload = await snapshot(risky);
+  assert.equal(activeReload.state.cash, accepted.state.cash); assert.deepEqual(activeReload.state.cars[0].rental.outcome, lockedOutcome);
+  assert.equal(activeReload.state.ledger.filter((l) => l.kind === 'down-payment').length, 1);
+  assert.equal(activeReload.state.cars[0].status, 'rented'); assert(activeReload.state.cars[0].timer <= accepted.state.cars[0].timer);
+  await shot(risky, 'premium-active-reloaded');
+  await risky.waitForFunction(() => RodaApp.inspect().state.cars[0].needsInspection, null, { timeout: 45000 });
+  const settled = await snapshot(risky);
+  assert.equal(settled.state.cash, premium.cash + 600000 - 75000); assert.equal(settled.state.totalRevenue, 600000); assert.equal(settled.state.dayExpenses, 75000);
+  assert.equal(settled.state.ledger.filter((l) => l.kind === 'rental').length, 1); assert.equal(settled.state.ledger.filter((l) => l.kind === 'recovery').length, 1);
+  assert.equal(settled.state.totalTrips, 1); assert.equal(settled.state.cars.length, premium.cars.length);
+  await risky.reload(); await risky.waitForFunction(() => globalThis.RodaApp?.inspect().world?.draws > 2);
+  assert.equal((await snapshot(risky)).state.cash, settled.state.cash); assert.equal((await snapshot(risky)).state.totalTrips, 1);
+  await need(risky, 'car', 1); assert.match(await risky.locator('#context').innerText(), /terlambat.*75\.000/);
+  await shot(risky, 'premium-late-settled'); await close(risky);
+  scenario('touch-only risky premium: paused confirmation, cancel + decline without payment/penalty, one DP, active reload with locked late outcome, one balance/recovery settlement and settled reload without double payment');
+
+  const oldSave = legacySave(); oldSave.cars[0].timer = 16;
+  const migrated = await open(360, 780, oldSave, { random: .9 });
+  const restored = await snapshot(migrated);
+  assert.equal(restored.state.version, E.VERSION); assert.equal(restored.state.cash, oldSave.cash);
+  assert.deepEqual(restored.state.zones, oldSave.zones); assert.deepEqual(restored.state.upgrades, oldSave.upgrades);
+  assert.equal(restored.state.cars[0].rental.payment.balanceDue, 185000); assert.equal(restored.state.cars[0].rental.payment.dpReceived, 0);
+  assert.equal(restored.state.cars[0].rental.outcome.kind, 'normal'); assert.equal(restored.state.requests[0].contract.reviewed, false);
+  await migrated.waitForFunction(() => RodaApp.inspect().state.cars[0].needsInspection, null, { timeout: 35000 });
+  const legacySettled = (await snapshot(migrated)).state;
+  assert.equal(legacySettled.day, oldSave.day + 1); assert.equal(legacySettled.cash, oldSave.cash + 185000 - 18500);
+  assert.equal(legacySettled.dayRevenue, 185000); assert.equal(legacySettled.totalTrips, oldSave.totalTrips + 1);
+  assert.equal(legacySettled.cars[1].clean, 100); assert.equal(legacySettled.ledger.filter((l) => l.kind === 'care').length, 1);
+  assert.equal(legacySettled.ledger.filter((l) => l.kind === 'down-payment').length, 0);
+  report.migrationChecks.push({ source: 'V3 primary', cashFleetProgressPreserved: true, activeFareOnce: true, crossDay: true, careNotRecharged: true });
+  await shot(migrated, 'legacy-v3-migrated'); await close(migrated);
+  const backup = await open(320, 690, null, { corrupt: true, backup: oldSave });
+  assert.equal((await snapshot(backup)).state.cash, oldSave.cash); assert.equal((await snapshot(backup)).state.version, E.VERSION);
+  report.migrationChecks.push({ source: 'V3 backup with corrupt primary', recoveredWithoutReset: true });
+  await close(backup);
+  scenario('V3 primary and backup migrate without reset; old active rental crosses the day, receives its outstanding fare once and paid care is not recharged');
 
   const blocked = await open(320, 690, null, { blockedStorage: true });
   assert.equal((await snapshot(blocked)).storageOK, false);

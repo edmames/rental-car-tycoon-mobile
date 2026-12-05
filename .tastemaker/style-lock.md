@@ -40,7 +40,7 @@ Measured with `tastemaker/scripts/check_contrast.py --matrix` on 2026-12-05.
 
 - UI: local `Avenir Next`, `Trebuchet MS`, Arial, sans-serif. No network fonts.
 - Need labels: 12px minimum, 700 weight, up to two lines; compact outline icons accompany words.
-- Context headings 17px, body/actions 12-13px, balance 24px. Tabular numerals for money and stat comparisons.
+- Context headings 17px, body/actions 12-13px, balance 24px. Contract terms and document labels are at least 12px. Tabular numerals for money and stat comparisons.
 - Radius scale: 2px for meters, 5px for document slips, 9px for buttons/needs, 15px for contextual sheets/status, 18px for pause dialogs.
 - Shadow scale: 2px or 4px hard-offset translucent blue-green. No neon or glow.
 - Layer scale: world 0, needs normal overlay, context 5, transient announcements 7, graphics error 10, native modal top layer.
@@ -48,8 +48,8 @@ Measured with `tastemaker/scripts/check_contrast.py --matrix` on 2026-12-05.
 ## Density and interaction
 
 - Game canvas fills the portrait viewport with no page scroll. Wide screens retain a centered portrait composition.
-- Only one compact contextual sheet is open at a time, up to 330px / 43dvh. It opens after a tap and is not a permanent dashboard.
-- Tap customer, then suitable car. Tap a car or crew for inspection/care; tap admin for the rental book, shop, team, ledger, pause, and backups.
+- Only one contextual sheet is open at a time. Ordinary sheets stay within 330px / 43dvh. The tap-open contract may grow to 650px / 76dvh with internal vertical scrolling; its reviewed summary moves to the top so the parked fleet stays tappable. Nothing becomes a permanent dashboard.
+- Tap customer, review fictional documents/terms/risk, then tap a suitable car. Risky terms require an explicit native-modal confirmation before dispatch. Tap a car or crew for inspection/care; tap admin for the rental book, shop, team, ledger, pause, and backups.
 - Hit targets are at least 44px even when their visible label is smaller.
 - Gaps use 4-12px in compact controls; contextual sheet padding 14px (11px at 320px), modal padding 22px.
 - Indonesian interface and `Intl.NumberFormat('id-ID')` currency. Displayed figures derive from game state, not decorative statistics.

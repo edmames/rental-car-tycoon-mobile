@@ -62,7 +62,7 @@
     },
     scammer: {
       id: 'scammer', label: 'Dokumen perlu dicek', role: 'customer',
-      description: 'Karakter penipu fiktif. Jaket kasual netral, ponsel dan dokumen belum terverifikasi; bukan identitas atau warna kulit.',
+      description: 'Jaket kasual netral, ponsel dan map dokumen. Siluet bukan bukti validitas dokumen atau risiko perjalanan; ID lama dipertahankan untuk kompatibilitas.',
       silhouette: silhouette(1.69, .43, .35, 'jacket', 'cap'),
       colors: { top: '#8c8b75', bottom: '#5d6258', shoes: '#e0d5bc', hair: '#342d27', accent: '#d3b274' },
       accessories: [prop('document', '#eee1c6', 'left'), prop('phone', '#3f4a43')], companions: [],

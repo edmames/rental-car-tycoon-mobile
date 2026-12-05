@@ -56,12 +56,90 @@
       "noOverlap": true
     }
   ],
+  "contractChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "readable": true,
+      "minFont": 12,
+      "noHorizontalScroll": true,
+      "identityAndTerms": true,
+      "exactMoney": true,
+      "riskAndCapDisclosed": true,
+      "confirmationReadable": true,
+      "summaryNotObscured": true
+    }
+  ],
+  "migrationChecks": [
+    {
+      "source": "V3 primary",
+      "cashFleetProgressPreserved": true,
+      "activeFareOnce": true,
+      "crossDay": true,
+      "careNotRecharged": true
+    },
+    {
+      "source": "V3 backup with corrupt primary",
+      "recoveredWithoutReset": true
+    }
+  ],
   "scenarios": [
     "fullscreen portrait, 12px icon + text needs, 44px tap targets, no HUD/scroll at five mobile sizes",
+    "premium contract readable at 320-430px: fictional KTP/phone, route, exact total/DP/balance, risk odds and bounded costs; reviewed sheet leaves matching cars tappable",
     "actual touch + 3D body raycast, wrong car rejection, departure, paid return, inspection and wash",
     "document mismatch checked from KTP/contract, rejected without a rating penalty",
     "all eight distinct 3D models, all remaining personas, wedding class rejection and VIP dispatch",
     "unlock + purchase + staff hire, pause, actual JSON download, invalid import safety, confirmed import and reload persistence",
+    "touch-only risky premium: paused confirmation, cancel + decline without payment/penalty, one DP, active reload with locked late outcome, one balance/recovery settlement and settled reload without double payment",
+    "V3 primary and backup migrate without reset; old active rental crosses the day, receives its outstanding fare once and paid care is not recharged",
     "blocked localStorage stays playable, corrupt saves are preserved before a safe restart",
     "background visibility stops simulation and drawing until the tab becomes visible",
     "WebGL loss saves and freezes progress; recovery recreates shadows, draws nonblank pixels and resumes simulation",
@@ -77,7 +155,7 @@
       "height": 690,
       "calls": 274,
       "triangles": 28968,
-      "observedFPS": 1,
+      "observedFPS": 2,
       "renderer": "WebKit WebGL"
     },
     {
@@ -85,7 +163,7 @@
       "height": 780,
       "calls": 274,
       "triangles": 28968,
-      "observedFPS": 1,
+      "observedFPS": 0,
       "renderer": "WebKit WebGL"
     },
     {
@@ -93,7 +171,7 @@
       "height": 844,
       "calls": 274,
       "triangles": 28968,
-      "observedFPS": 1,
+      "observedFPS": 0,
       "renderer": "WebKit WebGL"
     },
     {
@@ -101,7 +179,7 @@
       "height": 932,
       "calls": 274,
       "triangles": 28968,
-      "observedFPS": 1,
+      "observedFPS": 0,
       "renderer": "WebKit WebGL"
     },
     {
@@ -109,7 +187,7 @@
       "height": 740,
       "calls": 274,
       "triangles": 28968,
-      "observedFPS": 1,
+      "observedFPS": 3,
       "renderer": "WebKit WebGL"
     },
     {
@@ -117,15 +195,15 @@
       "height": 844,
       "calls": 334,
       "triangles": 38015,
-      "observedFPS": 1,
+      "observedFPS": 2,
       "renderer": "WebKit WebGL"
     }
   ],
   "recoveryChecks": [
     {
       "mode": "playing",
-      "drawsBefore": 8,
-      "drawsAfter": 11,
+      "drawsBefore": 5,
+      "drawsAfter": 7,
       "shadowRecreated": true,
       "size": [
         390,
@@ -138,8 +216,8 @@
     },
     {
       "mode": "player-paused",
-      "drawsBefore": 49,
-      "drawsAfter": 50,
+      "drawsBefore": 31,
+      "drawsAfter": 32,
       "shadowRecreated": true,
       "size": [
         390,
@@ -152,8 +230,8 @@
     },
     {
       "mode": "player-paused-hidden-resized",
-      "drawsBefore": 50,
-      "drawsAfter": 51,
+      "drawsBefore": 32,
+      "drawsAfter": 33,
       "shadowRecreated": true,
       "size": [
         360,
@@ -167,10 +245,30 @@
   ],
   "screenshots": [
     "fullscreen-320-690.png",
+    "contract-320-690.png",
+    "contract-risk-320-690.png",
+    "contract-reviewed-320-690.png",
+    "premium-confirmation-320-690.png",
     "fullscreen-360-780.png",
+    "contract-360-780.png",
+    "contract-risk-360-780.png",
+    "contract-reviewed-360-780.png",
+    "premium-confirmation-360-780.png",
     "fullscreen-390-844.png",
+    "contract-390-844.png",
+    "contract-risk-390-844.png",
+    "contract-reviewed-390-844.png",
+    "premium-confirmation-390-844.png",
     "fullscreen-430-932.png",
+    "contract-430-932.png",
+    "contract-risk-430-932.png",
+    "contract-reviewed-430-932.png",
+    "premium-confirmation-430-932.png",
     "fullscreen-390-740.png",
+    "contract-390-740.png",
+    "contract-risk-390-740.png",
+    "contract-reviewed-390-740.png",
+    "premium-confirmation-390-740.png",
     "customer-selected.png",
     "car-departing.png",
     "return-inspection.png",
@@ -178,6 +276,10 @@
     "document-check.png",
     "all-eight-models.png",
     "shop-sigra.png",
+    "premium-confirmation.png",
+    "premium-active-reloaded.png",
+    "premium-late-settled.png",
+    "legacy-v3-migrated.png",
     "storage-blocked.png",
     "graphics-paused.png",
     "graphics-restored.png",

@@ -219,6 +219,28 @@ h1, h2, h3, p { margin: 0; }
 .documents { display: flex; gap: 12px; font-family: Consolas, monospace; font-size: 12px; margin-top: 10px; }
 .documents span { flex: 1; min-width: 0; background: #f0eedf; padding: 6px 9px; border-radius: var(--radius-slip); }
 .documents small { display: block; font: 10px "Trebuchet MS", sans-serif; margin-bottom: 3px; }
+/* A tap-open contract can grow; reviewing collapses it to expose the parked fleet. */
+.context.contract-panel { max-height: min(76dvh, 650px); }
+.context.contract-summary { top: max(12px, env(safe-area-inset-top)); bottom: auto; }
+.contract-money { display: flex; flex-wrap: wrap; gap: 7px 16px; margin: 12px 0 7px; padding-block: 9px; border-block: 1px solid var(--line); }
+.contract-money > div { flex: 1 0 115px; }
+.contract-money dt, .contract-terms dt { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.contract-money dd { margin: 3px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.contract-money > div:first-child { flex-basis: 100%; }
+.contract-money > div:first-child dd { font-size: 21px; }
+.contract-panel .eyebrow, .contract-summary .eyebrow, .contract-panel .documents small { font-size: 12px; }
+.contract-panel .documents { gap: 7px; }
+.contract-panel .documents span { padding: 7px; }
+.document-status { margin-top: 5px; }
+.contract-terms { margin: 12px 0; display: grid; gap: 8px; }
+.contract-terms dd { margin: 2px 0 0; font-size: 13px; line-height: 1.4; }
+.contract-risk { border-left: 3px solid var(--line); background: var(--cream); padding: 9px 10px; margin-top: 9px; }
+.contract-risk[data-risk="high"], .contract-risk[data-risk="elevated"] { border-color: var(--coral); }
+.contract-risk strong, .risk-summary { font-size: 13px; font-weight: 700; }
+.contract-risk ul { margin: 6px 0; padding-left: 17px; }
+.contract-risk li, .contract-risk p { font-size: 12px; line-height: 1.45; }
+.risk-summary { margin-top: 9px; }
+.contract-panel .actions > button, dialog [data-action="confirm-dispatch"] { white-space: normal; }
 .team-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #d7decc; }
 .team-row small { display: block; font-size: 11px; color: var(--muted); max-width: 27ch; margin-top: 2px; }
 .team-row strong { font-size: 13px; }
@@ -252,6 +274,7 @@ h1, h2, h3, p { margin: 0; }
 .coach.dismissed { opacity: 0; }
 .announcement { top: max(16px, env(safe-area-inset-top)); opacity: 0; transition: opacity .18s var(--ease), translate .18s var(--ease); translate: 0 -6px; }
 .announcement.show { opacity: 1; translate: 0 0; }
+.context.contract-summary:not([hidden]) ~ .announcement { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
 .graphics-error { position: absolute; z-index: 10; left: 18px; right: 18px; top: 50%; transform: translateY(-50%); padding: 22px; background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius-sheet); }
 .graphics-error h1 { font-size: 22px; }
 .graphics-error p { font-size: 14px; line-height: 1.5; margin: 12px 0; }

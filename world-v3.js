@@ -259,8 +259,8 @@
         item.model.rotation.y = moving ? Math.atan2(item.goal.x - item.model.position.x, item.goal.z - item.model.position.z) : .15;
         characters.animate(item.model, time, { walking: moving, patience: request.patience, maxPatience: request.maxPatience, reducedMotion: reduced.matches });
         const need = E.NEEDS[request.persona], label = tag(`customer-${request.id}`, { kind: 'customer', id: request.id });
-        const copy = request.verification === 'rejected' ? 'Dokumen tak cocok' : request.verification === 'pending' ? 'Cek dokumen' : need.label;
-        setTag(label, request.verification === 'verified' ? need.icon : 'document', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z], getSelection().requestId === request.id);
+        const copy = request.verification === 'rejected' ? 'Dokumen tak cocok' : request.verification === 'pending' ? 'Cek dokumen' : request.orderType === 'premium' ? 'Order mahal' : need.label;
+        setTag(label, request.verification === 'verified' ? request.orderType === 'premium' ? 'star' : need.icon : 'document', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z], getSelection().requestId === request.id);
         label.element.dataset.role = request.persona; label.element.classList.toggle('urgent', request.patience < 15);
         label.element.style.setProperty('--patience', request.patience / request.maxPatience);
         label.element.setAttribute('aria-label', `${design.label}: ${copy}. ${Math.ceil(request.patience)} detik. Tap pilih pelanggan.`);

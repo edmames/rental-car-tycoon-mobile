@@ -33,6 +33,7 @@ test('each persona enforces actual cleanliness, fuel, comfort and condition requ
 
 test('dispatch is tap-selected, quotes the fare and cannot dispatch the same customer twice', () => {
   const g = game(), fare = g.state.requests[0].payout, before = g.state.cash;
+  assert(g.review(1).ok);
   assert(g.dispatch(1, 1).ok); assert.equal(g.state.cars[0].timer, 16);
   assert.equal(g.state.cash, before); assert.equal(g.dispatch(1, 2).ok, false);
   g.tick(16); assert.equal(g.state.cash, before + fare);
@@ -47,7 +48,7 @@ test('documents block dispatch, but evidence rather than clothing/persona determ
   const rating = g.state.rating; g.decline(r.id); assert.equal(g.state.rating, rating);
   const good = E.request(4, 'scammer', { verification: 'pending' });
   g.state.requests.push(good); g.state.nextBookingId = 5;
-  g.verify(4); assert.equal(good.verification, 'verified'); assert(g.dispatch(4, 1).ok);
+  g.verify(4); assert.equal(good.verification, 'verified'); assert(g.review(4).ok); assert(g.dispatch(4, 1).ok);
 });
 
 test('returned cars must be inspected before care or re-rental, and inspection is free', () => {
@@ -114,7 +115,7 @@ test('purchases preserve reserve and do not spend on locked models', () => {
 
 test('day rollover awards one bonus and carries outstanding rentals and care forward', () => {
   const s = cleanState(); s.elapsed = E.DAY_SECONDS - .5; s.dayRevenue = 950000;
-  s.requests = [E.request(1, 'school')]; const g = game(s); assert(g.dispatch(1, 1).ok);
+  s.requests = [E.request(1, 'school')]; const g = game(s); assert(g.review(1).ok); assert(g.dispatch(1, 1).ok);
   const cash = s.cash; g.tick(1); assert.equal(s.day, 2); assert.equal(s.cash, cash + 125000);
   assert.equal(s.cars[0].status, 'rented'); assert(s.cars[0].timer < 16); assert.equal(s.dayRevenue, 0);
   assert.equal(s.ledger.filter((l) => l.kind === 'bonus').length, 1); assert(E.validate(s));
@@ -130,7 +131,7 @@ test('emergency credit prevents a maintenance softlock and repayments are accoun
   const g = game(), s = g.state; s.cash = 0;
   assert(g.emergency().ok); assert.equal(s.cash, 250000); assert.equal(s.debt, 250000);
   assert.equal(g.emergency().ok, false); const fare = s.requests[0].payout;
-  g.dispatch(1, 1); g.tick(16); assert.equal(s.debt, 250000 - fare * .1);
+  g.review(1); g.dispatch(1, 1); g.tick(16); assert.equal(s.debt, 250000 - fare * .1);
   assert.equal(s.cash, 250000 + fare * .9); assert(s.ledger.some((l) => l.kind === 'repayment')); assert(E.validate(s));
 });
 
@@ -173,7 +174,7 @@ test('long-running play maintains save invariants through hires, queues, returns
   const s = E.createState(); s.zones.service = true; s.upgrades.cleaner = 1; s.upgrades.mechanic = 1;
   const g = game(s);
   for (let t = 0; t < 3600; t++) {
-    for (const r of [...s.requests]) { if (r.verification === 'pending') g.verify(r.id); if (r.verification === 'rejected') g.decline(r.id); else { const c = E.findCar(s, r); if (c) g.dispatch(r.id, c.id); } }
+    for (const r of [...s.requests]) { if (r.verification === 'pending') g.verify(r.id); if (r.verification === 'rejected') g.decline(r.id); else { const c = E.findCar(s, r); if (c) { g.review(r.id); g.dispatch(r.id, c.id, { confirmRisk: true }); } } }
     for (const c of s.cars) { if (c.status === 'idle' && c.needsInspection) g.inspect(c.id); else if (c.status === 'idle' && c.fuel < 70) g.maintain(c.id, 'fuel'); }
     g.tick(.25); assert(E.validate(s), `invariant at ${t / 4}s`); g.drainEvents();
   }

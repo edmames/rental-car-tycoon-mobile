@@ -1,0 +1,802 @@
+{
+  "status": "PASS",
+  "verifiedAt": "2026-12-05T08:55:11.299Z",
+  "baseCommit": "dc5f6126aed4cb7c39e52a9e5df184915e362cdd",
+  "evidenceScope": {
+    "testedCommit": "dc5f6126aed4cb7c39e52a9e5df184915e362cdd",
+    "currentCheckoutCovered": false,
+    "note": "Historical PASS for the tested commit only; later commits and local runtime changes are not covered."
+  },
+  "finalizationAfterRestart": {
+    "date": "2026-12-06",
+    "mode": "documentation-only",
+    "headObserved": "ec86bbe4f222553cada7717e6a1b70afb5259801",
+    "testedSourceHashesMatchCommit": true,
+    "reportAnd142CapturesMatchCommit": true,
+    "implementationCommitFilesAudited": 161,
+    "testsRerun": false,
+    "originalLocalInventoryAvailable": false
+  },
+  "reportSHA256": "138592f6a31c155d42795aa1d2ca7de7e6ce96216ee43840f8d63e61c29d930f",
+  "sourceHashes": {
+    "index.html": "486e223872f01ae00e3e3f2cf703dcef099763d05b9b73c78419bfa9bf30d0eb",
+    "engine.js": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66",
+    "game.js": "655557f8b2f5fe76e6b9c5980fa3514ac1819ccb58f371005a5158a239d543e5",
+    "game.css": "29316853ded8fcaa25e7372c8d2509d848fca03bf22d8568b11f8f223789136a",
+    "world-v3.js": "21d051e0f5d55889fd96e8562f7c89cc788ebe3ffdf958a3618d9d5601ed49f5",
+    "vehicles-3d.js": "893a5ce6fddeca2f1cdef3cf78d7b00a8572f117cf537e0dfb39e0c2f058f6c9",
+    "characters-3d.js": "8e09afc1bd493a85d2f458a030a8fe718a0d09216cb579f94c41b5b0982e4e7f",
+    "camera-controls.js": "7f6ce0a60bafadb58d4ed8609d6ac99494224beb8e05a7b43c330684decd5c1e",
+    "materials-3d.js": "e5ea97ee16d6d4655cb3eac2612fb4d36f42b7b6ecbbe5a16af7aec739e0ee59",
+    "world-props.js": "e3dc1ae191235442cf4e487c7bd1f6218c89d62b73a7874b29084b56e7cbc96c",
+    "tests/mobile-qa.mjs": "33a82f5b24f688d751dfc23325da260b2eecc3677e78d48ab82ae2130f816f7c",
+    "tests/fixtures/save-v4.cjs": "063c907ce553aea3b6d040cd498871c78c17189dbb976372a35bd339ea499b0b",
+    "tests/fixtures/save-v5.cjs": "05393b0ad530222082230772f21d7760809039d78a349bc1b77aeca1f4d04bd2"
+  },
+  "fullRun": {
+    "startedAt": "2026-12-05T08:32:45.088Z",
+    "finishedAt": "2026-12-05T08:54:36.169Z",
+    "seconds": 1311.081,
+    "scenarios": 21,
+    "screenshots": 142
+  },
+  "unitTests": {
+    "command": "npm test",
+    "passed": 118,
+    "failed": 0
+  },
+  "syntaxCheck": "PASS",
+  "diffWhitespaceCheck": "PASS",
+  "runtimeSourcesMatchFullSuite": true,
+  "allErrorArraysEmpty": true,
+  "allCapturesFromFinalRun": true,
+  "preExistingLocalFiles": {
+    "verificationScope": "Verified at verifiedAt before restart; the original temporary inventory is no longer available for a current-checkout recheck.",
+    "inventoried": 109,
+    "byteIdentical": 109,
+    "changed": [],
+    "inventorySHA256": "1900348683946dc4c63f3d552aad49f4a39ce5b3ee8f583e2b7179c27b98050f"
+  },
+  "unchangedSimulationAndDesignAssets": [
+    "engine.js",
+    "characters-3d.js",
+    "designs/characters.js",
+    "designs/vehicles.js",
+    "vendor/three.min.js"
+  ],
+  "cameraChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "trustedTouch": true,
+      "orbitOnEmptyOnly": true,
+      "tapCarCustomerZone": true,
+      "customerViaLabel": true,
+      "carAndZoneViaCanvas": true,
+      "noDragPick": true,
+      "noPinchPick": true,
+      "resetButton44px": true,
+      "doubleTapReset": true,
+      "cancelRecovery": true,
+      "clampedEnvelope": true,
+      "resizePreservesView": true,
+      "economyUnchanged": true
+    }
+  ],
+  "recoveryModes": [
+    "bank-confirmation",
+    "playing",
+    "player-paused",
+    "player-paused-hidden-resized"
+  ],
+  "performance": {
+    "initialBefore": {
+      "width": 320,
+      "height": 690,
+      "calls": 274,
+      "triangles": 28968,
+      "geometries": 283,
+      "textures": 6,
+      "materials": 90,
+      "dpr": 1
+    },
+    "initialAfter": {
+      "width": 320,
+      "height": 690,
+      "calls": 237,
+      "triangles": 34102,
+      "geometries": 254,
+      "textures": 20,
+      "materials": 63,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    "fullFleetBefore": {
+      "width": 390,
+      "height": 844,
+      "calls": 334,
+      "triangles": 38015,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    "fullFleetAfter": {
+      "width": 390,
+      "height": 844,
+      "calls": 288,
+      "triangles": 43521,
+      "geometries": 306,
+      "textures": 20,
+      "materials": 72,
+      "materialKit": {
+        "textures": 9,
+        "anisotropy": 4,
+        "textureBytes": 1179647.9999999998,
+        "maxTextureSize": 256
+      },
+      "dpr": 1,
+      "observedFPS": 0,
+      "renderer": "WebKit WebGL"
+    },
+    "maxCalls": 288,
+    "maxTriangles": 43521,
+    "runtimeScriptAndCSSBytes": 879271
+  },
+  "earlierRun": {
+    "status": "FAIL",
+    "startedAt": "2026-12-05T08:15:36.503Z",
+    "finishedAt": "2026-12-05T08:30:55.673Z",
+    "cause": "Document-check booking expired after the preceding live rental/wash flow; isolated into a fresh live session without changing production timers.",
+    "runtimeUnchangedAfterHarnessFix": true
+  },
+  "limits": [
+    "Headless Chromium software WebGL, not physical-phone performance",
+    "No Safari/iOS physical-device verification",
+    "No live deployment verification for this revision",
+    "Taste-skill and tastemaker access rejected; no new mechanical tastemaker scan claimed"
+  ],
+  "captures": [
+    {
+      "file": "mobile/after-320-690.png",
+      "sha256": "6004c9fecf35f9613472bcdf153467f269ceb34645999b44ea9be1bd4750ab15"
+    },
+    {
+      "file": "mobile/camera-orbit-320-690.png",
+      "sha256": "961a450f8439bf2828ac1c33115eefdcb7d5fab80b8b7e5d7559621c7dc40aa5"
+    },
+    {
+      "file": "mobile/camera-pinch-320-690.png",
+      "sha256": "ee2f7d3972f2fa4d9d0c30db1e80f60933a6d82adde0f280fe35d981f2bad578"
+    },
+    {
+      "file": "mobile/camera-limit-right-320-690.png",
+      "sha256": "4870da5d3ef9d53b08cfb6fc41400167f67cde6c33ce00a77d5aec52470e1a86"
+    },
+    {
+      "file": "mobile/camera-limit-left-320-690.png",
+      "sha256": "600d866fe304ef61eaeb999c2bcb976472e4fd7b1e36efb3f0e47412c1951d3f"
+    },
+    {
+      "file": "mobile/after-360-780.png",
+      "sha256": "be3cf9eb2e5e0dc54c8e74d6c1973f25709adcf8f5758b4c7dcd161c4d3d01f4"
+    },
+    {
+      "file": "mobile/camera-orbit-360-780.png",
+      "sha256": "c41b17f3ea8b402a24183d5692d889d563abee34644af7a44932912d9632a469"
+    },
+    {
+      "file": "mobile/camera-pinch-360-780.png",
+      "sha256": "39e9b1ffdc4fc59c714735a0447e6bdfbb7331a7b51ee6b5fe5790200fe878d3"
+    },
+    {
+      "file": "mobile/camera-limit-right-360-780.png",
+      "sha256": "4116998a62ff748a31ab42e72315ff20e149b77e3750659fc7ffcd493a07d8c5"
+    },
+    {
+      "file": "mobile/camera-limit-left-360-780.png",
+      "sha256": "1a2ad14d0b12d10bf3f825441e05e8d5ae614ffc975f320ef3818041241e63e6"
+    },
+    {
+      "file": "mobile/after-390-844.png",
+      "sha256": "6cc254d9d108aac889c66130bc40cdfbf9c7eafed0780862a9388e8de0ee82cf"
+    },
+    {
+      "file": "mobile/camera-orbit-390-844.png",
+      "sha256": "ace76406c38ca134ebaf1c2ef202b670b64a94fd6c47b226bab252bc68ec451e"
+    },
+    {
+      "file": "mobile/camera-pinch-390-844.png",
+      "sha256": "2a8a3fd9c955b8fbf9c32bfe6fbbcc0bd6c4510f839c623bbacf3f0d55ad8d9e"
+    },
+    {
+      "file": "mobile/camera-limit-right-390-844.png",
+      "sha256": "e3209eb2cbb7029b2f314693afc2c97211d153ee2f494f498ddc5e1cfacbb1e7"
+    },
+    {
+      "file": "mobile/camera-limit-left-390-844.png",
+      "sha256": "45af1b3e3c672b354ba55dc3f2f07836863b22edc128e5f87f800ba5c123fb4b"
+    },
+    {
+      "file": "mobile/after-430-932.png",
+      "sha256": "f597b51d18af865f917f57ad0358aaaf524272544cdf9add39eb04af7f9a184c"
+    },
+    {
+      "file": "mobile/camera-orbit-430-932.png",
+      "sha256": "d85874bbe40a989c8997b824be99735787a7f8aca9f296feab9f2626863050c0"
+    },
+    {
+      "file": "mobile/camera-pinch-430-932.png",
+      "sha256": "1759590f936112090e89daabd80750e2ce32322b93e4c1286d3c0a8910bbf432"
+    },
+    {
+      "file": "mobile/camera-limit-right-430-932.png",
+      "sha256": "1167d3d0dc594cf33762fa9b6dd242651dba93e5c96bb0619671c638aa55c474"
+    },
+    {
+      "file": "mobile/camera-limit-left-430-932.png",
+      "sha256": "d6b67e4336822e93330ed2dfef8f7d4a8ee4b4d0e69a8c42b0fc8fb869ba7e4a"
+    },
+    {
+      "file": "mobile/after-390-740.png",
+      "sha256": "a726e496898f74f3b83aa5394c7920307aa2414a51b82615c2eddb2663da5846"
+    },
+    {
+      "file": "mobile/camera-orbit-390-740.png",
+      "sha256": "effda34ad52862046c229066a62b5b2a7fb88f802ffd3c868f70fd94cad5c9a4"
+    },
+    {
+      "file": "mobile/camera-pinch-390-740.png",
+      "sha256": "d422cee6d44e8a6e5c6231779829ed36c781c1e153ade948803142e54d3c6907"
+    },
+    {
+      "file": "mobile/camera-limit-right-390-740.png",
+      "sha256": "6feed6f21fa72f85c31885028284eba25f7ffc3a6dcafbeb363d2c0477fd52e7"
+    },
+    {
+      "file": "mobile/camera-limit-left-390-740.png",
+      "sha256": "e8ad406a99f5d06acd0fd981b26122330da0de43415fde425bb86869f1bd57e7"
+    },
+    {
+      "file": "mobile/hud-navigation-320-690.png",
+      "sha256": "e2ed811a25bb207a1b86ebbd4b8334b077c905f83628c54dedd04e3ef04bdd82"
+    },
+    {
+      "file": "mobile/admin-progress-320-690.png",
+      "sha256": "28d87686dae4e4bee5238741ef7172871690bf4b535fb063f227926759211d76"
+    },
+    {
+      "file": "mobile/bank-summary-320-690.png",
+      "sha256": "c59763281d027896edbe8cd00db41b39aad62823b2045d8347302a6a7fb7d6a1"
+    },
+    {
+      "file": "mobile/bank-confirm-320-690.png",
+      "sha256": "d46f2ec3da47b0315c835d37fffcb0571f955a356fa536bc3c359b59fd64767d"
+    },
+    {
+      "file": "mobile/bank-savings-320-690.png",
+      "sha256": "73c4ea26d234dc620973fdafb3a5e0b46ef7ef9b2d469ad0a3fba0597057b7cd"
+    },
+    {
+      "file": "mobile/bank-loan-eligibility-320.png",
+      "sha256": "d2f60790db372d218905a862a4c6c4c2b848ae81af759e9d5ae285b9df9072eb"
+    },
+    {
+      "file": "mobile/bank-loans-320-690.png",
+      "sha256": "511d02e68a119114dbccb2deadb51a9d5e99b4bd55ea5900f03dc072b716d58d"
+    },
+    {
+      "file": "mobile/cash-records-320-690.png",
+      "sha256": "0d46e1f8cb1ae648bfc14a1228a89d5e1a9e0c8357c927a88ecd3580114d5137"
+    },
+    {
+      "file": "mobile/cash-records-oldest-320.png",
+      "sha256": "0943f1f5761871d77a4b68d4c75f9d9ff0ee0cee76456f50c635765e8954ef27"
+    },
+    {
+      "file": "mobile/fleet-320-690.png",
+      "sha256": "c8d310f360c54bf9c3ac3e2f95c116288a536f7a3460894d54d75a41537ac6fd"
+    },
+    {
+      "file": "mobile/hud-navigation-360-780.png",
+      "sha256": "64fec1e3b9f11ba414e0f0d327edf4c15dbc952909adf967705263f0d9e118c1"
+    },
+    {
+      "file": "mobile/bank-summary-360-780.png",
+      "sha256": "6fd3f05e722fa2fdd6eda3b55ae38e6b201c31b52119626fbd2e40955653b906"
+    },
+    {
+      "file": "mobile/bank-confirm-360-780.png",
+      "sha256": "1f0362de35d0b97c3a015bc3111dbe820e41674e4322cca82d580617c893f38e"
+    },
+    {
+      "file": "mobile/bank-savings-360-780.png",
+      "sha256": "14d571d535b636a91ebee9e681415f588b91f620f1b15283344024e5ee4eb91b"
+    },
+    {
+      "file": "mobile/bank-loans-360-780.png",
+      "sha256": "0eb95084b6b1c9bc72ef303d16990f2818f2cfe51b6c537ca28d76be120e43a2"
+    },
+    {
+      "file": "mobile/cash-records-360-780.png",
+      "sha256": "4348e23b236144d0fd5c4384ea6cf6b8e50b94ed3f2bd3f7ce95c5a715ada22c"
+    },
+    {
+      "file": "mobile/fleet-360-780.png",
+      "sha256": "2ddd5d4a5bbf01fb93221751e541d0fe8c77aba558e44cfb11cd2d7bbce5da41"
+    },
+    {
+      "file": "mobile/hud-navigation-390-844.png",
+      "sha256": "1890cebe9150763dcfa4badcbb4b8ad0dc02f3af82d819dc4f277aaf82324b6b"
+    },
+    {
+      "file": "mobile/admin-progress-390-844.png",
+      "sha256": "2f1a717fb5e464462e1ed1cfb9ecd3c32daf3fc804ba22465b04649078222e7c"
+    },
+    {
+      "file": "mobile/bank-summary-390-844.png",
+      "sha256": "fef1450d1cb53ba1e24502c296b1b3389838615dfd28febc407b2a3cae769059"
+    },
+    {
+      "file": "mobile/bank-confirm-390-844.png",
+      "sha256": "906120df696260196e1a21be6f276791a85bfdee11a1d19138318a10eb01220d"
+    },
+    {
+      "file": "mobile/bank-savings-390-844.png",
+      "sha256": "8cfc323fde6ce6163d9d15cb8adf8480b6d975aac4ae4dc4a3ec62f198049a63"
+    },
+    {
+      "file": "mobile/bank-loans-390-844.png",
+      "sha256": "2f1f613289163224b7d8d143ac84547d69d620700d15863e2b4ab49830279911"
+    },
+    {
+      "file": "mobile/cash-records-390-844.png",
+      "sha256": "2362db8ab134767c7ceef6cc3936a17c0c03bad8e52517e2d0a1e8113e6a990e"
+    },
+    {
+      "file": "mobile/fleet-390-844.png",
+      "sha256": "854bfcb9c3ac0b5c5788b66ef8b10115097a23809ddf5255674e1d486d8d91ea"
+    },
+    {
+      "file": "mobile/hud-navigation-430-932.png",
+      "sha256": "c9517b12502bfc7b7d7ead7825b9df5e8855131b2419eeaf63b9ab77a830ad61"
+    },
+    {
+      "file": "mobile/bank-summary-430-932.png",
+      "sha256": "d2d92e1dae0a85674d4d5cfdbd8604ffe0a953a1fd6151531dab9ca87b391f7e"
+    },
+    {
+      "file": "mobile/bank-confirm-430-932.png",
+      "sha256": "25a47d18a6ed8bbb7f6d9b45fa9f1ffacd84b928f9cec250e0b024f66d6bad84"
+    },
+    {
+      "file": "mobile/bank-savings-430-932.png",
+      "sha256": "1a5c8678473aa323826a3933ce9afc57806874455d9893140933c80704686de5"
+    },
+    {
+      "file": "mobile/bank-loans-430-932.png",
+      "sha256": "0d4698a4091e99069919e065cf79ad76360dfea68cc030f6034540f03263204b"
+    },
+    {
+      "file": "mobile/cash-records-430-932.png",
+      "sha256": "0ecae887f734716f777b3c107ca3e8c0cbbe1be1d5244c36b7cb50ffe6c1a4c4"
+    },
+    {
+      "file": "mobile/fleet-430-932.png",
+      "sha256": "cdada5c7ac5fd15f62fb129f1ea3a271507683290802f2048771a9d08df38679"
+    },
+    {
+      "file": "mobile/hud-navigation-390-740.png",
+      "sha256": "e339250ce05a0e479bb5e90d22db7696db07cc54edc6db3856d9918277e5ac58"
+    },
+    {
+      "file": "mobile/bank-summary-390-740.png",
+      "sha256": "53b5c9d465f7b30d76aab22d00003124d2e2a1dc35e56c71584a3a47a07f9e8c"
+    },
+    {
+      "file": "mobile/bank-confirm-390-740.png",
+      "sha256": "e34d4e03a340dc1307693458c6adf869351b81c4bef0696aaf57e2f477a81084"
+    },
+    {
+      "file": "mobile/bank-savings-390-740.png",
+      "sha256": "4a0bfc87f35e9ce1bababd5d84ba9ba764a5b2b8a9c477b2dc30aa3efaffc5b7"
+    },
+    {
+      "file": "mobile/bank-loans-390-740.png",
+      "sha256": "0f587e3afee6a4e420dbe6b6e087862ac66c1fc5b506e3cb2fb27fd8535f278b"
+    },
+    {
+      "file": "mobile/cash-records-390-740.png",
+      "sha256": "dfeec7f89bd46655a346a33572a38f66fa1a5d6b302310011a8a61436672d651"
+    },
+    {
+      "file": "mobile/fleet-390-740.png",
+      "sha256": "8c3ddb0d96e8183e1e6a9d0b844abe646808338f94add10ae9a899b9af22d0c8"
+    },
+    {
+      "file": "mobile/bank-safe-area.png",
+      "sha256": "7860e63c298c4d1abde200f20bcf8128aedabb9955d880a3a6b722675514fa63"
+    },
+    {
+      "file": "mobile/bank-largest-balances.png",
+      "sha256": "8c71650cbd6fc8a18dc392b499423b033ef17bec1fdad0d505ae6d5af07b0f94"
+    },
+    {
+      "file": "mobile/emergency-confirmation.png",
+      "sha256": "3ea1081f6b5efb32aa4b2207d135ab1791531126a7f2e7c0cab329c115bd3bc8"
+    },
+    {
+      "file": "mobile/emergency-auto-repayment.png",
+      "sha256": "23ba4613f083c1b03b1818401cc970275a4e3d65891dcd6ae896db086627879b"
+    },
+    {
+      "file": "mobile/bank-debt-cap.png",
+      "sha256": "032c1d4d56e116c24963746f5b40b7d5c22fc6bffca6d963693b99d79ef54aea"
+    },
+    {
+      "file": "mobile/bank-v5-primary.png",
+      "sha256": "f76acf6d5394ba761ec88b466e4fcefa4db6cfaa6cb6c697bd164732d9342664"
+    },
+    {
+      "file": "mobile/bank-v5-primary-flows.png",
+      "sha256": "87dff389627b10ae5f159b2ed9d18dae79dec62693e48a312c60acbfe1adf755"
+    },
+    {
+      "file": "mobile/bank-v5-backup.png",
+      "sha256": "9ea8e2bec7e13c68bf98446c7d9c7ffbb07962f04e265053819f10631f5f1396"
+    },
+    {
+      "file": "mobile/bank-v5-backup-flows.png",
+      "sha256": "a724695724084b47958ee30c18ca49c7ab6aa5d73ba6f9ea6728457e155b4520"
+    },
+    {
+      "file": "mobile/fullscreen-320-690.png",
+      "sha256": "6004c9fecf35f9613472bcdf153467f269ceb34645999b44ea9be1bd4750ab15"
+    },
+    {
+      "file": "mobile/contract-320-690.png",
+      "sha256": "3440f653f605c7b29a5edb640d7d43567f7d12f5b7c5f21ee7af9004c4f88c53"
+    },
+    {
+      "file": "mobile/contract-risk-320-690.png",
+      "sha256": "1de3ebafce656031c7bff38169b290dd159367bec66df176288043ac3a0bd165"
+    },
+    {
+      "file": "mobile/contract-reviewed-320-690.png",
+      "sha256": "aba74f5e11341be75519272758a6db0c6a81777ba0bfae9371a6cb0e34c5dc03"
+    },
+    {
+      "file": "mobile/premium-confirmation-320-690.png",
+      "sha256": "83c032a3077fad6b17fedccebc913eaf3c1514db8fe95b92b01210b3dccdad4f"
+    },
+    {
+      "file": "mobile/fullscreen-360-780.png",
+      "sha256": "be3cf9eb2e5e0dc54c8e74d6c1973f25709adcf8f5758b4c7dcd161c4d3d01f4"
+    },
+    {
+      "file": "mobile/contract-360-780.png",
+      "sha256": "418d0d922fe0e2485495fef256c52c47a7258c18494770bbcc252777e2bc3082"
+    },
+    {
+      "file": "mobile/contract-risk-360-780.png",
+      "sha256": "344f11ec95876d2ebc2a0fb6be13ea04f15272553177739911e70e5e91832f25"
+    },
+    {
+      "file": "mobile/contract-reviewed-360-780.png",
+      "sha256": "48fc8149ed53112eddff999ee7842e6f9fc5ed23edf80746a57197a9c1a18c06"
+    },
+    {
+      "file": "mobile/premium-confirmation-360-780.png",
+      "sha256": "d3ee9eedc01ba86dd3e39797e81cf1fe515b44e38c4027b13a7e76529ea3ff4d"
+    },
+    {
+      "file": "mobile/fullscreen-390-844.png",
+      "sha256": "6cc254d9d108aac889c66130bc40cdfbf9c7eafed0780862a9388e8de0ee82cf"
+    },
+    {
+      "file": "mobile/contract-390-844.png",
+      "sha256": "b7e6fa5032383597e7ca420bf3dc1e284febf013c55902ff3fd6f65dcef8b811"
+    },
+    {
+      "file": "mobile/contract-risk-390-844.png",
+      "sha256": "b7e6fa5032383597e7ca420bf3dc1e284febf013c55902ff3fd6f65dcef8b811"
+    },
+    {
+      "file": "mobile/contract-reviewed-390-844.png",
+      "sha256": "a51ca33f65e6fb5d7941e1e1146596bcd4d26bbb6d59111f03b1e22c4bba24e3"
+    },
+    {
+      "file": "mobile/premium-confirmation-390-844.png",
+      "sha256": "c981b9b8a6ccc038900a1f0c8099ad4580a741b668ea4b8a192ad96bf63dd927"
+    },
+    {
+      "file": "mobile/fullscreen-430-932.png",
+      "sha256": "f597b51d18af865f917f57ad0358aaaf524272544cdf9add39eb04af7f9a184c"
+    },
+    {
+      "file": "mobile/contract-430-932.png",
+      "sha256": "eba54fbdbabd0c80ec436642a10afc71053bdf24f9caf28fb3441765376fdd49"
+    },
+    {
+      "file": "mobile/contract-risk-430-932.png",
+      "sha256": "eba54fbdbabd0c80ec436642a10afc71053bdf24f9caf28fb3441765376fdd49"
+    },
+    {
+      "file": "mobile/contract-reviewed-430-932.png",
+      "sha256": "8d50dfcb1f292a1bf373ffd5c0a3ad48035e8517525e0d30fcb023d9696dd804"
+    },
+    {
+      "file": "mobile/premium-confirmation-430-932.png",
+      "sha256": "37a502c8071b0bc0299f551a48d4dd46c83297a9490271c39ed834834d895423"
+    },
+    {
+      "file": "mobile/fullscreen-390-740.png",
+      "sha256": "a726e496898f74f3b83aa5394c7920307aa2414a51b82615c2eddb2663da5846"
+    },
+    {
+      "file": "mobile/contract-390-740.png",
+      "sha256": "7feaf874b5e27f3ec6585df5f1785bffdef57ec60944d278dc3f1ec242fddca2"
+    },
+    {
+      "file": "mobile/contract-risk-390-740.png",
+      "sha256": "3d494b9549643378d1920fddac56615a89f891083b16cb93114006e57fa216be"
+    },
+    {
+      "file": "mobile/contract-reviewed-390-740.png",
+      "sha256": "0ffc9279450abad6de522e63bbac5406067c5fdee0d89bf1591426ad17ec6986"
+    },
+    {
+      "file": "mobile/premium-confirmation-390-740.png",
+      "sha256": "349d160115e23679012aec798bf5c65b44a68b109141d612f6493fab2b3d5de7"
+    },
+    {
+      "file": "mobile/journey-active-320-690.png",
+      "sha256": "bb0e59e3a50a4827ae92e439df357c7fafda3b59c97da78306dbc69563b6cad8"
+    },
+    {
+      "file": "mobile/journey-results-320-690.png",
+      "sha256": "4628a364ef27f431a3495ffa42c9a83a8af26c5fbeed48ace110ef8333be492b"
+    },
+    {
+      "file": "mobile/journey-active-360-780.png",
+      "sha256": "faa721ea9f0eea8c3ee6092575137afcb247eac95238d05ea48b7ce5f9cbc2d5"
+    },
+    {
+      "file": "mobile/journey-results-360-780.png",
+      "sha256": "944acfde9d8d1a8a0c7eecf7271dc91d81c2476e89bb033917c930beb0597f8b"
+    },
+    {
+      "file": "mobile/journey-active-390-844.png",
+      "sha256": "42acdcf6ab4ddc30c4a0c65af9abd87d62c548d26563f1a79b38d4386b9726aa"
+    },
+    {
+      "file": "mobile/journey-results-390-844.png",
+      "sha256": "3e7ede1abb1e6237950ee4620a802f630fddbed333b084dac75d273e36677140"
+    },
+    {
+      "file": "mobile/journey-active-430-932.png",
+      "sha256": "78f5ee415d33a5d021ae17ba995767a113ec5d8dc650828a7307e5e6ff7906b6"
+    },
+    {
+      "file": "mobile/journey-results-430-932.png",
+      "sha256": "ccca64b290e2fcdcc584ddd82c65c5d9d4dcdb0b24ea375b4ebb12262f2b1f83"
+    },
+    {
+      "file": "mobile/journey-empty-active-320-690.png",
+      "sha256": "e3c234c8abaa3d588da406e7259a46398956dae440d4abb0e190d86703fb431f"
+    },
+    {
+      "file": "mobile/journey-empty-results-320-690.png",
+      "sha256": "b91077238c5814f2d6612424011681afdfb6456d3dae31b0a6d4f0178e407fc7"
+    },
+    {
+      "file": "mobile/journey-20-newest-320-690.png",
+      "sha256": "17cb3da4363a3f85512a679d7b78ced5a947be4f0087821f8fbda7321c204bf2"
+    },
+    {
+      "file": "mobile/journey-20-oldest-320-690.png",
+      "sha256": "0ae49a2c99f4a6a7c8a5f049b38996144a68a7cee7cda9791f3dd79d8317f2ab"
+    },
+    {
+      "file": "mobile/journey-empty-active-360-780.png",
+      "sha256": "919e8fbdb0b62b756f03f934ceca8c6fb087e66e58564717a36cd9d411758a98"
+    },
+    {
+      "file": "mobile/journey-empty-results-360-780.png",
+      "sha256": "d70f05df4290026c9ee9d96dac1d66cc5efeab5b37b921ac2a82bf766630a406"
+    },
+    {
+      "file": "mobile/journey-20-newest-360-780.png",
+      "sha256": "c54d139533179234f17ddf9762bb78a2b0fb4965c058332925c12f63b393284a"
+    },
+    {
+      "file": "mobile/journey-20-oldest-360-780.png",
+      "sha256": "efa947dcc00f327b1c413801313ae8ec12ada0c5d706fa8a088580d2e6af49c3"
+    },
+    {
+      "file": "mobile/journey-empty-active-390-844.png",
+      "sha256": "11fda6e2687ca2bb1b58ef47d813f199704880b55dbd7a10445d62448b8b733b"
+    },
+    {
+      "file": "mobile/journey-empty-results-390-844.png",
+      "sha256": "95e3f3602a7736773aaf7bd54a20d1fdc70621e6a2f09ca0cd004ac9a6a31912"
+    },
+    {
+      "file": "mobile/journey-20-newest-390-844.png",
+      "sha256": "48300b74c66f1ac9b7b58667bc11cb03f7a2567d864dbddeb9a3077418285056"
+    },
+    {
+      "file": "mobile/journey-20-oldest-390-844.png",
+      "sha256": "fc09b011893c4404e932b6c1b134cfdc7d833cb6cd050159e2bbff9cf4d060d8"
+    },
+    {
+      "file": "mobile/journey-empty-active-430-932.png",
+      "sha256": "1a6336b0c90906310f2693467ef6acca3f45e73f78f9823882f196014bfbc598"
+    },
+    {
+      "file": "mobile/journey-empty-results-430-932.png",
+      "sha256": "9e2b967a0650e4405387a96b85fc0a1e47b7ecae723a4a30ed6f8bb31448fcbe"
+    },
+    {
+      "file": "mobile/journey-20-newest-430-932.png",
+      "sha256": "727d8bcbc86d75cb0915e5c7717bc3ed10605e97cac2e985ce42b3432c6b627a"
+    },
+    {
+      "file": "mobile/journey-20-oldest-430-932.png",
+      "sha256": "a44accc501612c2d66264b57ecbe9859d8c764a02c877aa632188b04207c5496"
+    },
+    {
+      "file": "mobile/customer-selected.png",
+      "sha256": "7071b59f66f652f807ef95017c2f6478bfbf8454ee3270837854b7b850c5a7e0"
+    },
+    {
+      "file": "mobile/car-departing.png",
+      "sha256": "c661c2de3393791588e6d4fb1ebdf6eb188de3de4688e54c0d6f41f9ba0ec325"
+    },
+    {
+      "file": "mobile/return-inspection.png",
+      "sha256": "9ccb636d0741ca5ab9b3a771a838b43d9a86500c3f01339bc1e01e244f6a14d3"
+    },
+    {
+      "file": "mobile/washing.png",
+      "sha256": "563d28b9d23424165c88beb2a35785bbeb87ef49acae13f3564d7718d581bf01"
+    },
+    {
+      "file": "mobile/document-check.png",
+      "sha256": "ca70dc34de6cb48d584fba90d38777ab09b179311f70d54dd35d0fad3c56a070"
+    },
+    {
+      "file": "mobile/all-eight-models.png",
+      "sha256": "b05de07bf11c02d9c73387186d152110521a890a1ad66e5f8e15ca11c19ceb5e"
+    },
+    {
+      "file": "mobile/shop-sigra.png",
+      "sha256": "19b3bf1300cf82c6db007a47aca1494b4308c1c839e9d2523a22ae481de318e4"
+    },
+    {
+      "file": "mobile/premium-confirmation.png",
+      "sha256": "a923d7564d56c91d8a4fb4673daca59228d4917b1308c14e04d5031d8a39184e"
+    },
+    {
+      "file": "mobile/premium-active-reloaded.png",
+      "sha256": "36a62e2421e0bb30c3df041ff387fc019ca823ab711ea0f13a6243be7296acaa"
+    },
+    {
+      "file": "mobile/journey-live-late.png",
+      "sha256": "d2a69dcb4a59846ef64c8ef2e116bfcfc3f9937818ca402fb0388c85c33dcf97"
+    },
+    {
+      "file": "mobile/premium-late-settled.png",
+      "sha256": "9bf846a9785bfb6ed2c0f68d29403e7ad2e08d04d4118e1e89fc575947479723"
+    },
+    {
+      "file": "mobile/legacy-v3-migrated.png",
+      "sha256": "4d990146196f06c2a32232a61198d351a849af4b927c932724dd3c66de056e43"
+    },
+    {
+      "file": "mobile/journey-v4-active-import.png",
+      "sha256": "66d17c71ef56ef10dd15da170ff310ab5fb110fbd3096c2107bb40948d30e3c0"
+    },
+    {
+      "file": "mobile/journey-v4-settled-import.png",
+      "sha256": "d12314ff2960d2cf08cc849d7eeaad46162d756eac0f6b0c26d551ea37fc1ece"
+    },
+    {
+      "file": "mobile/journey-partial-old-installments.png",
+      "sha256": "a5c53d1cdb5648c044ece40330d254f164b6dbd66151ca557f411f4c75cba5dd"
+    },
+    {
+      "file": "mobile/storage-blocked.png",
+      "sha256": "ee686fa95c74791b927cb4bad7f6350c504cd5e0483828ecb0180a51529f6506"
+    },
+    {
+      "file": "mobile/graphics-paused.png",
+      "sha256": "8201755ed456289a7a1d0a16506c67f33b99ffbaec2872d3cf7d9882d9b3238c"
+    },
+    {
+      "file": "mobile/graphics-restored.png",
+      "sha256": "676e3ed4193b7d983c264eaa8f238a52a143adae9923d43d646206a7af7185cd"
+    },
+    {
+      "file": "mobile/graphics-restored-paused.png",
+      "sha256": "4d040e8e4590e9aecd89be6fb7ea038949d92787f913933e099406a97069c2e9"
+    },
+    {
+      "file": "mobile/graphics-recovered-touch.png",
+      "sha256": "79ee0c445f112c6a8cb198bbb5064e27dca3576698117961b72aeb2698887c7a"
+    }
+  ]
+}

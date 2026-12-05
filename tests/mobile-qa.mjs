@@ -15,7 +15,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const focus = process.env.RODA_QA_FOCUS;
 assert(!focus || ['scroll', 'persistence', 'finance', 'recovery', 'camera'].includes(focus), 'RODA_QA_FOCUS must be scroll, persistence, finance, recovery or camera');
 const out = process.env.RODA_QA_OUT ? path.resolve(process.env.RODA_QA_OUT) : focus ? path.join('/tmp/opencode', `roda-qa-${focus}`) : path.join(root, 'qa/finance'); fs.mkdirSync(out, { recursive: true });
-const sourceHashes = () => Object.fromEntries(['index.html', 'engine.js', 'game.js', 'game.css', 'world-v3.js', 'vehicles-3d.js', 'characters-3d.js', 'camera-controls.js', 'materials-3d.js', 'world-props.js', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs', 'tests/fixtures/save-v5.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
+const sourceHashes = () => Object.fromEntries(['index.html', 'engine.js', 'game.js', 'game.css', 'motion.js', 'designs/characters.js', 'world-v3.js', 'vehicles-3d.js', 'characters-3d.js', 'camera-controls.js', 'materials-3d.js', 'world-props.js', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs', 'tests/fixtures/save-v5.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
 const report = { status: 'RUNNING', focus: focus || 'full', startedAt: new Date().toISOString(), saveVersion: E.VERSION, sourceHashes: sourceHashes(), viewportChecks: [], financeChecks: [], adminChecks: [], guidanceChecks: [], navigationChecks: [], contractChecks: [], journeyChecks: [], scrollChecks: [], persistenceChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], browserCrashes: [], diagnostics: [], recoveryChecks: [], raycastChecks: [], screenshots: [] };
 report.cameraChecks = []; report.materialChecks = [];
 report.clockPolicy = 'Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.';
@@ -89,7 +89,12 @@ async function open(width = 390, height = 844, fixture = null, options = {}) {
   return page;
 }
 async function snapshot(page) { return page.evaluate(() => { const d = RodaApp.inspect(); return { state: d.state, view: d.view, paused: d.paused, graphicsLost: d.graphicsLost, storageOK: d.storageOK }; }); }
-async function shot(page, name) { await page.screenshot({ path: path.join(out, `${name}.png`) }); report.screenshots.push(`${name}.png`); }
+async function shot(page, name) {
+  // Controlled clocks cannot complete pending CSS transitions during a capture.
+  // Finish CSS-only feedback, without advancing the simulation or changing world motion.
+  await page.screenshot({ path: path.join(out, `${name}.png`), animations: 'disabled', timeout: 90000 });
+  report.screenshots.push(`${name}.png`);
+}
 async function tapElement(page, locator, scroll = false) {
   await locator.waitFor({ state: 'visible', timeout: 20000 });
   if (!controlledClocks.has(page)) {

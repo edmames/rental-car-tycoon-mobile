@@ -115,15 +115,27 @@
 
   function poseAt(design, time, options = {}) {
     const status = patienceStatus(options.patience ?? 50, options.maxPatience ?? 50);
-    if (options.reducedMotion) return { bob: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: options.working ? -.6 : 0, headTilt: 0, status };
-    const clock = time * design.animation.cadence + (options.phase || 0);
-    const stride = options.walking ? Math.sin(clock) * design.animation.stride : 0;
+    if (options.reducedMotion) return { bob: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: options.working ? -.6 : 0, headTilt: 0, headLook: 0, shuffle: 0, lean: 0, sway: 0, status };
+    const speed = options.speed ?? (options.walking ? design.animation.speed : 0);
+    const weight = Math.max(0, Math.min(1, speed / design.animation.speed));
+    // The live world supplies accumulated local-space travel, not a wall-clock walk flag.
+    const clock = options.gaitPhase ?? time * design.animation.cadence + (options.phase || 0);
+    const stride = Math.sin(clock) * design.animation.stride * weight;
     const idle = Math.sin(time * 2 + (options.phase || 0));
+    const work = time * (design.id === 'cleaner' ? 9 : 4.8) + (options.phase || 0);
+    let leftArm = -stride * .75, rightArm = stride * .75, lean = Math.max(-.07, Math.min(.07, (options.acceleration || 0) * .009));
+    if (options.working) {
+      if (design.id === 'cleaner') { rightArm = -1 + Math.sin(work) * .38; leftArm = -.22 + Math.sin(work * .5) * .06; lean += .08; }
+      else if (design.id === 'mechanic') { rightArm = -.9 + Math.sin(work) * .22; leftArm = -.55; lean += .12; }
+      else { rightArm = -.7 - Math.sin(Math.min(1, options.handoff || 0) * Math.PI) * .6; leftArm = -.35; }
+    } else if (design.id === 'admin') { leftArm = -.35; rightArm = -.16 + idle * .045; }
     return {
-      bob: options.walking ? Math.abs(Math.sin(clock)) * design.animation.bob : idle * design.animation.idle,
+      bob: Math.abs(Math.sin(clock)) * design.animation.bob * weight + idle * design.animation.idle * (1 - weight),
       leftLeg: stride, rightLeg: -stride,
-      leftArm: -stride * .75,
-      rightArm: options.working ? -.65 + Math.sin(clock) * .25 : stride * .75,
+      leftArm, rightArm, lean,
+      sway: Math.max(-.07, Math.min(.07, -(options.turn || 0) * .015)) + Math.sin(clock) * .018 * weight,
+      shuffle: (1 - weight) * Math.sin(time * .85 + (options.phase || 0)) ** 9 * .018,
+      headLook: Math.sin(time * .63 + (options.phase || 0)) * .09 * (1 - weight),
       headTilt: status.id === 'impatient' ? idle * .08 : idle * .02, status
     };
   }

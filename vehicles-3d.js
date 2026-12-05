@@ -1,9 +1,9 @@
 'use strict';
 
 (function exposeVehicleModels(root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory;
-  else root.RodaVehicle3D = factory(root.THREE, root.RodaVehicles);
-})(globalThis, function vehicleModels(THREE, catalog) {
+  if (typeof module === 'object' && module.exports) module.exports = (T, catalog) => factory(T, catalog, require('./motion.js'));
+  else root.RodaVehicle3D = factory(root.THREE, root.RodaVehicles, root.RodaMotion);
+})(globalThis, function vehicleModels(THREE, catalog, M) {
   const material = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: .65, ...options });
   const rubber = material('#262c28', { roughness: .94 });
   const trim = material('#303b36');
@@ -134,6 +134,7 @@
     group.userData = { kind: 'car', id: car.id, design: design.name, wheels: [] };
     const shell = new THREE.Group();
     group.add(shell);
+    const brake = tail.clone(); brake.emissive.set('#c93b24');
     const paint = surfaces ? surfaces.paint(catalog.paintFor(car)) : material(catalog.paintFor(car), { roughness: .34, metalness: .22 });
     const glassSurface = surfaces?.glass || glass, tireSurface = surfaces?.rubber || rubber;
     const cabinSurface = surfaces?.interior || trim;
@@ -193,8 +194,8 @@
       if (design.headlights === 'twin') for (const offset of [-.09, .09]) box(shell, [.065, .018, .014], [x + offset, lampY - .04, nose + .035], chrome);
       box(shell, [.11, .045, .04], [side * w * .37, design.clearance + .16, nose], lamp);
       const vertical = design.tailLights === 'vertical';
-      box(shell, [vertical ? .12 : .34, vertical ? .42 : .11, .055], [side * w * .38, vertical ? belt - .12 : belt * .85, -l * .497], tail);
-      if (design.tailLights === 'l-shape') box(shell, [.09, .25, .055], [side * w * .445, belt * .77, -l * .497], tail);
+      box(shell, [vertical ? .12 : .34, vertical ? .42 : .11, .055], [side * w * .38, vertical ? belt - .12 : belt * .85, -l * .497], brake);
+      if (design.tailLights === 'l-shape') box(shell, [.09, .25, .055], [side * w * .445, belt * .77, -l * .497], brake);
     }
     const split = design.grille === 'split';
     const grilleWidth = w * (design.grille === 'slim' ? .37 : .49);
@@ -207,8 +208,10 @@
     }
     for (const side of [-1, 1]) for (const axle of [-1, 1]) {
       const wheel = new THREE.Group();
+      const steering = new THREE.Group();
       wheel.name = 'rolling-wheel';
-      wheel.position.set(side * w * .485, r, axle * wheelbase / 2);
+      steering.position.set(side * w * .485, r, axle * wheelbase / 2);
+      steering.add(wheel); wheel.userData.steering = steering; wheel.userData.front = axle > 0;
       const tire = mesh(wheel, new THREE.CylinderGeometry(r, r, .18, 20), tireSurface);
       tire.rotation.z = Math.PI / 2;
       const rim = mesh(wheel, new THREE.CylinderGeometry(r * .64, r * .64, .19, 12), chrome);
@@ -219,7 +222,7 @@
         item.rotation.x = angle;
       }
       batch(wheel);
-      group.add(wheel);
+      group.add(steering);
       group.userData.wheels.push(wheel);
       const arch = mesh(shell, new THREE.TorusGeometry(r + .055, .026, 5, 18, Math.PI), design.body === 'tall-suv' ? trim : paint, side * w * .503, r, axle * wheelbase / 2);
       arch.rotation.y = Math.PI / 2;
@@ -234,8 +237,8 @@
       patch.rotation.y = side * Math.PI / 2;
     }
     batch(dust);
-    group.add(dust);
-    const selection = new THREE.Mesh(new THREE.RingGeometry(.9, .94, 48), new THREE.MeshBasicMaterial({ color: '#bb6837', side: THREE.DoubleSide, depthWrite: false }));
+    shell.add(dust);
+    const selection = new THREE.Mesh(new THREE.RingGeometry(.9, .94, 48), new THREE.MeshBasicMaterial({ color: '#bb6837', side: THREE.DoubleSide, depthWrite: false, transparent: true }));
     selection.rotation.x = -Math.PI / 2;
     selection.scale.set(w * .75, l * .63, 1);
     selection.position.y = .035;
@@ -244,16 +247,33 @@
     group.userData.selection = selection;
     group.userData.dust = dustMaterial;
     group.userData.designSpec = design;
-    group.userData.ownedMaterials = [paint, dustMaterial, selection.material];
+    group.userData.shell = shell; group.userData.brake = brake;
+    group.userData.ownedMaterials = [paint, dustMaterial, selection.material, brake];
     group.userData.surfaces = { paint, glass: glassSurface, rubber: tireSurface, interior: cabinSurface };
     return group;
   }
 
-  function update(group, car, distance, selected) {
+  function update(group, car, distance, selected, motion = {}) {
     const spec = group.userData.designSpec;
-    for (const wheel of group.userData.wheels) wheel.rotation.x += distance / spec.wheelRadius;
+    const dt = M.frameDelta(motion.dt || 0), reduced = motion.reducedMotion;
+    const steer = reduced ? 0 : M.clamp((motion.turn || 0) * .07 * (motion.reverse ? -1 : 1), -.32, .32);
+    for (const wheel of group.userData.wheels) {
+      wheel.rotation.x += distance / (spec.wheelRadius * group.scale.x);
+      wheel.userData.steering.rotation.y = reduced ? 0 : M.damp(wheel.userData.steering.rotation.y, wheel.userData.front ? steer : 0, 12, dt);
+    }
+    const shell = group.userData.shell;
+    const roll = reduced ? 0 : M.clamp(-(motion.turn || 0) * Math.min(1, (motion.speed || 0) / 8) * .018, -.055, .055);
+    const pitch = reduced ? 0 : M.clamp((motion.acceleration || 0) * -.0013, -.045, .045);
+    shell.rotation.z = reduced ? 0 : M.damp(shell.rotation.z, roll, 10, dt);
+    shell.rotation.x = reduced ? 0 : M.damp(shell.rotation.x, pitch, 10, dt);
+    const settled = motion.settledAgo ?? Infinity;
+    shell.position.y = reduced ? 0 : Math.sin(settled * 15) * Math.exp(-settled * 7) * .035 || 0;
+    group.userData.brake.emissiveIntensity = reduced ? 0 : M.damp(group.userData.brake.emissiveIntensity, motion.braking ? .65 : 0, 14, dt);
     group.userData.dust.opacity = Math.max(0, 1 - car.clean / 100) * .8;
     group.userData.selection.visible = selected;
+    const pulse = reduced ? 1 : 1 + Math.sin((motion.time || 0) * 3.2) * .025;
+    group.userData.selection.scale.set(spec.width * .75 * pulse, spec.length * .63 * pulse, 1);
+    group.userData.selection.material.opacity = reduced ? 1 : .88 + Math.sin((motion.time || 0) * 3.2) * .1;
   }
 
   return { build, update, material, mesh, box, bar, quad, batch };

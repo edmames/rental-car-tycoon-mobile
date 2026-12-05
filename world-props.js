@@ -9,7 +9,7 @@
     const root = new THREE.Group(); root.name = 'rental-environment-details';
     const white = m.marking, metal = m.metal, coral = m.upholstery, wood = m.wood;
     const dark = m.interior, green = m.foliage, tip = m.leafTip;
-    const props = [];
+    const props = [], ambient = [];
     function prop(name, x, z, yaw = 0) {
       const group = new THREE.Group(); group.name = name; group.position.set(x, 0, z); group.rotation.y = yaw; root.add(group); props.push(name); return group;
     }
@@ -18,12 +18,14 @@
       mesh(p, new THREE.CylinderGeometry(.39, .29, .54, 10), m.ceramic, 0, .27, 0);
       mesh(p, new THREE.CylinderGeometry(.4, .4, .07, 10), white, 0, .53, 0);
       mesh(p, new THREE.CylinderGeometry(.34, .34, .012, 10), dark, 0, .57, 0);
+      const foliage = new THREE.Group(); foliage.position.y = .56; p.add(foliage);
       for (let i = 0; i < (broad ? 7 : 5); i++) {
         const a = i * 2.4, y = .95 + i % 3 * .21, spread = broad ? .37 : .22;
-        bar(p, [0, .56, 0], [Math.sin(a) * spread, y, Math.cos(a) * spread], .025, green);
-        const leaf = mesh(p, new THREE.SphereGeometry(.24, 8, 4), i % 2 ? green : tip, Math.sin(a) * spread, y, Math.cos(a) * spread);
+        bar(foliage, [0, 0, 0], [Math.sin(a) * spread, y - .56, Math.cos(a) * spread], .025, green);
+        const leaf = mesh(foliage, new THREE.SphereGeometry(.24, 8, 4), i % 2 ? green : tip, Math.sin(a) * spread, y - .56, Math.cos(a) * spread);
         leaf.scale.set(broad ? 1.15 : .58, broad ? 1.7 : 2.35, .24); leaf.rotation.set(.25, -a, broad ? -.55 : -.2);
       }
+      ambient.push(foliage);
     }
     for (const [i, x, z, scale] of [[0, -9, -22, 1], [1, 2.3, -22, .95], [2, -9.7, -1, 1], [3, 9.9, -.8, 1], [4, -9.7, 19.8, 1.15], [5, 9.5, 19.7, 1]]) plant(i % 2 ? 'palem-pot' : 'tanaman-daun', x, z, scale, i % 2 === 0);
 
@@ -88,14 +90,28 @@
     for (const x of [-.53, .53]) box(supplies, [.05, 1.2, .6], [x, .6, 0], metal);
     for (let i = 0; i < 3; i++) { box(supplies, [.23, .4, .24], [-.35 + i * .35, 1.04, 0], i % 2 ? m.ceramic : white); box(supplies, [.1, .06, .14], [-.35 + i * .35, 1.27, 0], metal); }
 
+    // Preserve six leaf pivots, not individual leaves. Everything else remains statically batched.
+    const leafSurface = material('#ffffff', { vertexColors: true, roughness: .9 });
+    for (const foliage of ambient) {
+      foliage.parent.updateMatrix(); foliage.applyMatrix4(foliage.parent.matrix);
+      foliage.removeFromParent(); batch(foliage, leafSurface, { recursive: true });
+    }
     batch(root, null, { recursive: true });
-    // All furniture/foliage is static. One merged draw per shared surface, no loops.
-    root.userData.props = props;
+    // Retain each original plant transform rather than duplicate placement coordinates.
+    for (const foliage of ambient) root.add(foliage);
+    root.userData.props = props; root.userData.ambient = ambient;
     return root;
   }
   function fallback() {
     const colors = { marking: '#fff3d5', metal: '#527b86', upholstery: '#d47b64', wood: '#dfbd87', interior: '#5b6865', foliage: '#548c59', leafTip: '#88ad5c', ceramic: '#edc393', glass: '#7099a5', wallTrim: '#84b9c5', lamp: '#fff0ca' };
     return Object.fromEntries(Object.entries(colors).map(([key, color]) => [key, material(color)]));
   }
-  return { build, fallback };
+  function animate(root, time, reduced = false) {
+    for (let i = 0; i < root.userData.ambient.length; i++) {
+      const pivot = root.userData.ambient[i];
+      pivot.rotation.z = reduced ? 0 : Math.sin(time * 1.3 + i * 1.9) * .035;
+      pivot.rotation.x = reduced ? 0 : Math.sin(time * .85 + i) * .018;
+    }
+  }
+  return { build, fallback, animate };
 });

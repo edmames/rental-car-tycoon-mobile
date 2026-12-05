@@ -61,8 +61,8 @@
   }
 
   function person(design, seed = 1, options = {}) {
-    const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group();
-    root.add(body, head);
+    const root = new THREE.Group(), visual = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group();
+    root.add(visual); visual.add(body, head);
     head.position.y = 1.43;
     root.scale.setScalar(design.silhouette.height / 1.65);
     const colors = design.colors, form = design.silhouette;
@@ -94,7 +94,7 @@
       const leg = new THREE.Group(), arm = new THREE.Group();
       leg.position.set(sign * .1, .66, 0);
       arm.position.set(sign * (form.shoulders / 2 + .035), 1.15, 0);
-      root.add(leg, arm);
+      visual.add(leg, arm);
       const shorts = form.cut === 'shorts';
       const trouser = mesh(leg, new THREE.CylinderGeometry(.073, .06, shorts ? .3 : .51, 7), surface(colors.bottom), 0, shorts ? -.15 : -.255, 0);
       trouser.scale.z = .85;
@@ -160,7 +160,7 @@
     // Preserve eyebrows and mouth as movable expression controls.
     for (const limb of Object.values(limbs)) batch(limb, coloredSurface, { recursive: true });
     const originalY = root.position.y;
-    root.userData = { design, limbs, head, brows, mouth, originalY, phase: seed * 1.7, companions: [] };
+    root.userData = { design, visual, body, limbs, head, brows, mouth, originalY, phase: seed * 1.7, companions: [] };
     if (!options.companion) for (let index = 0; index < design.companions.length; index++) {
       const member = design.companions[index];
       const memberDesign = {
@@ -178,13 +178,18 @@
   }
 
   function animate(root, time, options = {}) {
-    const { design, limbs, head, brows, mouth, phase, companions } = root.userData;
+    const { design, visual, limbs, head, brows, mouth, phase, companions } = root.userData;
     const pose = catalog.poseAt(design, time, { ...options, phase });
     for (const name of ['leftLeg', 'rightLeg', 'leftArm', 'rightArm']) limbs[name].rotation.x = pose[name];
     head.rotation.z = pose.headTilt;
+    head.rotation.y = pose.headLook;
     brows.forEach((brow, index) => { brow.rotation.z = pose.status.brow * (index ? -1 : 1); });
     mouth.scale.y = pose.status.mouth / .045;
-    root.position.y = pose.bob;
+    // Locomotion/hitbox stay at ground level; only the articulated visual breathes and leans.
+    visual.position.y = pose.bob;
+    visual.position.x = pose.shuffle;
+    visual.rotation.x = pose.lean;
+    visual.rotation.z = pose.sway;
     for (const companion of companions) animate(companion, time, options);
     return pose.status;
   }

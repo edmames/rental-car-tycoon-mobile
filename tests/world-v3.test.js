@@ -111,7 +111,7 @@ test('every role and companion uses nine renderables without changing its geomet
     return { colors, vertices };
   }
   function compare(actual, expected) {
-    const parts = (person) => [person.children[0], person.userData.head, ...Object.values(person.userData.limbs)];
+    const parts = (person) => [person.userData.body, person.userData.head, ...Object.values(person.userData.limbs)];
     parts(actual).forEach((part, i) => {
       assert.deepEqual(paletteAndVertices(part), paletteAndVertices(parts(expected)[i]));
       const a = new THREE.Box3().setFromObject(part, true), b = new THREE.Box3().setFromObject(parts(expected)[i], true);

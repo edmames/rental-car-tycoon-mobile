@@ -1,18 +1,28 @@
 'use strict';
 
 (function expose(root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.RodaCameraControls = factory();
-})(globalThis, function cameraControls() {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./motion.js'));
+  else root.RodaCameraControls = factory(root.RodaMotion);
+})(globalThis, function cameraControls(M) {
   const defaults = Object.freeze({ azimuth: Math.atan2(3.2, 38.5), tilt: Math.atan2(58, Math.hypot(3.2, 38.5)), zoom: 1 });
   const limits = Object.freeze({ azimuth: [-.18, .28], tilt: [.87, 1.16], zoom: [.88, 1.12] });
   const clamp = (value, [min, max]) => Math.max(min, Math.min(max, value));
-  function createState() {
-    const state = { ...defaults };
-    return { state,
-      orbit(dx, dy) { state.azimuth = clamp(state.azimuth - dx * .003, limits.azimuth); state.tilt = clamp(state.tilt + dy * .0025, limits.tilt); },
-      zoom(ratio) { if (Number.isFinite(ratio) && ratio > 0) state.zoom = clamp(state.zoom * ratio, limits.zoom); },
-      reset() { Object.assign(state, defaults); }
+  function createState({ reducedMotion = () => false } = {}) {
+    const state = { ...defaults }, target = { ...defaults };
+    function update(dt) {
+      let changed = false;
+      for (const key of Object.keys(defaults)) {
+        const before = state[key];
+        state[key] = reducedMotion() || Math.abs(target[key] - before) < .00001 ? target[key] : M.damp(before, target[key], 13, M.frameDelta(dt));
+        changed ||= state[key] !== before;
+      }
+      return changed;
+    }
+    // Residual target/current error provides a short inertial tail, with no free pan or runaway fling.
+    return { state, target, update,
+      orbit(dx, dy) { if (!Number.isFinite(dx) || !Number.isFinite(dy)) return; target.azimuth = clamp(target.azimuth - dx * .003, limits.azimuth); target.tilt = clamp(target.tilt + dy * .0025, limits.tilt); if (reducedMotion()) update(0); },
+      zoom(ratio) { if (Number.isFinite(ratio) && ratio > 0) target.zoom = clamp(target.zoom * ratio, limits.zoom); if (reducedMotion()) update(0); },
+      reset() { Object.assign(target, defaults); if (reducedMotion()) update(0); }
     };
   }
   // An irreversible drag latch prevents a swipe back to its start from becoming a tap.

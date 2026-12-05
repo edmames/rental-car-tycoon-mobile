@@ -7,7 +7,7 @@ const vehicles = require('../vehicles-3d.js')(THREE, require('../designs/vehicle
 const W = require('../world-v3.js')(THREE, vehicles, null, null, null);
 
 function harness() {
-  const calls = [], view = C.createState(); let target = null, enabled = true;
+  const calls = [], view = C.createState({ reducedMotion: () => true }); let target = null, enabled = true;
   const gesture = C.createGesture({ pick: () => target, tap: (t) => calls.push(t), enabled: () => enabled,
     orbit: view.orbit, zoom: view.zoom, reset: view.reset });
   return { view, gesture, calls, pick(t) { target = t; }, enable(value) { enabled = value; } };
@@ -62,4 +62,18 @@ test('all camera extrema preserve the lot envelope, height, finite projection an
       W.fitCamera(camera, width, height); assert.deepEqual(camera.projectionMatrix.toArray(), before);
     }
   }
+});
+
+test('normal camera damps target/current with a bounded release tail and an animated reset', () => {
+  const view = C.createState(); view.orbit(-45, 35); view.zoom(1.1);
+  assert.deepEqual(view.state, C.defaults); assert.notDeepEqual(view.target, C.defaults);
+  view.update(1 / 60);
+  assert(view.state.azimuth > C.defaults.azimuth && view.state.azimuth < view.target.azimuth);
+  const released = view.state.azimuth; view.update(1 / 60); assert(view.state.azimuth > released);
+  for (let i = 0; i < 90; i++) view.update(1 / 60);
+  assert.deepEqual(view.state, view.target);
+  const before = { ...view.state }; view.reset(); assert.deepEqual(view.state, before); assert.deepEqual(view.target, C.defaults);
+  view.update(0); assert.deepEqual(view.state, before, 'pause cannot advance a reset');
+  for (let i = 0; i < 90; i++) view.update(1 / 60);
+  assert.deepEqual(view.state, C.defaults);
 });

@@ -1,9 +1,9 @@
 'use strict';
 
 (function expose(root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = (T, V, C, catalog, E) => factory(T, V, C, catalog, E, require('./camera-controls.js'), require('./materials-3d.js')(T), require('./world-props.js')(T, V));
-  else root.RodaWorldV3 = factory(root.THREE, root.RodaVehicle3D, root.RodaCharacter3D, root.RodaCharacters, root.RodaEngine, root.RodaCameraControls, root.RodaMaterials3D, root.RodaWorldProps);
-})(globalThis, function worldFactory(THREE, vehicles, characters, catalog, E, cameraTools, materialTools, propTools) {
+  if (typeof module === 'object' && module.exports) module.exports = (T, V, C, catalog, E) => factory(T, V, C, catalog, E, require('./camera-controls.js'), require('./materials-3d.js')(T), require('./world-props.js')(T, V), require('./motion.js'));
+  else root.RodaWorldV3 = factory(root.THREE, root.RodaVehicle3D, root.RodaCharacter3D, root.RodaCharacters, root.RodaEngine, root.RodaCameraControls, root.RodaMaterials3D, root.RodaWorldProps, root.RodaMotion);
+})(globalThis, function worldFactory(THREE, vehicles, characters, catalog, E, cameraTools, materialTools, propTools, M) {
   const { box, mesh, bar, material, batch } = vehicles;
   const slots = Array.from({ length: 8 }, (_, i) => Object.freeze({ x: [-6.4, 0, 6.4][i % 3], z: 1.5 + Math.floor(i / 3) * 7.6, angle: 0 }));
   const spots = [{ x: -2.2, z: -6.8 }, { x: -5.9, z: -.4 }, { x: -7, z: -10.4 }, { x: .8, z: -3.2 }];
@@ -18,12 +18,12 @@
   }
   function journey(start, home, destination) {
     const aisle = home.z + 3.3;
-    if (destination === 'out') return { points: [start, [home.x, 0, aisle], [11.6, 0, aisle], [11.6, 0, 23.7], [18, 0, 23.7]], reverse: false };
+    if (destination === 'out') return { points: [start, [home.x, 0, aisle], [11.6, 0, aisle], [11.6, 0, 23.7], [26, 0, 23.7]], reverse: false };
     const target = destination === 'home' ? home : zones[destination.slice(4)];
     const targetAisle = target.z + 3.3;
     const points = Math.abs(start.x) > 14
-      ? [start, [11.6, 0, 23.7], [11.6, 0, targetAisle], [target.x, 0, targetAisle]]
-      : [start, [start.x, 0, start.z + 3.1], [11.6, 0, start.z + 3.1], [11.6, 0, targetAisle], [target.x, 0, targetAisle]];
+      ? [start, [11.6, 0, 23.7], [11.6, 0, targetAisle], [target.x - 1.6, 0, targetAisle]]
+      : [start, [start.x, 0, start.z + 3.1], [11.6, 0, start.z + 3.1], [11.6, 0, targetAisle], [target.x - 1.6, 0, targetAisle]];
     return { points, park: [target.x, 0, target.z], reverse: true };
   }
   function fitCamera(camera, width, height, view = cameraTools.defaults) {
@@ -153,7 +153,8 @@
     sun.shadow.normalBias = .025; sun.shadow.bias = -.00015; scene.add(sun);
     sun.shadow.radius = 2;
     const fill = new THREE.DirectionalLight('#dceff1', .45); fill.position.set(15, 16, 20); scene.add(fill);
-    const surfaces = materialTools.create(renderer), cameraView = cameraTools.createState();
+    const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
+    const surfaces = materialTools.create(renderer), cameraView = cameraTools.createState({ reducedMotion: () => reduced.matches });
     const textures = [];
     function sign(parent, text, position, width, height, ink, bg, floor = false) {
       const bitmap = document.createElement('canvas'); bitmap.width = 1024; bitmap.height = 128;
@@ -165,9 +166,8 @@
     }
     const world = makeWorld(sign, surfaces); scene.add(world.root);
     const cars = new Map(), customers = new Map(), staff = new Map(), tags = new Map();
-    let frame = 0, last = 0, lastDraw = 0, time = 0, started = false, lost = false, readyPending = true, destroyed = false, activeDrive = null, draws = 0;
+    let frame = 0, last = 0, lastDraw = 0, time = 0, started = false, lost = false, readyPending = true, destroyed = false, activeDrive = null, draws = 0, handoffAt = -100;
     let fpsFrames = 0, fpsStart = 0, measuredFPS = 0, slowFrames = 0;
-    const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
     const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
     const invisible = new THREE.MeshBasicMaterial({ visible: false });
     const zoneHits = Object.entries(zones).map(([id, z]) => {
@@ -185,7 +185,7 @@
       element.innerHTML = '<span class="need-face"><svg class="icon" aria-hidden="true"><use/></svg><span></span></span>';
       element.addEventListener('click', (event) => { event.stopPropagation(); if (!isPaused()) onPick(target); });
       overlay.append(element);
-      const item = { element, face: element.firstElementChild, use: element.querySelector('use'), label: element.querySelector('.need-face > span'), text: '', symbol: '' };
+      const item = { element, face: element.firstElementChild, use: element.querySelector('use'), label: element.querySelector('.need-face > span'), text: '', symbol: '', born: time, phase: tags.size * 1.7 };
       tags.set(key, item); return item;
     }
     function setTag(item, symbol, text, point, selected = false) {
@@ -201,7 +201,22 @@
       function chibi(person) { person.userData.head.scale.setScalar(1.45); for (const c of person.userData.companions) chibi(c); }
       chibi(model); model.scale.multiplyScalar(1.65); model.position.copy(v(point)); model.userData.target = target; scene.add(model);
       const h = mesh(model, new THREE.BoxGeometry(design.companions.length ? 1.8 : 1, 2, 1), invisible, 0, 1, 0); h.castShadow = false;
-      return { model, design, goal: v(point), exiting: false, boarded: null, until: 0 };
+      return { model, design, goal: v(point), motion: M.createWalker(model.position.x, model.position.z), turn: 0, exiting: false, boarded: null, arrivalAt: null, scale: model.scale.x };
+    }
+    function moveActor(item, dt, facing) {
+      const { motion, model, design } = item;
+      // Bounded integration keeps arrivals stable at 30/60/120Hz and during a slow software frame.
+      for (let rest = dt; rest > 1e-6; rest -= .05) M.walk(motion, item.goal, Math.min(.05, rest), design.animation.speed * 2.6, reduced.matches);
+      model.position.x = motion.x; model.position.z = motion.z;
+      const yaw = motion.speed > .08 ? Math.atan2(motion.vx, motion.vz) : facing;
+      const before = model.rotation.y;
+      if (dt > 0) model.rotation.y = reduced.matches ? yaw : M.dampAngle(before, yaw, 12, dt);
+      item.turn = dt ? M.angleDelta(before, model.rotation.y) / dt : item.turn;
+    }
+    function poseActor(item, extra = {}) {
+      const localScale = item.scale, stride = Math.max(.4, 2.28 * Math.sin(item.design.animation.stride)) * localScale;
+      return characters.animate(item.model, time, { speed: item.motion.speed / localScale, gaitPhase: item.motion.distance / stride * Math.PI * 2,
+        acceleration: item.motion.acceleration / localScale, turn: item.turn, reducedMotion: reduced.matches, ...extra });
     }
     function desired(car) { return car.status === 'rented' ? 'out' : car.status === 'care' && !['queued', 'returning'].includes(car.care.phase) ? `bay:${car.care.action}` : 'home'; }
     function syncCars(s, dt, worldTarget) {
@@ -211,35 +226,54 @@
         if (!item) {
           const model = vehicles.build({ ...car, paint: paints[car.model] }, surfaces); model.scale.setScalar(1.25); model.userData.target = { kind: 'car', id: car.id };
           const home = slots[index]; model.position.copy(v(home)); scene.add(model);
-          item = { model, home, goal: started ? 'new' : desired(car), path: null, progress: 0, car };
+          item = { model, home, goal: started ? 'new' : desired(car), path: null, car, speed: 0, acceleration: 0, turn: 0, settledAt: -100, point: new THREE.Vector3(), tangent: new THREE.Vector3(), ahead: new THREE.Vector3() };
           if (!started && item.goal === 'out') model.visible = false;
           if (!started && item.goal.startsWith('bay:')) model.position.copy(v(zones[car.care.action]));
-          if (started) { model.position.set(18, 0, 23.7); model.rotation.y = -Math.PI / 2; }
+          if (started) { model.position.set(26, 0, 23.7); model.rotation.y = -Math.PI / 2; }
           cars.set(car.id, item);
         }
         item.car = car; item.want = desired(car);
-        if (!item.path && item.goal !== item.want && !activeDrive && !isPaused()) {
+        if (item.lastClean !== undefined && car.clean > item.lastClean) item.sparkleUntil = time + .9;
+        item.lastClean = car.clean;
+        let boarding = false;
+        for (const person of customers.values()) if (person.boarded === car.id) { boarding = true; break; }
+        if (!item.path && item.goal !== item.want && !activeDrive && !isPaused() && !(item.want === 'out' && boarding)) {
           if (item.want === 'out' && item.goal === 'out') continue;
-          if (!item.model.visible) { item.model.visible = true; item.model.position.set(18, 0, 23.7); }
+          if (!item.model.visible) { item.model.visible = true; item.model.position.set(26, 0, 23.7); item.model.rotation.y = -Math.PI / 2; }
           const j = journey(item.model.position.clone(), item.home, item.want);
-          item.path = { curve: curve(j.points), park: j.park, goal: item.want, from: time, duration: reduced.matches ? .001 : 1.45, phase: 'drive' };
+          const route = curve(j.points);
+          item.path = { curve: route, length: route.getLength(), travel: 0, park: j.park, goal: item.want, phase: 'drive' };
+          item.speed = 0;
           activeDrive = item;
         }
         let distance = 0;
         if (item.path) {
-          const p = item.path, progress = Math.min(1, (time - p.from) / p.duration);
-          const point = p.curve.getPointAt(ease(progress)); distance = item.model.position.distanceTo(point);
-          const tangent = p.curve.getTangentAt(Math.min(.99999, ease(progress)));
-          item.model.position.copy(point);
-          const yaw = Math.atan2(tangent.x, tangent.z) + (p.phase === 'park' ? Math.PI : 0);
-          const turn = Math.atan2(Math.sin(yaw - item.model.rotation.y), Math.cos(yaw - item.model.rotation.y));
-          item.model.rotation.y += turn * Math.min(1, dt * 18);
-          if (progress >= 1) {
-            if (p.park && p.phase === 'drive') {
-              p.curve = curve([point, p.park]); p.from = time; p.duration = reduced.matches ? .001 : .65; p.phase = 'park';
-            } else {
-              item.goal = p.goal; item.path = null; activeDrive = null;
-              item.model.rotation.y = item.goal === 'out' ? Math.PI / 2 : 0;
+          const p = item.path;
+          for (let rest = dt; rest > 1e-6 && item.path; rest -= 1 / 120) {
+            const step = Math.min(1 / 120, rest), previousYaw = item.model.rotation.y;
+            const u = Math.min(1, p.travel / p.length);
+            p.curve.getTangentAt(u, item.tangent); p.curve.getTangentAt(Math.min(1, u + .07), item.ahead);
+            const bend = M.angleDelta(Math.atan2(item.tangent.x, item.tangent.z), Math.atan2(item.ahead.x, item.ahead.z));
+            if (reduced.matches) { item.model.position.copy(v(p.park || p.curve.getPointAt(1))); item.model.rotation.y = p.goal === 'out' ? Math.PI / 2 : 0; p.phase = 'settle'; }
+            else if (p.phase !== 'settle') {
+              p.travel += M.drive(item, p.length - p.travel, step, p.phase === 'park' ? 6.5 : Math.max(9, p.length), bend);
+              p.curve.getPointAt(Math.min(1, p.travel / p.length), item.point);
+              distance += item.model.position.distanceTo(item.point) * (p.phase === 'park' ? -1 : 1);
+              item.model.position.copy(item.point);
+              p.curve.getTangentAt(Math.min(1, p.travel / p.length), item.tangent);
+              const yaw = Math.atan2(item.tangent.x, item.tangent.z) + (p.phase === 'park' ? Math.PI : 0);
+              item.model.rotation.y = M.dampAngle(previousYaw, yaw, 16, step);
+            } else { item.speed = item.acceleration = 0; item.model.rotation.y = M.dampAngle(previousYaw, 0, 14, step); }
+            item.turn = M.angleDelta(previousYaw, item.model.rotation.y) / step;
+            if (p.travel >= p.length && p.phase !== 'settle') {
+              if (p.park && p.phase === 'drive') {
+                const [x, , z] = p.park;
+                p.curve = curve([item.model.position.clone(), [x - .1, 0, z + 3.15], [x, 0, z + 1.4], p.park]);
+                p.length = p.curve.getLength(); p.travel = 0; p.phase = 'park'; item.speed = 0;
+              } else p.phase = 'settle';
+            }
+            if (p.phase === 'settle' && (p.goal === 'out' || reduced.matches || Math.abs(M.angleDelta(item.model.rotation.y, 0)) < .003)) {
+              item.goal = p.goal; item.path = null; activeDrive = null; item.speed = item.acceleration = item.turn = 0; item.settledAt = time;
               if (item.goal === 'out') item.model.visible = false;
             }
           }
@@ -247,7 +281,8 @@
         const selection = getSelection();
         const request = s.requests.find((r) => r.id === selection.requestId);
         const match = request && E.cleared(request) && E.suitability(car, request).ok;
-        vehicles.update(item.model, car, distance, Boolean(match || selection.carId === car.id));
+        vehicles.update(item.model, car, distance, Boolean(match || selection.carId === car.id), { dt, time, speed: item.speed, acceleration: item.acceleration, turn: item.turn,
+          reverse: item.path?.phase === 'park', braking: item.acceleration < -1 || time - item.settledAt < .65 || boarding, settledAgo: time - item.settledAt, reducedMotion: reduced.matches });
         item.model.userData.selection.material.color.set(selection.carId === car.id ? '#b6532e' : '#e7b447');
         const label = tag(`car-${car.id}`, { kind: 'car', id: car.id }, 'car-need');
         const symbol = car.needsInspection ? 'inspect' : car.status === 'care' ? E.CARE[car.care.action].icon : 'car';
@@ -264,26 +299,37 @@
         const design = catalog.forRequest(request), spot = spots[index];
         let item = customers.get(request.id);
         if (!item) { item = actor(design, request.id, { kind: 'customer', id: request.id }, started ? [-11.5, 0, -1] : spot); customers.set(request.id, item); }
-        item.goal.copy(v(spot));
-        const moving = item.model.position.distanceTo(item.goal) > .04;
-        if (!isPaused()) item.model.position.lerp(item.goal, reduced.matches ? 1 : Math.min(1, dt * 3));
-        item.model.rotation.y = moving ? Math.atan2(item.goal.x - item.model.position.x, item.goal.z - item.model.position.z) : .15;
-        characters.animate(item.model, time, { walking: moving, patience: request.patience, maxPatience: request.maxPatience, reducedMotion: reduced.matches });
+        item.goal.set(spot.x, 0, spot.z);
+        moveActor(item, dt, .15);
+        poseActor(item, { patience: request.patience, maxPatience: request.maxPatience });
         const need = E.NEEDS[request.persona], label = tag(`customer-${request.id}`, { kind: 'customer', id: request.id });
         const copy = request.verification === 'rejected' ? 'Dokumen tak cocok' : request.verification === 'pending' ? 'Cek dokumen' : request.orderType === 'premium' ? 'Order mahal' : need.label;
         setTag(label, request.verification === 'verified' ? request.orderType === 'premium' ? 'star' : need.icon : 'document', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z], getSelection().requestId === request.id);
-        label.element.dataset.role = request.persona; label.element.classList.toggle('urgent', request.patience < 15);
+        label.element.dataset.role = request.persona; label.urgent = request.patience < 15; label.element.classList.toggle('urgent', label.urgent);
         label.element.style.setProperty('--patience', request.patience / request.maxPatience);
         label.element.classList.toggle('active-step', worldTarget?.kind === 'customer' && String(worldTarget.id) === String(request.id));
         label.element.setAttribute('aria-label', `${design.label}: ${copy}. ${Math.ceil(request.patience)} detik. Tap pilih pelanggan.`);
       }
       for (const [id, item] of customers) if (!s.requests.some((r) => r.id === id)) {
-        if (!item.exiting) { item.exiting = true; item.until = time + 1; item.goal = item.boarded ? cars.get(item.boarded)?.model.position.clone() || v([12, 0, -1]) : v([-12, 0, -1]); }
-        if (!isPaused()) item.model.position.lerp(item.goal, reduced.matches ? 1 : Math.min(1, dt * 3));
-        characters.animate(item.model, time, { walking: true, reducedMotion: reduced.matches });
+        if (!item.exiting) {
+          item.exiting = true;
+          const car = item.boarded && cars.get(item.boarded);
+          if (car) item.goal.set(car.model.position.x - 1.7, 0, car.model.position.z + .4);
+          else item.goal.set(-26, 0, -1);
+        }
+        moveActor(item, dt, item.model.rotation.y); poseActor(item);
+        if (item.motion.arrived && item.arrivalAt === null && dt) item.arrivalAt = time;
+        const boardProgress = item.arrivalAt === null ? 0 : Math.min(1, (time - item.arrivalAt) / .32);
+        if (item.boarded && !reduced.matches) {
+          const fold = ease(boardProgress);
+          item.model.scale.set(item.scale * (1 - fold * .4), item.scale * (1 - fold * .95), item.scale * (1 - fold * .4));
+        }
         const label = tags.get(`customer-${id}`);
         if (label) setTag(label, item.boarded ? 'key' : 'clock', item.boarded ? 'Ambil kunci' : 'Pulang dulu', [item.model.position.x, 3.4, item.model.position.z]);
-        if (time > item.until || reduced.matches) { free(item.model); customers.delete(id); removeTag(`customer-${id}`); }
+        if (label) label.element.hidden = true; // Departing actors are no longer selectable or label collision obstacles.
+        const projected = item.model.position.clone().project(camera);
+        const offscreen = Math.abs(projected.x) > 1.15 || Math.abs(projected.y) > 1.15;
+        if (dt && (reduced.matches || (item.boarded ? boardProgress >= 1 : offscreen))) { free(item.model); customers.delete(id); removeTag(`customer-${id}`); }
       }
       for (const role of ['admin', 'cleaner', 'mechanic']) {
         const design = catalog.designs[role];
@@ -291,13 +337,15 @@
         let item = staff.get(role);
         if (!item) { item = actor(design, 21 + staff.size, { kind: 'staff', id: role }, home); staff.set(role, item); }
         const action = role === 'cleaner' ? 'wash' : role === 'mechanic' ? 'service' : 'fuel';
-        const job = s.cars.find((c) => c.status === 'care' && c.care.action === action && c.care.phase === 'working');
-        const car = job && cars.get(job.id);
-        item.goal.copy(car && !car.path ? car.model.position.clone().add(new THREE.Vector3(1.8, 0, .2)) : v(home));
-        const moving = item.model.position.distanceTo(item.goal) > .12;
-        if (!isPaused()) item.model.position.lerp(item.goal, reduced.matches ? 1 : Math.min(1, dt * 2.8));
-        item.model.rotation.y = job ? -Math.PI / 2 : -.25;
-        characters.animate(item.model, time, { walking: moving, working: Boolean(job && !moving), reducedMotion: reduced.matches });
+        const assignment = s.cars.find((c) => c.status === 'care' && c.care.action === action && ['moving', 'working'].includes(c.care.phase));
+        const job = assignment?.care.phase === 'working' ? assignment : null;
+        const car = assignment && cars.get(assignment.id);
+        // Prepare alongside the destination while the car approaches, never chase its moving body.
+        if (car) item.goal.set(zones[action].x + 1.8, 0, zones[action].z + .2);
+        else item.goal.set(...home);
+        moveActor(item, dt, job ? -Math.PI / 2 : -.25);
+        const handing = role === 'admin' && time - handoffAt < 1.2;
+        poseActor(item, { working: Boolean((job && car && !car.path && item.motion.arrived) || handing), handoff: (time - handoffAt) / 1.2 });
         const label = tag(`staff-${role}`, { kind: 'staff', id: role }, 'staff-need');
         let copy = job ? `${E.CARE[action].working} · ${Math.ceil(job.timer)} dtk` : role === 'admin' ? 'Siap serah kunci' : role === 'cleaner' ? 'Cuci mobil' : s.zones.service ? 'Inspeksi mobil' : 'Buka bengkel';
         if (role === 'admin' && getSaveWarning?.()) copy = 'Simpan tak tersedia';
@@ -306,14 +354,55 @@
         label.element.classList.toggle('active-step', worldTarget?.kind === 'staff' && String(worldTarget.id) === role);
       }
     }
-    const foam = new THREE.Group(); scene.add(foam);
-    const foamMaterial = material('#f3fcf5', { transparent: true, opacity: .72 });
-    for (let i = 0; i < 12; i++) { const b = mesh(foam, new THREE.SphereGeometry(.08 + i % 3 * .035, 6, 4), foamMaterial); b.castShadow = false; }
+    const foamMaterial = material('#f3fcf5', { transparent: true, opacity: .72, depthWrite: false });
+    const foam = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 6, 4), foamMaterial, 12);
+    const bubbleMatrix = new THREE.Object3D(); scene.add(foam);
+    const sprayGeometry = new THREE.BufferGeometry(), sprayPositions = new Float32Array(24 * 3);
+    sprayGeometry.setAttribute('position', new THREE.BufferAttribute(sprayPositions, 3));
+    const spray = new THREE.Points(sprayGeometry, new THREE.PointsMaterial({ color: '#edfafa', size: 2.5, transparent: true, opacity: .7, depthWrite: false }));
+    spray.frustumCulled = false; scene.add(spray);
+    const glintGeometry = new THREE.BufferGeometry(), glintPositions = new Float32Array(12 * 3);
+    glintGeometry.setAttribute('position', new THREE.BufferAttribute(glintPositions, 3));
+    const glints = new THREE.Points(glintGeometry, new THREE.PointsMaterial({ color: '#fff3d5', size: 3, transparent: true, opacity: .7, depthWrite: false }));
+    glints.frustumCulled = false; scene.add(glints);
     function effects(s) {
       const washing = s.cars.find((c) => c.care?.action === 'wash' && c.care.phase === 'working');
       const car = washing && cars.get(washing.id);
       foam.visible = Boolean(car && !car.path);
-      if (foam.visible) foam.children.forEach((b, i) => b.position.set(car.model.position.x + Math.sin(i * 3 + time) * 1.1, .5 + (time * .5 + i * .14) % 1.7, car.model.position.z + Math.cos(i * 4) * 1.8));
+      if (foam.visible) {
+        const clock = reduced.matches ? 0 : time;
+        for (let i = 0; i < 12; i++) {
+          const life = (clock * .8 + i * .14) % 1;
+          bubbleMatrix.position.set(car.model.position.x + Math.sin(i * 3 + clock) * 1.1, .45 + life * 1.7, car.model.position.z + Math.cos(i * 4) * 1.8);
+          bubbleMatrix.scale.setScalar((.7 + i % 3 * .2) * Math.sin(life * Math.PI)); bubbleMatrix.updateMatrix(); foam.setMatrixAt(i, bubbleMatrix.matrix);
+        }
+        foam.instanceMatrix.needsUpdate = true;
+      }
+      spray.visible = foam.visible && !reduced.matches;
+      if (spray.visible) {
+        for (let i = 0; i < 24; i++) {
+          const life = (time * 1.9 + i / 24) % 1, a = i * 2.4;
+          sprayPositions[i * 3] = car.model.position.x + 1.8 - life * (1 + Math.cos(a) * .35);
+          sprayPositions[i * 3 + 1] = 1.1 + Math.sin(life * Math.PI) * .45 - life * .6;
+          sprayPositions[i * 3 + 2] = car.model.position.z + Math.sin(time * 3) * .65 + Math.sin(a) * life;
+        }
+        sprayGeometry.attributes.position.needsUpdate = true;
+      }
+      let shine = null;
+      for (const item of cars.values()) if (!item.path && item.model.visible && (item.car.status === 'inspecting' || item.sparkleUntil > time || time - item.settledAt < .5)) { shine = item; break; }
+      glints.visible = Boolean(shine && !reduced.matches);
+      if (glints.visible) {
+        const inspecting = shine.car.status === 'inspecting', clean = shine.sparkleUntil > time;
+        glints.material.color.set(inspecting ? '#e4bd6e' : clean ? '#fff3d5' : '#b5a98d');
+        for (let i = 0; i < 12; i++) {
+          const a = time * 2 + i * Math.PI / 6, life = (time * .9 + i / 12) % 1;
+          glintPositions[i * 3] = shine.model.position.x + Math.sin(a) * (clean ? 1.1 : 1.5);
+          glintPositions[i * 3 + 1] = inspecting ? .5 + life * 1.4 : clean ? .6 + life * 1.7 : .08 + (time - shine.settledAt) * .3;
+          glintPositions[i * 3 + 2] = shine.model.position.z + Math.cos(a) * 2;
+        }
+        glintGeometry.attributes.position.needsUpdate = true;
+      }
+      propTools.animate(world.props, time, reduced.matches);
       world.facilities.get('service').lock.visible = !s.zones.service;
       const expansion = tag('zone-expansion', { kind: 'zone', id: 'expansion' }, 'unlock-need');
       setTag(expansion, 'plus', 'Perluas lot', [6.4, .2, 16.7]); expansion.element.hidden = s.zones.expansion;
@@ -353,6 +442,10 @@
         }
         occupied.push(best);
         item.face.style.setProperty('--tail', `${Math.max(9, Math.min(w - 9, w / 2 + anchorX - best.x))}px`);
+        const bob = reduced.matches ? 0 : Math.sin(time * 2 + item.phase) * .7;
+        const pop = reduced.matches ? 1 : .88 + .12 * M.pop((time - item.born) / .28);
+        item.face.style.transform = `translateY(${bob.toFixed(2)}px) scale(${pop.toFixed(4)})`;
+        item.face.style.setProperty('--urgency', reduced.matches || !item.urgent ? '1' : String(.86 + Math.sin(time * 3.5) * .14));
         item.element.style.transform = `translate(${best.x.toFixed(1)}px,${best.y.toFixed(1)}px) translate(-50%,-100%)`;
       }
     }
@@ -369,6 +462,7 @@
       // Transfers must keep up with the simulation even when WebGL renders below 10 FPS.
       const elapsed = last ? Math.min(.5, (now - last) / 1000) : 0;
       const dt = isPaused() ? 0 : elapsed; time += dt; last = now; lastDraw = now;
+      if (!isPaused() && cameraView.update(dt)) fitCamera(camera, canvas.clientWidth || 390, canvas.clientHeight || 844, cameraView.state);
       const s = getState(), guidance = getGuidance?.(), worldTarget = guidance?.worldTarget;
       syncCars(s, dt, worldTarget); syncActors(s, dt, worldTarget); effects(s); placeLabels();
       try { renderer.render(scene, camera); }
@@ -402,7 +496,7 @@
     function reset() {
       for (const collection of [cars, customers, staff]) { for (const item of collection.values()) free(item.model); collection.clear(); }
       for (const key of [...tags.keys()]) removeTag(key);
-      activeDrive = null; started = false; time = 0; last = 0; resetCamera(); invalidate();
+      activeDrive = null; started = false; time = 0; handoffAt = -100; last = 0; resetCamera(); invalidate();
     }
     function resetCamera() { input?.cancel(); cameraView.reset(); reframe(); }
     const input = cameraTools.attach(canvas, { enabled: () => !isPaused() && !lost && !destroyed,
@@ -433,8 +527,8 @@
     canvas.addEventListener('webglcontextlost', contextLost); canvas.addEventListener('webglcontextrestored', restored);
     document.addEventListener('visibilitychange', visible); reduced.addEventListener('change', invalidate);
     resize();
-    return { invalidate, pick, reset, resetCamera, board(id, carId) { const c = customers.get(id); if (c) c.boarded = carId; },
-      inspect() { return { scene, camera, renderer, cars, customers, staff, time, draws, fps: measuredFPS, lost, ready: !lost && !readyPending, activeDrive, cameraView: { ...cameraView.state }, materialKit: surfaces.inspect(), props: world.props.userData.props }; },
+    return { invalidate, pick, reset, resetCamera, board(id, carId) { const c = customers.get(id); if (c) { c.boarded = carId; handoffAt = time; } },
+      inspect() { return { scene, camera, renderer, cars, customers, staff, time, draws, fps: measuredFPS, lost, ready: !lost && !readyPending, activeDrive, cameraView: { ...cameraView.state }, cameraTarget: { ...cameraView.target }, materialKit: surfaces.inspect(), props: world.props.userData.props }; },
       dispose() {
         if (destroyed) return;
         destroyed = true; input.dispose(); cancelAnimationFrame(frame); observer.disconnect(); reset();

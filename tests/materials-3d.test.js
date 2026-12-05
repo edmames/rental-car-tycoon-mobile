@@ -22,11 +22,16 @@ test('shared material kit has bounded mipmapped textures, subtle bump, explicit 
   const versions = m.textures.map((map) => map.version); m.restore(); assert(m.textures.every((map, i) => map.version > versions[i]));
   let disposed = 0; m.textures.forEach((map) => map.addEventListener('dispose', () => disposed++)); m.dispose(); assert.equal(disposed, m.textures.length);
 });
-test('Indonesian rental props batch into a small static kit and keep simulation lanes clear', () => {
+test('Indonesian rental props batch furniture and six animated leaf pivots within a bounded kit', () => {
   const group = P.build(P.fallback()); let renderables = 0, triangles = 0;
   for (const name of ['rak-helm-aksesoris', 'dispenser-air', 'papan-info-rental', 'jam-dinding', 'poster-rute-wisata', 'lampu-gantung', 'cone-pembatas']) assert(group.userData.props.includes(name));
   group.traverse((p) => { if (p.isMesh) { renderables++; triangles += p.geometry.attributes.position.count / 3; assert([...p.geometry.attributes.position.array].every(Number.isFinite)); } });
-  assert(renderables <= 12); assert(triangles < 6000);
+  assert(renderables <= 18, 'six leaf pivots add at most six draws to the twelve-draw static kit'); assert(triangles < 6000);
+  assert.equal(group.userData.ambient.length, 6);
+  const positions = group.userData.ambient.map((p) => p.position.toArray());
+  P.animate(group, 1); assert(group.userData.ambient.some((p) => p.rotation.z !== 0));
+  P.animate(group, 10, true); assert(group.userData.ambient.every((p) => p.rotation.x === 0 && p.rotation.z === 0));
+  assert.deepEqual(group.userData.ambient.map((p) => p.position.toArray()), positions, 'pots and gameplay lanes never move');
 });
 test('quad window surfaces retain UV coverage, not a single smeared texel after batching', () => {
   const group = new THREE.Group();

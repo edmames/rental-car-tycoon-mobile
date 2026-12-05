@@ -10,13 +10,15 @@ const require = createRequire(import.meta.url);
 const E = require('../engine.js');
 const legacySave = require('./fixtures/save-v3.cjs');
 const v4Save = require('./fixtures/save-v4.cjs');
+const v5Save = require('./fixtures/save-v5.cjs');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const focus = process.env.RODA_QA_FOCUS;
-assert(!focus || ['scroll', 'persistence'].includes(focus), 'RODA_QA_FOCUS must be scroll or persistence');
-const out = focus ? path.join('/tmp/opencode', `roda-qa-${focus}`) : path.join(root, 'qa/mobile'); fs.mkdirSync(out, { recursive: true });
-const sourceHashes = () => Object.fromEntries(['engine.js', 'game.js', 'game.css', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
-const report = { status: 'RUNNING', focus: focus || 'full', startedAt: new Date().toISOString(), saveVersion: E.VERSION, sourceHashes: sourceHashes(), viewportChecks: [], contractChecks: [], journeyChecks: [], scrollChecks: [], persistenceChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], browserCrashes: [], diagnostics: [], recoveryChecks: [], screenshots: [] };
+assert(!focus || ['scroll', 'persistence', 'finance', 'recovery'].includes(focus), 'RODA_QA_FOCUS must be scroll, persistence, finance or recovery');
+const out = focus ? path.join('/tmp/opencode', `roda-qa-${focus}`) : path.join(root, 'qa/finance'); fs.mkdirSync(out, { recursive: true });
+const sourceHashes = () => Object.fromEntries(['index.html', 'engine.js', 'game.js', 'game.css', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs', 'tests/fixtures/save-v5.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
+const report = { status: 'RUNNING', focus: focus || 'full', startedAt: new Date().toISOString(), saveVersion: E.VERSION, sourceHashes: sourceHashes(), viewportChecks: [], financeChecks: [], navigationChecks: [], contractChecks: [], journeyChecks: [], scrollChecks: [], persistenceChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], browserCrashes: [], diagnostics: [], recoveryChecks: [], raycastChecks: [], screenshots: [] };
 report.clockPolicy = 'Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.';
+report.inputPolicy = 'Live DOM targets use Playwright locator.tap actionability checks for stable geometry and hit testing, including world labels after queue reindexing. Frozen-clock fixtures use measured touchscreen taps and explicit clock steps. No forced or synthetic DOM clicks.';
 const lockPath = path.join('/tmp/opencode', `roda-mobile-${createHash('sha256').update(root).digest('hex').slice(0, 16)}.lock`);
 fs.mkdirSync(path.dirname(lockPath), { recursive: true });
 try {
@@ -89,6 +91,14 @@ async function snapshot(page) { return page.evaluate(() => { const d = RodaApp.i
 async function shot(page, name) { await page.screenshot({ path: path.join(out, `${name}.png`) }); report.screenshots.push(`${name}.png`); }
 async function tapElement(page, locator, scroll = false) {
   await locator.waitFor({ state: 'visible', timeout: 20000 });
+  if (!controlledClocks.has(page)) {
+    // A queue mutation can move world labels on the next rendered frame.
+    // Let the real-touch action wait for stability and remeasure its hit target.
+    await locator.tap({ timeout: 20000 });
+    return;
+  }
+  // A frozen clock cannot satisfy RAF-based actionability checks; fixture
+  // frames are stepped explicitly after each real touchscreen gesture instead.
   const target = await locator.evaluate((element, scroll) => {
     if (scroll) element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     const r = element.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
@@ -108,10 +118,22 @@ async function bodyTap(page, id) {
   const point = await page.evaluate((id) => {
     const w = RodaApp.inspect().world, model = w.cars.get(id).model;
     const p = model.position.clone(); p.y += 1.3; p.project(w.camera);
-    const r = document.getElementById('world').getBoundingClientRect();
-    return { x: r.x + (p.x + 1) * r.width / 2, y: r.y + (1 - p.y) * r.height / 2 };
+    const canvas = document.getElementById('world'), r = canvas.getBoundingClientRect();
+    const centerX = r.x + (p.x + 1) * r.width / 2, centerY = r.y + (1 - p.y) * r.height / 2;
+    const ray = new THREE.Raycaster(), blockedBy = new Set();
+    // A 44px need hitbox can cover the model's projected center after resize.
+    // Choose an exposed body pixel, never bypass the overlay or invoke picking.
+    for (const dy of [0, -12, -24, -36, 12]) for (const dx of [0, -8, 8, -16, 16]) {
+      const x = centerX + dx, y = centerY + dy, hit = document.elementFromPoint(x, y);
+      if (hit !== canvas) { blockedBy.add(hit?.closest('button')?.className || hit?.tagName); continue; }
+      ray.setFromCamera(new THREE.Vector2((x - r.x) / r.width * 2 - 1, -(y - r.y) / r.height * 2 + 1), w.camera);
+      if (ray.intersectObject(model, true).some((h) => h.object.visible && h.object.material.visible !== false)) return { x, y, hittable: true, width: r.width, height: r.height };
+    }
+    return { hittable: false, hitTarget: [...blockedBy].join(', ') || 'no exposed vehicle geometry' };
   }, id);
+  assert(point.hittable, `3D body touch blocked: ${point.hitTarget}`);
   await page.touchscreen.tap(point.x, point.y);
+  report.raycastChecks.push({ carId: id, width: point.width, height: point.height, x: point.x, y: point.y, DOMTarget: 'CANVAS', visibleVehicleGeometry: true });
 }
 async function uploadSave(page, save) {
   const chooserPromise = page.waitForEvent('filechooser');
@@ -125,7 +147,8 @@ async function downloadSave(page) {
   const saved = JSON.parse(fs.readFileSync(file, 'utf8')); assert(E.validate(saved)); return saved;
 }
 async function reload(page) {
-  await page.reload(); await page.waitForFunction(() => globalThis.RodaApp?.inspect().world?.draws > 2, null, { timeout: 30000 });
+  await page.reload(); if (controlledClocks.has(page)) await page.clock.runFor(128);
+  await page.waitForFunction(() => globalThis.RodaApp?.inspect().world?.draws > 2, null, { timeout: 30000 });
 }
 async function checkLayout(page, width, height) {
   const data = await page.evaluate(() => {
@@ -138,10 +161,12 @@ async function checkLayout(page, width, height) {
       if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) overlaps.push([bubbles[i].text, bubbles[j].text]);
     }
     const d = RodaApp.inspect();
-    return { world: rect(document.getElementById('world')), scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight], bubbles, overlaps, legacyUI: document.querySelectorAll('header,nav,.business-hud,.bottom-nav,.panel-wrap').length, characters: d.state.requests.length + d.world.staff.size, characterNeeds: buttons.filter((b) => ['customer', 'staff'].includes(b.dataset.kind)).length, calls: d.world.renderer.info.render.calls, triangles: d.world.renderer.info.render.triangles, fps: d.world.fps, renderer: d.world.renderer.getContext().getParameter(d.world.renderer.getContext().RENDERER) };
+    const hud = rect(document.getElementById('hud')), nav = rect(document.querySelector('.bottom-nav'));
+    const shellOverlap = bubbles.filter((b) => [hud, nav].some((a) => Math.min(a.right, b.face.right) > Math.max(a.left, b.face.left) && Math.min(a.bottom, b.face.bottom) > Math.max(a.top, b.face.top))).map((b) => b.text);
+    return { world: rect(document.getElementById('world')), scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight], bubbles, overlaps, shellOverlap, characters: d.state.requests.length + d.world.staff.size, characterNeeds: buttons.filter((b) => ['customer', 'staff'].includes(b.dataset.kind)).length, calls: d.world.renderer.info.render.calls, triangles: d.world.renderer.info.render.triangles, fps: d.world.fps, renderer: d.world.renderer.getContext().getParameter(d.world.renderer.getContext().RENDERER) };
   });
   assert.deepEqual(data.scroll, [width, height]); assert.equal(data.world.width, width); assert.equal(data.world.height, height);
-  assert.equal(data.legacyUI, 0); assert.equal(data.characterNeeds, data.characters);
+  assert.deepEqual(data.shellOverlap, [], `HUD/nav overlap needs at ${width}px`); assert.equal(data.characterNeeds, data.characters);
   for (const b of data.bubbles) {
     assert(b.font >= 12, `${b.text}: font ${b.font}`); assert(b.hasIcon, b.text);
     assert(b.button.width >= 44 && b.button.height >= 44, `${b.text}: touch target`);
@@ -149,7 +174,7 @@ async function checkLayout(page, width, height) {
   }
   assert.deepEqual(data.overlaps, [], `bubble overlap at ${width}`);
   assert(data.calls <= 360 && data.triangles < 45000, 'mobile geometry budget');
-  report.viewportChecks.push({ width, height, bubbles: data.bubbles.length, characterNeeds: data.characterNeeds, noScroll: true, noHUD: true, noOverlap: true });
+  report.viewportChecks.push({ width, height, bubbles: data.bubbles.length, characterNeeds: data.characterNeeds, noScroll: true, compactHUD: true, bottomDestinations: 5, noOverlap: true });
   report.diagnostics.push({ width, height, calls: data.calls, triangles: data.triangles, observedFPS: data.fps, renderer: data.renderer });
 }
 async function checkContract(page, width, height) {
@@ -325,7 +350,182 @@ async function waitForRecovery(page, before, mode) {
   return after;
 }
 
+async function navigate(page, destination) { await button(page, 'navigate', `[data-destination="${destination}"]`); }
+async function bankSection(page, section) { await button(page, 'bank-section', `[data-section="${section}"]`); }
+async function transfer(page, action, amount) { await button(page, 'bank-prepare', `[data-bank="${action}"]${amount === undefined ? '' : `[data-amount="${amount}"]`}`); }
+async function checkFinanceLayout(page, width, height, surface) {
+  const data = await page.evaluate(() => {
+    const panel = document.getElementById('context'), nav = document.querySelector('.bottom-nav'), hud = document.getElementById('hud');
+    const bounds = panel.getBoundingClientRect().toJSON(), navBounds = nav.getBoundingClientRect().toJSON(), hudBounds = hud.getBoundingClientRect().toJSON();
+    const nodes = [...panel.querySelectorAll('h2, h3, p, dt, dd, small, button')].filter((e) => e.getClientRects().length);
+    const elements = nodes.map((e) => ({ text: e.textContent, rect: e.getBoundingClientRect().toJSON(), font: parseFloat(getComputedStyle(e).fontSize), button: e.tagName === 'BUTTON', horizontalOverflow: e.scrollWidth > e.clientWidth + 1 }));
+    return { bounds, navBounds, hudBounds, elements, overflow: panel.scrollWidth > panel.clientWidth, text: panel.innerText, scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight] };
+  });
+  assert.deepEqual(data.scroll, [width, height]); assert.equal(data.overflow, false, `${surface} horizontal scroll`);
+  assert(data.bounds.top >= data.hudBounds.bottom + 3 && data.bounds.bottom <= data.navBounds.top - 3, `${surface} overlaps HUD/navigation at ${width}px`);
+  for (const e of data.elements) {
+    assert(e.font >= 12, `${surface} font ${e.font}: ${e.text}`);
+    assert(e.rect.left >= data.bounds.left && e.rect.right <= data.bounds.right, `${surface} clips ${e.text}`);
+    assert(!e.horizontalOverflow, `${surface} internal horizontal clipping: ${e.text}`);
+    if (e.button) assert(e.rect.width >= 44 && e.rect.height >= 44, `${surface} tap target: ${e.text}`);
+  }
+  report.financeChecks.push({ width, height, surface, minFont: Math.min(...data.elements.map((e) => e.font)), tapTargets44px: true, noHorizontalOverflow: true, clearOfHUDAndNavigation: true });
+  return data;
+}
+async function checkNavigation(page, width, height) {
+  const data = await page.evaluate(() => {
+    const rect = (e) => e.getBoundingClientRect().toJSON(), hud = document.getElementById('hud'), nav = document.querySelector('.bottom-nav');
+    return { hud: rect(hud), nav: rect(nav), cash: document.getElementById('hud-cash').textContent, hudTextFits: ['hud-cash', 'hud-day', 'hud-clock'].every((id) => { const e = document.getElementById(id); return e.scrollWidth <= e.clientWidth + 1; }), buttons: [...nav.querySelectorAll('button')].map((b) => ({ text: b.textContent.trim(), rect: rect(b), font: parseFloat(getComputedStyle(b).fontSize), fits: b.scrollWidth <= b.clientWidth + 1, symbol: Boolean(document.querySelector(b.querySelector('use').getAttribute('href'))) })), hudButtons: [...hud.querySelectorAll('button')].map(rect) };
+  });
+  assert.equal(data.buttons.length, 5); assert(data.hud.top >= 0 && data.nav.bottom <= height);
+  assert(data.hudTextFits, 'HUD cash/day/time clipping');
+  assert(data.hud.bottom - data.hud.top <= 110); assert(data.nav.height <= 70);
+  assert.deepEqual(data.buttons.map((b) => b.text), ['Admin', 'Bank', 'Armada', 'Perjalanan', 'Catatan']);
+  for (const b of data.buttons) { assert(b.rect.width >= 44 && b.rect.height >= 44); assert(b.font >= 12 && b.fits && b.symbol, `nav text/icon ${b.text}`); }
+  for (const r of data.hudButtons) assert(r.width >= 44 && r.height >= 44);
+  for (const kind of ['office', 'bank', 'fleet', 'journeys', 'ledger']) {
+    await navigate(page, kind); assert.equal((await snapshot(page)).view.kind, kind);
+    assert.equal(await page.locator('.bottom-nav [aria-pressed="true"]').count(), 1);
+    assert.equal(await page.locator('.bottom-nav [aria-pressed="true"]').getAttribute('data-destination'), kind);
+    await navigate(page, kind); assert.equal((await snapshot(page)).view, null);
+    assert.equal(await page.locator('#context').isVisible(), false);
+  }
+  report.navigationChecks.push({ width, height, destinations: 5, repeatedTapCloses: true, singleSelectedState: true, minFont: 12, minTarget: 44, HUDHeight: data.hud.height, navHeight: data.nav.height });
+}
+async function checkBankConfirmation(page, width, height, expected) {
+  const data = await page.locator('#pause-dialog').evaluate((d) => ({ text: d.innerText, rect: d.getBoundingClientRect().toJSON(), overflow: d.scrollWidth > d.clientWidth, elements: [...d.querySelectorAll('h2, p, dt, dd, button')].map((e) => ({ text: e.textContent, rect: e.getBoundingClientRect().toJSON(), font: parseFloat(getComputedStyle(e).fontSize), button: e.tagName === 'BUTTON' })) }));
+  assert(data.rect.left >= 0 && data.rect.right <= width && data.rect.top >= 0 && data.rect.bottom <= height && !data.overflow);
+  for (const e of data.elements) { assert(e.font >= 12); assert(e.rect.left >= data.rect.left && e.rect.right <= data.rect.right); if (e.button) assert(e.rect.width >= 44 && e.rect.height >= 44); }
+  for (const text of expected) assert(data.text.includes(text), `bank confirmation missing ${text}`);
+  assert.equal((await snapshot(page)).paused, true);
+}
+async function readFinanceByTouch(page, surface) {
+  const cdp = await page.context().newCDPSession(page), seen = new Set();
+  let swipes = 0;
+  try {
+    for (; swipes < 35; swipes++) {
+      const view = await page.locator('#context').evaluate((panel) => {
+        const r = panel.getBoundingClientRect(), nodes = [...panel.querySelectorAll('h2, h3, p, dt, dd, button')], visible = [];
+        nodes.forEach((e, i) => { const b = e.getBoundingClientRect(); if (b.top >= r.top + 2 && b.bottom <= r.bottom - 2) visible.push(i); });
+        return { visible, count: nodes.length, bottom: panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2, x: r.x + r.width / 2, start: r.bottom - 35, end: r.top + Math.max(60, r.height * .45) };
+      });
+      view.visible.forEach((i) => seen.add(i));
+      if (view.bottom) { assert.equal(seen.size, view.count, `${surface}: unreached fields`); break; }
+      const points = (y) => [{ x: view.x, y, id: 1, radiusX: 2, radiusY: 2, force: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(view.start) });
+      for (let step = 1; step <= 8; step++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(view.start + (view.end - view.start) * step / 8) }); await page.waitForTimeout(35); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(120);
+    }
+  } finally { await cdp.detach(); }
+  assert(swipes < 35, `${surface}: touch scrolling failed`);
+  report.scrollChecks.push({ surface, touchSwipes: swipes, everyFieldReached: true, fields: seen.size });
+}
+
 try {
+  if (!focus || focus === 'finance') {
+    for (const [w, h] of [[320, 690], [360, 780], [390, 844], [430, 932], [390, 740]]) {
+      const fixture = E.createState(); fixture.debt = 250000;
+      const bank = await open(w, h, fixture, { staticClock: true });
+      await checkNavigation(bank, w, h); await checkLayout(bank, w, h); await shot(bank, `hud-navigation-${w}-${h}`);
+      await navigate(bank, 'bank'); await checkFinanceLayout(bank, w, h, 'bank-summary'); await shot(bank, `bank-summary-${w}-${h}`);
+      await bankSection(bank, 'savings'); await checkFinanceLayout(bank, w, h, 'bank-savings-empty');
+      assert.equal(await bank.locator('[data-bank="withdraw"]:enabled').count(), 0);
+      const before = (await snapshot(bank)).state;
+      await transfer(bank, 'deposit', 250000); await checkBankConfirmation(bank, w, h, ['Simpan dari kas?', 'Rp1.250.000', 'Rp1.000.000', 'Rp250.000', 'sebelum ke sesudah', 'bukan pendapatan']);
+      const prepared = (await snapshot(bank)).state;
+      assert.equal(prepared.cash, before.cash); assert.deepEqual(prepared.finance, before.finance); assert.deepEqual(prepared.ledger, before.ledger);
+      await bank.clock.runFor(2000); assert.deepEqual((await snapshot(bank)).state, prepared);
+      await shot(bank, `bank-confirm-${w}-${h}`); await button(bank, 'cancel-bank'); assert.equal((await snapshot(bank)).state.cash, before.cash); assert.deepEqual((await snapshot(bank)).state.finance, before.finance);
+      await transfer(bank, 'deposit', 250000); await button(bank, 'confirm-bank');
+      assert.equal((await snapshot(bank)).state.cash, 1000000); assert.equal((await snapshot(bank)).state.finance.savings, 250000);
+      assert.equal(await bank.locator('#hud-cash').innerText(), 'Rp1.000.000');
+      await transfer(bank, 'withdraw', 100000); await button(bank, 'confirm-bank');
+      assert.equal((await snapshot(bank)).state.cash, 1100000); assert.equal((await snapshot(bank)).state.finance.savings, 150000);
+      await checkFinanceLayout(bank, w, h, 'bank-savings-populated'); await shot(bank, `bank-savings-${w}-${h}`);
+      await bankSection(bank, 'loans'); await checkFinanceLayout(bank, w, h, 'bank-loans');
+      if (w === 320) { await readFinanceByTouch(bank, 'bank-loans-320'); await shot(bank, 'bank-loan-eligibility-320'); }
+      assert.equal(await bank.locator('[data-bank="emergency"]').isDisabled(), true);
+      for (const text of ['Tanpa bunga, biaya, atau jatuh tempo', '10%', 'Batas utang Rp1.500.000', 'Kas + simpanan harus di bawah']) assert((await bank.locator('#context').innerText()).includes(text), text);
+      await transfer(bank, 'repay', 50000); await checkBankConfirmation(bank, w, h, ['Cicil pokok utang?', 'Rp250.000', 'Rp200.000', 'Rp1.050.000']); await button(bank, 'confirm-bank');
+      let s = (await snapshot(bank)).state; assert.equal(s.cash, 1050000); assert.equal(s.debt, 200000); assert.equal(s.dayRevenue, 0); assert.equal(s.dayExpenses, 50000);
+      await shot(bank, `bank-loans-${w}-${h}`); await bankSection(bank, 'summary');
+      assert.equal(await bank.locator('[data-finance="incoming"]').innerText(), 'Rp100.000'); assert.equal(await bank.locator('[data-finance="outgoing"]').innerText(), 'Rp300.000'); assert.equal(await bank.locator('[data-finance="change"]').innerText(), '−Rp200.000');
+      await navigate(bank, 'ledger'); await checkFinanceLayout(bank, w, h, 'ledger-with-transfers');
+      for (const text of ['Transfer kas ke simpanan', 'Transfer simpanan ke kas', 'Transfer internal', 'Cicilan manual dana darurat', '40 transaksi terakhir']) assert((await bank.locator('#context').innerText()).includes(text), text);
+      await shot(bank, `cash-records-${w}-${h}`);
+      if (w === 320) { await readFinanceByTouch(bank, 'cash-records-320'); await shot(bank, 'cash-records-oldest-320'); }
+      await navigate(bank, 'fleet'); await checkFinanceLayout(bank, w, h, 'fleet');
+      assert.equal(await bank.locator('.fleet-car').count(), 5); await shot(bank, `fleet-${w}-${h}`);
+      await button(bank, 'view-car', '[data-id="3"]'); assert.equal((await snapshot(bank)).view.id, 3);
+      await navigate(bank, 'bank'); await bankSection(bank, 'summary');
+      await reload(bank); s = (await snapshot(bank)).state; assert.equal(s.cash, 1050000); assert.equal(s.debt, 200000); assert.equal(s.finance.savings, 150000);
+      assert.deepEqual(s.finance.day, { bonus: 0, loans: 0, saved: 250000, withdrawn: 100000, repayments: 50000 });
+      report.financeChecks.push({ width: w, height: h, scenario: 'touch transfer and manual repayment', cancelledWithoutMutation: true, pausedConfirmation: true, exactBalances: true, noTransferRevenueOrExpenses: true, reload: true });
+      await close(bank);
+    }
+    scenario('five bottom destinations and compact live HUD: touch switching/closing plus bank, fleet and cash-record layout at all five 320-430px viewports');
+    scenario('touch bank: empty/populated savings, paused before/after confirmation, cancellation, deposit, withdrawal, manual repayment, exact cash-flow breakdown, eligibility reason and persisted balances');
+
+    const safe = await open(390, 844, null, { staticClock: true });
+    const safeCDP = await safe.context().newCDPSession(safe);
+    await safeCDP.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 24, bottom: 34, left: 0, right: 0 } }); await safe.clock.runFor(128);
+    const insets = await safe.evaluate(() => ({ hud: document.getElementById('hud').getBoundingClientRect().top, nav: innerHeight - document.querySelector('.bottom-nav').getBoundingClientRect().bottom }));
+    assert(insets.hud >= 24 && insets.nav >= 34); await navigate(safe, 'bank'); await checkFinanceLayout(safe, 390, 844, 'safe-area-insets-24-34'); await shot(safe, 'bank-safe-area');
+    await safeCDP.detach(); await close(safe);
+    scenario('actual emulated 24px top and 34px bottom safe-area insets keep HUD, bank panel and navigation separated');
+
+    const rich = E.createState(); rich.cash = 1e12; rich.finance.savings = 1e12; rich.debt = 1500000; rich.day = 100000;
+    const huge = await open(320, 690, rich, { staticClock: true }); await checkNavigation(huge, 320, 690);
+    await navigate(huge, 'bank'); await checkFinanceLayout(huge, 320, 690, 'largest-imported-balances'); await shot(huge, 'bank-largest-balances'); await close(huge);
+
+    const poor = E.createState(); poor.cash = 50000; poor.spawnIn = 60; poor.requests = [E.request(4, 'school')]; poor.nextBookingId = 5;
+    const credit = await open(360, 780, poor, { random: .9 });
+    await navigate(credit, 'bank'); await bankSection(credit, 'savings');
+    assert.equal(await credit.locator('.bank-amounts button:enabled').count(), 0);
+    await bankSection(credit, 'loans'); await transfer(credit, 'emergency');
+    await checkBankConfirmation(credit, 360, 780, ['Ambil dana darurat?', 'Rp50.000', 'Rp300.000', 'Rp250.000', '10%']); await shot(credit, 'emergency-confirmation');
+    const bankLost = await loseContext(credit); await button(credit, 'confirm-bank'); assert.equal((await snapshot(credit)).state.cash, 50000);
+    await credit.evaluate(() => globalThis.qaContextController.restoreContext()); await waitForRecovery(credit, bankLost, 'bank-confirmation');
+    assert.equal((await snapshot(credit)).paused, true); assert.equal((await snapshot(credit)).state.cash, 50000);
+    await button(credit, 'confirm-bank'); let s = (await snapshot(credit)).state;
+    assert.equal(s.cash, 300000); assert.equal(s.debt, 250000); assert.equal(s.dayRevenue, 0);
+    await navigate(credit, 'bank'); await need(credit, 'customer', 4); await button(credit, 'review'); await need(credit, 'car', 1);
+    await navigate(credit, 'bank');
+    await credit.waitForFunction(() => RodaApp.inspect().state.totalTrips === 1, null, { timeout: 35000 });
+    s = (await snapshot(credit)).state; assert.equal(s.cash, 466500); assert.equal(s.debt, 231500); assert.equal(s.dayRevenue, 185000); assert.equal(s.finance.day.repayments, 18500);
+    assert.equal(s.tripHistory[0].installmentsPaid, 18500);
+    assert.equal(await credit.locator('[data-finance="cash"]').innerText(), 'Rp466.500');
+    await bankSection(credit, 'loans'); assert((await credit.locator('#context').innerText()).includes('Cicilan hari ini Rp18.500'));
+    await shot(credit, 'emergency-auto-repayment');
+    await button(credit, 'pause'); const exported = await downloadSave(credit);
+    await uploadSave(credit, exported); await button(credit, 'confirm-import'); await reload(credit);
+    const reloaded = (await snapshot(credit)).state; assert.equal(reloaded.finance.day.loans, 250000); assert.equal(reloaded.debt, 231500); assert.equal(reloaded.cash, 466500); assert.deepEqual(reloaded.tripHistory, exported.tripHistory);
+    report.persistenceChecks.push({ source: 'V6 bank JSON download/import/reload', savingsAndCounters: true, debtAndCash: true, autoRepaymentOnce: true, completedTripPreserved: true });
+    await close(credit);
+
+    const capped = E.createState(); capped.cash = 0; capped.debt = 1500000;
+    const cap = await open(320, 690, capped, { staticClock: true }); await navigate(cap, 'bank'); await bankSection(cap, 'loans');
+    assert.equal(await cap.locator('[data-bank="emergency"]').isDisabled(), true); assert.match(await cap.locator('[data-bank-eligibility]').innerText(), /Batas utang/); await shot(cap, 'bank-debt-cap'); await close(cap);
+    scenario('low-cash recovery: one interest-free loan, actual rental return with 10% automatic repayment, cash/debt/HUD update and JSON round-trip; capped debt and insufficient transfers remain blocked');
+
+    const oldV5 = v5Save();
+    for (const fromBackup of [false, true]) {
+      const migrated = await open(320, 690, fromBackup ? null : oldV5, { staticClock: true, ...(fromBackup ? { corrupt: true, backup: oldV5 } : {}) });
+      const saved = (await snapshot(migrated)).state;
+      assert.equal(saved.cash, oldV5.cash); assert.equal(saved.debt, oldV5.debt); assert.deepEqual(saved.tripHistory, oldV5.tripHistory);
+      assert.deepEqual(saved.cars[1].rental.payment, oldV5.cars[1].rental.payment); assert.equal(saved.finance.partialDay, true);
+      await navigate(migrated, 'bank'); const layout = await checkFinanceLayout(migrated, 320, 690, 'V5-migrated-partial'); assert(layout.text.includes('arus kas parsial'));
+      assert(layout.text.includes('termasuk cicilan lama yang belum dipisahkan')); assert(!layout.text.includes('Biaya usaha & pengembangan'));
+      const costs = await migrated.locator('.flow-breakdown > div').evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.querySelector('dt').textContent, row.querySelector('dd').textContent])));
+      assert.equal(costs['Biaya lain & cicilan lama'], '−Rp130.000'); assert.equal(costs['Cicilan sejak pembaruan'], '+Rp0');
+      await shot(migrated, `bank-v5-${fromBackup ? 'backup' : 'primary'}`);
+      await readFinanceByTouch(migrated, `V5-partial-${fromBackup ? 'backup' : 'primary'}`); await shot(migrated, `bank-v5-${fromBackup ? 'backup' : 'primary'}-flows`);
+      await button(migrated, 'pause'); await uploadSave(migrated, oldV5); await button(migrated, 'confirm-import'); await reload(migrated);
+      assert.equal((await snapshot(migrated)).state.cash, oldV5.cash); assert.deepEqual((await snapshot(migrated)).state.tripHistory, oldV5.tripHistory);
+      report.migrationChecks.push({ source: `V5 ${fromBackup ? 'backup' : 'primary'} and file import`, cashDebtFleetHistoryPreserved: true, activeTermsPreserved: true, noInventedSavingsOrFlows: true, partialDayDisclosed: true, oldRepaymentsNotMisclassified: true }); await close(migrated);
+    }
+    scenario('frozen shipped V5 primary/backup and file imports preserve cash, debt, completed results and active DP/balance; empty savings and partial-day reporting are explicit');
+  }
   if (!focus) {
   for (const [w, h] of [[320, 690], [360, 780], [390, 844], [430, 932], [390, 740]]) {
     const page = await open(w, h, null, { staticClock: true }); await checkLayout(page, w, h); await shot(page, `fullscreen-${w}-${h}`);
@@ -355,7 +555,7 @@ try {
     assert.equal((await snapshot(page)).state.cash, 1250000); assert.equal((await snapshot(page)).paused, false);
     await close(page);
   }
-  scenario('fullscreen portrait, 12px icon + text needs, 44px tap targets, no HUD/scroll at five mobile sizes');
+  scenario('fullscreen portrait, 12px icon + text needs, 44px tap targets, compact HUD/navigation without scroll or need overlap at five mobile sizes');
   scenario('premium contract readable at 320-430px: fictional KTP/phone, route, exact total/DP/balance, risk odds and bounded costs; reviewed sheet leaves matching cars tappable');
 
   const journeyState = await journeyFixture();
@@ -476,7 +676,9 @@ try {
   await button(risky, 'decline'); const declined = await snapshot(risky);
   assert.equal(declined.state.cash, premium.cash); assert.equal(declined.state.rating, premium.rating);
   assert.equal(declined.state.requests.some((r) => r.id === 4), false); assert.equal(declined.state.ledger.length, 1);
-  await need(risky, 'customer', 5); await button(risky, 'review'); await need(risky, 'car', 1);
+  await need(risky, 'customer', 5);
+  assert.equal((await snapshot(risky)).view?.id, 5, 'touch must select the reindexed customer, not the old canvas position');
+  await button(risky, 'review'); await need(risky, 'car', 1);
   await button(risky, 'confirm-dispatch');
   const accepted = await snapshot(risky), lockedOutcome = accepted.state.cars[0].rental.outcome;
   assert.equal(accepted.state.cash, premium.cash + 150000); assert.equal(lockedOutcome.kind, 'late');
@@ -586,7 +788,7 @@ try {
   await uploadSave(importedBook, settledFile); await button(importedBook, 'confirm-import'); await reload(importedBook);
   assert.equal((await snapshot(importedBook)).state.cash, settledFile.cash);
   assert.deepEqual((await snapshot(importedBook)).state.tripHistory, settledFile.tripHistory);
-  report.persistenceChecks.push({ source: 'V4 and V5 file chooser imports and JSON downloads', cancellationAtomic: true, invalidHistoryAndFutureVersionRejected: true, activeExportImportReload: true, settledExportImportReload: true, crossDay: true, downPaymentOnce: true, settlementOnce: true, recoveryOnce: true, installmentsPaid: 60000, historyEntries: 1 });
+   report.persistenceChecks.push({ source: 'V4 and V6 file chooser imports and JSON downloads', cancellationAtomic: true, invalidHistoryAndFutureVersionRejected: true, activeExportImportReload: true, settledExportImportReload: true, crossDay: true, downPaymentOnce: true, settlementOnce: true, recoveryOnce: true, installmentsPaid: 60000, historyEntries: 1 });
   const truncatedV4 = v4Save(); truncatedV4.ledger = truncatedV4.ledger.filter((l) => !['down-payment', 'repayment'].includes(l.kind));
   const partialResult = E.migrate(truncatedV4), partialGame = E.create(partialResult, () => .9); partialGame.tick(partialResult.cars[0].timer);
   assert.equal(partialResult.tripHistory[0].installmentsPaid, 45000); assert.equal(partialResult.tripHistory[0].installmentsKnown, false);
@@ -596,10 +798,10 @@ try {
   const partialText = (await checkJourneyLayout(importedBook, 320, 690, 'partial-old-installments', 1)).text;
   for (const expected of ['Rp45.000 tercatat', 'Cicilan dari DP lama belum diketahui lengkap']) assert(partialText.includes(expected), expected);
   await shot(importedBook, 'journey-partial-old-installments'); await close(importedBook);
-  scenario('V4 primary/backup and touch-confirmed V4/V5 file imports preserve progress, actual active/settled JSON downloads survive reimport and reload, cross-day debt/DP/balance/recovery settle once, old partial records are explicit and invalid imports stay atomic');
+   scenario('V4 primary/backup and touch-confirmed V4/V6 file imports preserve progress, actual active/settled JSON downloads survive reimport and reload, cross-day debt/DP/balance/recovery settle once, old partial records are explicit and invalid imports stay atomic');
   }
 
-  if (!focus) {
+  if (!focus || focus === 'recovery') {
   const blocked = await open(320, 690, null, { blockedStorage: true });
   assert.equal((await snapshot(blocked)).storageOK, false);
   assert.equal((await snapshot(blocked)).graphicsLost, false);
@@ -656,7 +858,9 @@ try {
   assert.deepEqual(resized.size, [360, 780]); assert.equal(resized.paused, true); assert.equal(resized.elapsed, hiddenBefore.elapsed);
   Object.assign(report.recoveryChecks.at(-1), await pixels(recovery));
   await shot(recovery, 'graphics-restored-paused');
-  await button(recovery, 'resume'); await bodyTap(recovery, 1);
+  await button(recovery, 'resume'); await button(recovery, 'close');
+  assert.equal((await snapshot(recovery)).view, null, 'dismiss the retained Admin sheet before testing canvas picking');
+  await bodyTap(recovery, 1);
   assert.equal((await snapshot(recovery)).view.kind, 'car'); assert.equal((await snapshot(recovery)).view.id, 1);
   await recovery.waitForFunction((elapsed) => RodaApp.inspect().state.elapsed > elapsed, resized.elapsed);
   await shot(recovery, 'graphics-recovered-touch');

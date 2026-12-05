@@ -11,7 +11,7 @@
   const safe = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   let storageOK = true, loadMessage = '', view = null, held = false, pendingRender = false, paused = false, graphicsLost = false;
-  let selectedModel = 0, last = performance.now(), saveElapsed = 0, announcementTimer, pendingImport = null, pendingDispatch = null, world = null, lastPurchase = -Infinity;
+  let selectedModel = 0, last = performance.now(), saveElapsed = 0, announcementTimer, pendingImport = null, pendingDispatch = null, pendingBank = null, world = null, lastPurchase = -Infinity;
   let sounds = false, audio = null, panelMarkup = '';
   const modelNames = Object.keys(E.MODELS);
   const restore = (data) => E.validate(data) ? data : E.migrate(data);
@@ -20,7 +20,7 @@
       sounds = localStorage.getItem('roda-sound') === 'on';
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
-        try { const data = JSON.parse(raw), next = restore(data); if (next) { if (data.version !== E.VERSION) loadMessage = 'Buku Perjalanan aktif. Progres tetap aman; riwayat lama tidak dibuat ulang.'; return next; } } catch { /* Try the last known-good backup. */ }
+        try { const data = JSON.parse(raw), next = restore(data); if (next) { if (data.version !== E.VERSION) loadMessage = 'Bank aktif, progres tetap aman. Arus kas hari migrasi ditandai parsial; riwayat lama tidak dibuat ulang.'; return next; } } catch { /* Try the last known-good backup. */ }
         const backup = localStorage.getItem(BACKUP_KEY);
         if (backup) { try { const next = restore(JSON.parse(backup)); if (next) { loadMessage = 'Simpanan utama rusak. Cadangan dipulihkan.'; return next; } } catch { /* Keep both damaged files intact below. */ } }
         localStorage.setItem(`${SAVE_KEY}-invalid-${Date.now()}`, raw);
@@ -66,10 +66,10 @@
     const events = rental.drainEvents();
     for (const event of events) {
       const car = state().cars.find((c) => c.id === event.carId);
-      if (event.kind === 'returned') { important = `${car.model} kembali ${event.outcome === 'late' ? 'terlambat' : 'normal'}. Pelunasan ${money(event.balancePaid)}. Rincian di Buku Perjalanan admin. Tap mobil untuk periksa.`; chime('returned'); }
+      if (event.kind === 'returned') { important = `${car.model} kembali ${event.outcome === 'late' ? 'terlambat' : 'normal'}. Pelunasan ${money(event.balancePaid)}. Tap mobil untuk periksa; rincian di Perjalanan.`; chime('returned'); }
       else if (event.kind === 'inspected') important = `${car.model} diperiksa. Cek kebersihan, BBM, dan kondisi.`;
       else if (event.kind === 'cared') important ||= `${E.CARE[event.action].label} ${car.model} selesai`;
-      else if (event.kind === 'day') important = `Hari ${event.day} selesai · omzet ${short(event.revenue)}${event.bonus ? ` · bonus +${short(event.bonus)}` : ''}`;
+      else if (event.kind === 'day') important = `Hari ${event.day} selesai. Omzet ${short(event.revenue)}${event.bonus ? `, bonus +${short(event.bonus)}` : ''}`;
       else if (event.kind === 'expired') {
         if (view?.kind === 'customer' && event.ids.includes(view.id)) view = null;
         important ||= 'Pelanggan pulang. Layani antrean berikutnya.';
@@ -145,7 +145,28 @@
   }
   function officeMarkup() {
     const s = state();
-    return `${head('Buku rental', `HARI ${s.day} · ${E.clock(s)} · ${s.rating.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`)}<div class="balance-line"><strong>${money(s.cash)}</strong><small>${s.cars.length}/${E.capacity(s)} mobil</small></div><p class="book-note">Omzet ${short(s.dayRevenue)} / target ${short(E.goal(s))}${s.debt ? ` · utang ${short(s.debt)}` : ''}</p><button class="journey-entry" data-action="journeys">${icon('book')}<span>Buku Perjalanan<small>${s.cars.filter((c) => c.status === 'rented').length} sewa aktif, ${s.tripHistory.length} hasil tercatat</small></span>${icon('arrow')}</button><div class="book-actions"><button data-action="shop">${icon('car')} Beli mobil</button><button data-action="team">${icon('team')} Tim rental</button><button data-action="ledger">${icon('book')} Catatan kas</button><button data-action="pause">${icon('pause')} Jeda & simpan</button></div><div class="book-foot"><button class="text-button" data-action="zone" data-zone="premium">${s.zones.premium ? 'Armada premium terbuka' : 'Buka armada premium'}</button><span class="eyebrow">${storageOK ? 'Tersimpan' : 'Belum tersimpan'}</span></div>${s.cash < 100000 ? '<button class="text-button" data-action="emergency">Dana darurat Rp250 rb</button>' : ''}`;
+    return `${head('Buku rental', `HARI ${s.day} · ${E.clock(s)} · rating ${s.rating.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`)}<div class="balance-line"><strong>${money(s.cash)}</strong><small>${s.cars.length}/${E.capacity(s)} mobil</small></div><p class="book-note">Omzet ${short(s.dayRevenue)} / target ${short(E.goal(s))}</p><button class="journey-entry" data-action="bank">${icon('bank')}<span>Bank rental<small>Simpanan ${short(s.finance.savings)}, utang ${short(s.debt)}</small></span>${icon('arrow')}</button><div class="book-actions"><button data-action="shop">${icon('car')} Beli mobil</button><button data-action="team">${icon('team')} Tim rental</button><button data-action="journeys">${icon('clock')} Buku Perjalanan</button><button data-action="pause">${icon('pause')} Jeda & simpan</button></div><div class="book-foot"><button class="text-button" data-action="zone" data-zone="premium">${s.zones.premium ? 'Armada premium terbuka' : 'Buka armada premium'}</button><span class="eyebrow">${storageOK ? 'Tersimpan' : 'Belum tersimpan'}</span></div>`;
+  }
+  function flowMarkup() {
+    const s = state(), f = E.financeSummary(s), d = s.finance.day;
+    const rows = [['Sewa: DP + pelunasan', s.dayRevenue], ['Bonus target', d.bonus], ['Pinjaman masuk', d.loans], ['Tarik dari simpanan', d.withdrawn], [f.partialDay ? 'Biaya lain & cicilan lama' : 'Biaya usaha & pengembangan', -(s.dayExpenses - d.repayments)], [f.partialDay ? 'Cicilan sejak pembaruan' : 'Cicilan pokok utang', -d.repayments], ['Pindah ke simpanan', -d.saved]];
+    return `<div class="flow-summary"><h3>Arus kas hari ${s.day}</h3><dl class="flow-totals"><div><dt>Kas masuk</dt><dd data-finance="incoming">${money(f.incoming)}</dd></div><div><dt>Kas keluar</dt><dd data-finance="outgoing">${money(f.outgoing)}</dd></div></dl><p class="flow-change"><span>Perubahan kas${f.partialDay ? ' tercatat' : ''}</span><strong data-finance="change">${f.cashChange < 0 ? '−' : '+'}${money(Math.abs(f.cashChange))}</strong></p>${f.partialDay ? '<p class="bank-note">Hari migrasi: arus kas parsial. Sewa dan biaya lama tetap ada, termasuk cicilan lama yang belum dipisahkan. Pinjaman, bonus, dan transfer sebelum pembaruan tidak direkonstruksi.</p>' : ''}<dl class="flow-breakdown">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value < 0 ? '−' : '+'}${money(Math.abs(value))}</dd></div>`).join('')}</dl><p class="bank-note">Transfer simpanan dan pinjaman bukan omzet. Perubahan kas bukan laba.</p></div>`;
+  }
+  function bankAmounts(action) {
+    return `<div class="bank-amounts">${E.BANK.transferSteps.map((amount) => `<button data-action="bank-prepare" data-bank="${action}" data-amount="${amount}" ${E.bankQuote(state(), action, amount).ok ? '' : 'disabled'}>${short(amount)}</button>`).join('')}</div>`;
+  }
+  function bankMarkup() {
+    const s = state(), f = E.financeSummary(s), section = view.section || 'summary', quote = E.bankQuote(s, 'emergency');
+    const tabs = `<div class="bank-switch" role="group" aria-label="Layanan bank">${[['summary', 'Ringkasan'], ['savings', 'Simpanan'], ['loans', 'Pinjaman']].map(([id, label]) => `<button data-action="bank-section" data-section="${id}" aria-pressed="${id === section}">${label}</button>`).join('')}</div>`;
+    let body;
+    if (section === 'savings') body = `<div class="bank-balance"><span>Saldo simpanan</span><strong data-finance="savings">${money(s.finance.savings)}</strong></div><p>Simpanan tidak terpakai otomatis untuk mobil atau perawatan. Tarik kembali saat dibutuhkan. Tanpa bunga atau biaya.</p><section class="bank-section"><h3>Simpan dari kas</h3><p class="bank-note">Kas tersedia ${money(s.cash)}. Minimal Rp100 rb tetap di kas.</p>${bankAmounts('deposit')}</section><section class="bank-section"><h3>Tarik ke kas</h3>${bankAmounts('withdraw')}<button class="subtle bank-wide" data-action="bank-prepare" data-bank="withdraw" data-amount="${s.finance.savings}" ${E.bankQuote(s, 'withdraw', s.finance.savings).ok ? '' : 'disabled'}>Tarik semua simpanan</button><p class="bank-note">Transfer internal, bukan pendapatan atau biaya. Tidak menambah target harian.</p></section>`;
+    else if (section === 'loans') body = `<div class="bank-balance"><span>Pokok utang tersisa</span><strong data-finance="debt">${money(s.debt)}</strong></div><p>Tanpa bunga, biaya, atau jatuh tempo. Cicilan otomatis 10% dari setiap DP dan pelunasan, paling banyak sisa utang.</p><p class="bank-note">Cicilan hari ini ${money(f.repayments)}${f.partialDay ? ' sejak pembaruan' : ''}. Pinjaman tidak menambah omzet.</p><section class="bank-section"><h3>Cicil dari kas</h3>${bankAmounts('repay')}<button class="subtle bank-wide" data-action="bank-prepare" data-bank="repay" data-amount="${s.debt}" ${E.bankQuote(s, 'repay', s.debt).ok ? '' : 'disabled'}>Lunasi ${money(s.debt)}</button><p class="bank-note">Cicilan manual menyisakan kas Rp100 rb. Tidak mengubah cicilan yang sudah tercatat pada perjalanan.</p></section><section class="bank-section"><h3>Dana darurat</h3><p>Pinjam ${money(E.BANK.emergencyAmount)} bila kas + simpanan di bawah Rp100 rb. Batas utang ${money(E.BANK.debtCap)}.</p><button class="primary bank-wide" data-action="bank-prepare" data-bank="emergency" ${quote.ok ? '' : 'disabled'}>Pinjam Rp250 rb</button><p class="bank-note" data-bank-eligibility>${quote.ok ? 'Tersedia. Baca perubahan saldo sebelum mengonfirmasi.' : safe(quote.message)}</p></section>`;
+    else body = `<div class="bank-balance"><span>Kas operasional</span><strong data-finance="cash">${money(s.cash)}</strong></div><dl class="bank-balances"><div><dt>Simpanan</dt><dd>${money(s.finance.savings)}</dd></div><div><dt>Pokok utang</dt><dd>${money(s.debt)}</dd></div><div><dt>Total kas + simpanan</dt><dd>${money(f.liquid)}</dd></div><div><dt>Tagihan sewa aktif</dt><dd>${money(f.receivable)}</dd></div></dl><p class="bank-note">Tagihan belum masuk kas. DP yang sudah diterima tidak ditagih lagi.</p><section class="bank-section">${flowMarkup()}</section>`;
+    return `${head('Bank rental')}${tabs}${body}`;
+  }
+  function fleetMarkup() {
+    const s = state(), ready = s.cars.filter(E.ready).length, rented = s.cars.filter((c) => c.status === 'rented').length;
+    return `${head('Armada', `${s.cars.length}/${E.capacity(s)} mobil di rental`)}<p>${ready} siap, ${rented} disewa, ${s.cars.length - ready - rented} perlu ditangani / dirawat.</p><div class="actions"><button class="primary" data-action="shop">${icon('plus')} Beli mobil</button></div><ol class="fleet-list">${s.cars.map((c) => `<li><button class="fleet-car" data-action="view-car" data-id="${c.id}"><img src="design/v3-art/car-${c.model.toLowerCase()}-three-quarter.png" width="840" height="600" alt=""><span><strong>${safe(c.model)}</strong><small>${safe(c.plate)}</small><small data-fleet-operation="${c.id}">${safe(operationText(c))}</small></span>${icon('arrow')}</button></li>`).join('')}</ol>`;
   }
   const bookingLabel = (id) => `BK-${String(id).padStart(3, '0')}`;
   function activeStatus(c) { return c.rental.outcome.kind === 'late' && c.timer <= c.rental.outcome.delay ? 'Terlambat' : 'Disewa'; }
@@ -177,7 +198,33 @@
     }).join('')}<p class="shop-caption">Inspeksi dan BBM tetap manual. Kru mengantre satu mobil per bay.</p>`;
   }
   function ledgerMarkup() {
-    return `${head('Catatan kas', `HARI ${state().day} · ${state().totalTrips} PERJALANAN SELESAI`, true)}<ul class="ledger">${state().ledger.slice(0, 8).map((l) => `<li><span>${safe(l.label)}<small>Hari ${l.day} · ${l.time}</small></span><b class="${l.amount < 0 ? 'out' : ''}">${l.amount > 0 ? '+' : '−'}${short(Math.abs(l.amount))}</b></li>`).join('')}</ul>`;
+    const labels = { capital: 'Modal', rental: 'Pendapatan sewa', 'down-payment': 'DP sewa', recovery: 'Pemulihan', care: 'Perawatan', upgrade: 'Pengembangan', bonus: 'Bonus', loan: 'Pinjaman, bukan omzet', repayment: 'Cicilan pokok', 'savings-deposit': 'Transfer internal', 'savings-withdrawal': 'Transfer internal' };
+    return `${head('Catatan kas', `HARI ${state().day}`, true)}${flowMarkup()}<h3>40 transaksi terakhir</h3>${state().ledger.length ? `<ul class="ledger">${state().ledger.map((l) => `<li><span>${safe(l.label)}<small>Hari ${l.day} · ${l.time}<br>${labels[l.kind]}</small></span><b class="${l.amount < 0 ? 'out' : ''}">${l.amount > 0 ? '+' : '−'}${money(Math.abs(l.amount))}</b></li>`).join('')}</ul>` : '<p class="bank-note">Belum ada transaksi. Pendapatan, biaya, dan transfer berikutnya akan tercatat di sini.</p>'}`;
+  }
+  function destination() {
+    if (['bank', 'journeys', 'ledger'].includes(view?.kind)) return view.kind;
+    if (view?.kind === 'fleet' || view?.kind === 'shop' || view?.kind === 'car') return 'fleet';
+    return ['office', 'team', 'zone'].includes(view?.kind) ? 'office' : '';
+  }
+  function nextStep() {
+    const s = state(), returned = s.cars.filter((c) => c.status === 'idle' && c.needsInspection);
+    if (!storageOK) return { label: 'Simpan diblokir: unduh JSON', action: 'pause' };
+    if (returned.length) return { label: `${returned.length} mobil perlu diperiksa`, kind: 'car', id: returned[0].id };
+    const order = s.requests.find((r) => E.findCar(s, r));
+    if (order) return { label: `Tinjau order ${order.name.split(' ')[0]}`, kind: 'customer', id: order.id };
+    if (s.cars.some((c) => c.status === 'idle' && !E.ready(c))) return { label: 'Rawat mobil agar siap', kind: 'fleet' };
+    if (s.requests.length) return { label: 'Cek kebutuhan pelanggan', kind: 'customer', id: s.requests[0].id };
+    return { label: 'Pantau perjalanan aktif', kind: 'journeys', section: 'active' };
+  }
+  function hud() {
+    const s = state(), set = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+    $('hud').hidden = view?.kind === 'customer';
+    set('hud-cash', s.cash >= 10000000 ? short(s.cash) : money(s.cash));
+    $('hud-cash').title = `Kas operasional ${money(s.cash)}. Buka bank.`;
+    set('hud-day', s.day > 999 ? `H ${nf.format(s.day)}` : `Hari ${s.day}`); set('hud-clock', paused ? 'Jeda' : E.clock(s));
+    $('hud-day').title = `Hari ${s.day}`;
+    set('hud-task', nextStep().label);
+    set('hud-activity', `${s.requests.length} order, ${s.cars.filter((c) => c.status === 'rented').length} sewa`);
   }
   function render() {
     if (held) { pendingRender = true; return; }
@@ -193,14 +240,27 @@
     else if (view?.kind === 'team') markup = teamMarkup();
     else if (view?.kind === 'ledger') markup = ledgerMarkup();
     else if (view?.kind === 'journeys') markup = journeysMarkup();
+    else if (view?.kind === 'bank') markup = bankMarkup();
+    else if (view?.kind === 'fleet') markup = fleetMarkup();
     panel.hidden = !markup;
     panel.classList.toggle('contract-panel', view?.kind === 'customer' && Boolean(markup) && (!state().requests.find((r) => r.id === view.id).contract.reviewed || Boolean(view.contractOpen)));
     panel.classList.toggle('contract-summary', view?.kind === 'customer' && Boolean(markup) && state().requests.find((r) => r.id === view.id).contract.reviewed && !view.contractOpen);
     panel.classList.toggle('journey-panel', view?.kind === 'journeys');
-    if (markup !== panelMarkup) { panel.innerHTML = markup; panelMarkup = markup; }
+    for (const kind of ['bank', 'fleet', 'ledger']) panel.classList.toggle(`${kind}-panel`, view?.kind === kind);
+    const active = destination();
+    for (const button of document.querySelectorAll('.bottom-nav [data-destination]')) button.setAttribute('aria-pressed', String(active === button.dataset.destination));
+    if (markup !== panelMarkup) {
+      const scroll = panel.scrollTop;
+      panel.innerHTML = markup; panelMarkup = markup; panel.scrollTop = scroll;
+    }
     live(); world?.invalidate();
   }
   function live() {
+    hud();
+    if (view?.kind === 'fleet') for (const c of state().cars) {
+      const label = panel.querySelector(`[data-fleet-operation="${c.id}"]`);
+      if (label && label.textContent !== operationText(c)) label.textContent = operationText(c);
+    }
     if (view?.kind === 'customer') {
       const r = state().requests.find((r) => r.id === view.id);
       if (r && $('wait-live')) $('wait-live').textContent = `Sisa ${Math.ceil(r.patience)} dtk`;
@@ -217,9 +277,18 @@
     }
   }
   function openPause(kind = 'pause') {
+    if (kind !== 'confirm-bank') pendingBank = null;
+    if (kind !== 'confirm-dispatch') pendingDispatch = null;
+    if (kind !== 'confirm-import') pendingImport = null;
     paused = true; last = performance.now();
     let content;
-    if (kind === 'confirm-dispatch' && pendingDispatch) {
+    if (kind === 'confirm-bank' && pendingBank) {
+      const s = state(), { action, amount } = pendingBank;
+      const title = { deposit: 'Simpan dari kas?', withdraw: 'Tarik ke kas?', repay: 'Cicil pokok utang?', emergency: 'Ambil dana darurat?' }[action];
+      const changes = [['Kas operasional', s.cash, s.cash + (action === 'withdraw' || action === 'emergency' ? amount : -amount)], ...(action === 'deposit' || action === 'withdraw' ? [['Simpanan', s.finance.savings, s.finance.savings + (action === 'deposit' ? amount : -amount)]] : [['Pokok utang', s.debt, s.debt + (action === 'emergency' ? amount : -amount)]])];
+      content = `<h2 id="pause-title">${title}</h2><p class="bank-amount">${money(amount)}</p><dl class="bank-confirm">${changes.map(([label, before, after]) => `<div><dt>${label}, sebelum ke sesudah</dt><dd><span>${money(before)}</span>${icon('arrow')}<strong>${money(after)}</strong></dd></div>`).join('')}</dl><p>${action === 'emergency' ? 'Tanpa bunga, biaya, atau jatuh tempo. Cicilan otomatis 10% setiap DP dan pelunasan, dibatasi sisa utang. Bukan omzet.' : action === 'repay' ? 'Kas minimal Rp100 rb tetap tersedia. Tanpa bunga atau biaya. Riwayat cicilan per perjalanan tidak diubah.' : 'Transfer internal tanpa biaya atau bunga, bukan pendapatan atau biaya usaha. Target harian tidak berubah.'}</p><p class="bank-note">Waktu berhenti. Saldo belum berubah sebelum konfirmasi.</p><div class="dialog-actions"><button class="primary" data-action="confirm-bank">Ya, ${action === 'deposit' ? 'simpan' : action === 'withdraw' ? 'tarik' : action === 'repay' ? 'cicil' : 'pinjam'} ${short(amount)}</button><button data-action="cancel-bank">Batal</button></div>`;
+    }
+    else if (kind === 'confirm-dispatch' && pendingDispatch) {
       const r = state().requests.find((r) => r.id === pendingDispatch.id), c = state().cars.find((c) => c.id === pendingDispatch.carId);
       if (!r || !c) { pendingDispatch = null; paused = false; return; }
       const risk = E.riskInfo(r);
@@ -227,10 +296,17 @@
     }
     else if (kind === 'reset') content = '<h2 id="pause-title">Buka rental baru?</h2><p>Kas, mobil, zona, dan progres saat ini akan diganti. Unduh simpanan dulu jika ingin menyimpannya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="danger" data-action="confirm-reset">Ya, mulai ulang</button></div>';
     else if (kind === 'confirm-import') content = '<h2 id="pause-title">Pakai simpanan ini?</h2><p>Progres saat ini akan diganti dengan simpanan yang sudah diperiksa. Tidak ada perubahan sebelum kamu menyetujuinya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="primary" data-action="confirm-import">Ya, gunakan simpanan</button></div>';
-    else content = `<h2 id="pause-title">Rentalmu menunggu.</h2><p>Waktu, antrean, dan mobil berhenti selama jeda atau saat tab tidak aktif.</p><ul><li>Tap pelanggan, tinjau KTP, tujuan, tarif, DP, dan risiko. Lalu tap mobil yang cocok. Order berisiko meminta konfirmasi.</li><li>DP mengurangi sisa tagihan. Perjalanan hanya kembali normal atau terlambat dengan biaya terbatas; hasil tetap saat reload.</li><li>Tap mobil kembali, periksa, lalu cuci / isi BBM / servis. Buku Perjalanan di admin menyimpan sewa aktif dan 20 hasil terakhir, terpisah dari catatan kas.</li><li>Hari berganti tiap 3 menit. Target harian memberi bonus Rp125 rb. Rental berjalan tetap dilanjutkan.</li></ul><p class="save-note">${storageOK ? 'Tersimpan di browser ini, bukan akun cloud. Tidak ada simulasi saat ditutup.' : 'Penyimpanan diblokir. Unduh simpanan sebelum menutup game.'}</p><div class="storage-actions"><button data-action="export">Unduh simpanan</button><button data-action="import">Impor simpanan</button></div><div class="dialog-actions"><button class="primary" data-action="resume">${icon('play')} Lanjut main</button><button class="subtle" data-action="sound">Suara ${sounds ? 'aktif' : 'mati'}</button><button class="text-button" data-action="reset">Mulai ulang rental</button></div>`;
-    $('pause-content').innerHTML = content; if (!dialog.open) dialog.showModal(); save(); world?.invalidate();
+    else content = `<h2 id="pause-title">Rentalmu menunggu.</h2><p>Waktu, antrean, dan mobil berhenti selama jeda atau saat tab tidak aktif.</p><ul><li>Tap pelanggan, tinjau KTP, tujuan, tarif, DP, dan risiko. Lalu tap mobil yang cocok. Order berisiko meminta konfirmasi.</li><li>DP mengurangi sisa tagihan. Perjalanan hanya kembali normal atau terlambat dengan biaya terbatas; hasil tetap saat reload.</li><li>Tap mobil kembali, periksa, lalu cuci / isi BBM / servis. Menu bawah membuka admin, bank, armada, perjalanan, dan catatan kas.</li><li>Simpanan terpisah dari kas. Dana darurat tanpa bunga dicicil 10% tiap DP dan pelunasan. Semua transaksi bank meminta konfirmasi.</li><li>Hari berganti tiap 3 menit. Target harian memberi bonus Rp125 rb. Rental berjalan tetap dilanjutkan.</li></ul><p class="save-note">${storageOK ? 'Tersimpan di browser ini, bukan akun cloud. Tidak ada simulasi saat ditutup.' : 'Penyimpanan diblokir. Unduh simpanan sebelum menutup game.'}</p><div class="storage-actions"><button data-action="export">Unduh simpanan</button><button data-action="import">Impor simpanan</button></div><div class="dialog-actions"><button class="primary" data-action="resume">${icon('play')} Lanjut main</button><button class="subtle" data-action="sound">Suara ${sounds ? 'aktif' : 'mati'}</button><button class="text-button" data-action="reset">Mulai ulang rental</button></div>`;
+    $('pause-content').innerHTML = content; if (!dialog.open) dialog.showModal(); save(); hud(); world?.invalidate();
   }
-  function resume() { pendingImport = null; pendingDispatch = null; dialog.close(); paused = false; last = performance.now(); render(); world?.invalidate(); }
+  function resume() { pendingImport = null; pendingDispatch = null; pendingBank = null; dialog.close(); paused = false; last = performance.now(); render(); world?.invalidate(); }
+  function prepareBank(action, amount) {
+    if (paused || graphicsLost) return;
+    const s = state(), quote = E.bankQuote(s, action, amount);
+    if (!quote.ok) { announce(quote.message); render(); return; }
+    pendingBank = { action, amount: quote.amount, cash: s.cash, savings: s.finance.savings, debt: s.debt };
+    openPause('confirm-bank');
+  }
   function exportSave() {
     const blob = new Blob([JSON.stringify(state(), null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = `roda-hari-${state().day}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -244,7 +320,28 @@
     const b = event.target.closest('button[data-action]'); if (!b || b.disabled) return;
     const action = b.dataset.action, id = Number(b.dataset.id); dismissCoach();
     if (action === 'close') closeView();
+    else if (action === 'navigate' && !paused && !graphicsLost) {
+      const kind = b.dataset.destination;
+      if (!['office', 'bank', 'fleet', 'journeys', 'ledger'].includes(kind)) return;
+      view = view?.kind === kind ? null : { kind, section: kind === 'bank' ? 'summary' : 'active' }; render(); panel.scrollTop = 0;
+    }
+    else if (action === 'next-step' && !paused && !graphicsLost) {
+      const next = nextStep();
+      if (next.action === 'pause') openPause();
+      else if (next.kind === 'customer' || next.kind === 'car') pick(next);
+      else { view = { kind: next.kind, section: next.section }; render(); panel.scrollTop = 0; }
+    }
     else if (action === 'office') { view = { kind: 'office' }; render(); }
+    else if (action === 'bank' || action === 'fleet') { view = { kind: action, section: 'summary' }; render(); panel.scrollTop = 0; }
+    else if (action === 'bank-section' && view?.kind === 'bank' && ['summary', 'savings', 'loans'].includes(b.dataset.section)) { view.section = b.dataset.section; render(); panel.scrollTop = 0; }
+    else if (action === 'bank-prepare') prepareBank(b.dataset.bank, Number(b.dataset.amount));
+    else if (action === 'cancel-bank') resume();
+    else if (action === 'confirm-bank' && pendingBank && paused && dialog.open && !graphicsLost && !document.hidden) {
+      const pending = pendingBank; pendingBank = null;
+      const s = state(), unchanged = s.cash === pending.cash && s.finance.savings === pending.savings && s.debt === pending.debt;
+      const result = unchanged ? rental.bank(pending.action, pending.amount) : { ok: false, message: 'Saldo berubah. Tinjau transaksi bank sekali lagi.' };
+      save(); resume(); outcome(result);
+    }
     else if (action === 'journeys') { view = { kind: 'journeys', section: 'active' }; render(); panel.scrollTop = 0; }
     else if ((action === 'journey-active' || action === 'journey-results') && view?.kind === 'journeys') { view.section = action === 'journey-results' ? 'results' : 'active'; render(); panel.scrollTop = 0; }
     else if (action === 'view-car') { view = { kind: 'car', id }; render(); }
@@ -269,19 +366,20 @@
       lastPurchase = performance.now(); outcome(rental.buy(b.dataset.model));
     }
     else if (action === 'hire') outcome(rental.hire(b.dataset.role));
-    else if (action === 'emergency') outcome(rental.emergency());
+    else if (action === 'emergency') prepareBank('emergency');
     else if (['shop', 'team', 'ledger'].includes(action)) { view = { kind: action }; render(); }
     else if (action === 'model-prev' || action === 'model-next') { selectedModel = (selectedModel + (action === 'model-next' ? 1 : -1) + 8) % 8; render(); }
     else if (action === 'pause' || action === 'reset') openPause(action);
     else if (action === 'resume') resume();
     else if (action === 'export') exportSave();
-    else if (action === 'import') { $('import-save').value = ''; $('import-save').click(); }
+    else if (action === 'import') { pendingBank = null; pendingDispatch = null; pendingImport = null; $('import-save').value = ''; $('import-save').click(); }
     else if (action === 'confirm-import' && pendingImport) { rental.replace(pendingImport); pendingImport = null; view = null; world?.reset(); save(); resume(); announce('Simpanan berhasil dimuat'); }
     else if (action === 'confirm-reset') { rental.replace(E.createState()); view = null; world?.reset(); save(); resume(); announce('Rental baru dibuka'); }
     else if (action === 'sound') { sounds = !sounds; try { localStorage.setItem('roda-sound', sounds ? 'on' : 'off'); } catch { storageOK = false; } if (sounds) chime('unlocked'); openPause(); }
     else if (action === 'reload') { save(); location.reload(); }
   });
   $('import-save').addEventListener('change', async (event) => {
+    pendingBank = null; pendingDispatch = null; pendingImport = null;
     const file = event.target.files?.[0]; if (!file) return;
     try {
       if (file.size > 256000) throw new Error('Berkas simpanan terlalu besar');

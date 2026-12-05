@@ -22,14 +22,16 @@ function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(sa
   const element = (id) => {
     if (!elements.has(id)) {
       const classes = new Set(), handlers = new Map();
-      elements.set(id, { hidden: false, open: false, innerHTML: '', textContent: '', scrollTop: 0, handlers, querySelector: () => null,
+      elements.set(id, { hidden: false, open: false, innerHTML: '', textContent: '', scrollTop: 0, dataset: {}, attributes: {}, handlers, querySelector: () => null,
         classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), toggle: (c, force) => force ? classes.add(c) : classes.delete(c) },
+        setAttribute(key, value) { this.attributes[key] = value; },
         addEventListener: (kind, fn) => handlers.set(kind, fn), showModal() { this.open = true; }, close() { this.open = false; }
       });
     }
     return elements.get(id);
   };
-  const document = { hidden: false, getElementById: element, addEventListener: (kind, fn) => listeners.set(kind, fn) };
+  const nav = ['office', 'bank', 'fleet', 'journeys', 'ledger'].map((kind) => { const e = element(`nav-${kind}`); e.dataset.destination = kind; return e; });
+  const document = { hidden: false, getElementById: element, querySelectorAll: () => nav, addEventListener: (kind, fn) => listeners.set(kind, fn) };
   const sandbox = {
     document, window: { addEventListener() {} }, console,
     localStorage: { getItem(key) { if (blocked) throw new Error('Storage blocked'); return storage.get(key) ?? null; }, setItem(key, value) { if (blocked) throw new Error('Storage blocked'); storage.set(key, value); } },
@@ -41,7 +43,7 @@ function harness({ saved = fixture(), storage = new Map([[KEY, JSON.stringify(sa
   return {
     storage, element, boards, snapshot: () => clone(context.RodaApp.inspect()),
     pick: (kind, id) => worldOptions.onPick({ kind, id }),
-    click(action, id) { listeners.get('click')({ target: { closest: () => ({ disabled: false, dataset: { action, id: String(id) } }) } }); },
+    click(action, id, data = {}) { listeners.get('click')({ target: { closest: () => ({ disabled: false, dataset: { action, id: String(id), ...data } }) } }); },
     importSave(data) { const text = typeof data === 'string' ? data : JSON.stringify(data); return element('import-save').handlers.get('change')({ target: { files: [{ size: Buffer.byteLength(text), text: async () => text }] } }); },
     advance(seconds) { for (let i = 0; i < seconds * 2; i++) { now += 500; interval(); } },
     lose() { worldOptions.onError('Konteks WebGL hilang'); }, restore() { worldOptions.onReady(); },
@@ -185,4 +187,105 @@ test('V4 primary and backup migration keep old files and never fabricate complet
     const h = harness({ storage: new Map(g.storage) }); h.advance(1);
     assert.equal(h.snapshot().state.cash, completed.cash); assert.deepEqual(h.snapshot().state.tripHistory, completed.tripHistory);
   }
+});
+
+test('five destinations share one context, active state follows world picking and repeated root taps close the sheet', () => {
+  const g = harness();
+  assert.equal(g.element('hud-cash').textContent, 'Rp1.250.000');
+  for (const kind of ['office', 'bank', 'fleet', 'journeys', 'ledger']) {
+    g.click('navigate', null, { destination: kind }); assert.equal(g.snapshot().view.kind, kind);
+    assert.equal(g.element(`nav-${kind}`).attributes['aria-pressed'], 'true');
+    g.click('navigate', null, { destination: kind }); assert.equal(g.snapshot().view, null);
+    assert.equal(g.element(`nav-${kind}`).attributes['aria-pressed'], 'false');
+  }
+  g.click('next-step'); assert.equal(g.snapshot().view.kind, 'car'); assert.equal(g.snapshot().view.id, 3);
+  g.pick('customer', 4); assert.equal(g.element('hud').hidden, true);
+  g.click('navigate', null, { destination: 'bank' }); assert.equal(g.element('hud').hidden, false);
+  g.pick('staff', 'admin'); assert.equal(g.element('nav-office').attributes['aria-pressed'], 'true');
+  g.click('shop'); assert.equal(g.element('nav-fleet').attributes['aria-pressed'], 'true');
+});
+
+test('bank confirms exact balances, pauses time, cancels atomically and consumes a confirmation once', () => {
+  const g = harness();
+  g.click('bank'); g.click('bank-section', null, { section: 'savings' });
+  const before = g.snapshot().state;
+  g.click('bank-prepare', null, { bank: 'deposit', amount: '250000' });
+  assert.deepEqual(g.snapshot().state, before); assert.equal(g.snapshot().paused, true);
+  for (const text of ['Simpan dari kas?', 'Rp250.000', 'Rp1.250.000', 'Rp1.000.000', 'Rp0', 'bukan pendapatan']) assert(g.element('pause-content').innerHTML.includes(text), text);
+  g.advance(5); assert.deepEqual(g.snapshot().state, before);
+  g.cancel(); g.click('confirm-bank'); assert.deepEqual(g.snapshot().state, before);
+  g.click('bank-prepare', null, { bank: 'deposit', amount: '250000' }); g.click('confirm-bank'); g.click('confirm-bank');
+  const saved = g.snapshot().state;
+  assert.equal(saved.cash, 1000000); assert.equal(saved.finance.savings, 250000); assert.equal(saved.dayRevenue, 0); assert.equal(saved.dayExpenses, 0);
+  assert.equal(saved.ledger.filter((l) => l.kind === 'savings-deposit').length, 1);
+  assert.equal(g.element('hud-cash').textContent, 'Rp1.000.000');
+  const loaded = harness({ storage: new Map(g.storage) }); loaded.click('confirm-bank');
+  assert.deepEqual(loaded.snapshot().state, saved);
+  g.click('bank-prepare', null, { bank: 'withdraw', amount: '100000' }); g.click('confirm-bank'); g.click('confirm-bank');
+  assert.equal(g.snapshot().state.cash, 1100000); assert.equal(g.snapshot().state.finance.savings, 150000);
+  g.click('bank-section', null, { section: 'summary' });
+  for (const text of ['Rp100.000', 'Rp250.000', 'Rp150.000', 'Tagihan sewa aktif']) assert(g.element('context').innerHTML.includes(text), text);
+});
+
+test('bank modal reload, pause, reset, import and hidden/graphics guards cannot replay a pending transfer', async () => {
+  const g = harness();
+  const prepare = () => g.click('bank-prepare', null, { bank: 'deposit', amount: '50000' });
+  prepare(); const h = harness({ storage: new Map(g.storage) }); h.click('confirm-bank'); assert.equal(h.snapshot().state.finance.savings, 0);
+  g.lose(); g.click('confirm-bank'); assert.equal(g.snapshot().state.finance.savings, 0);
+  g.restore(); g.hidden(true); g.click('confirm-bank'); assert.equal(g.snapshot().state.finance.savings, 0);
+  g.hidden(false); g.click('confirm-bank'); assert.equal(g.snapshot().state.finance.savings, 50000);
+  prepare(); g.click('pause'); g.click('resume'); g.click('confirm-bank'); assert.equal(g.snapshot().state.finance.savings, 50000);
+  prepare(); g.click('reset'); g.click('pause'); g.click('resume'); g.click('confirm-bank'); assert.equal(g.snapshot().state.finance.savings, 50000);
+  prepare(); await g.importSave(fixture()); g.click('confirm-bank'); assert.equal(g.snapshot().state.finance.savings, 50000);
+  g.click('confirm-import'); g.click('confirm-bank'); assert.equal(g.snapshot().state.finance.savings, 0);
+});
+
+test('emergency loan and manual repayment use the same confirm-once path, including blocked-storage play', () => {
+  const s = fixture(); s.cash = 50000;
+  const g = harness({ saved: s }); g.click('bank'); g.click('bank-section', null, { section: 'loans' });
+  g.click('bank-prepare', null, { bank: 'emergency' });
+  for (const text of ['Ambil dana darurat?', 'Rp300.000', 'Rp250.000', '10%', 'Tanpa bunga']) assert(g.element('pause-content').innerHTML.includes(text), text);
+  g.click('confirm-bank'); g.click('confirm-bank');
+  assert.equal(g.snapshot().state.cash, 300000); assert.equal(g.snapshot().state.debt, 250000); assert.equal(g.snapshot().state.totalRevenue, 0);
+  g.click('bank-prepare', null, { bank: 'repay', amount: '100000' }); g.click('confirm-bank'); g.click('confirm-bank');
+  assert.equal(g.snapshot().state.cash, 200000); assert.equal(g.snapshot().state.debt, 150000); assert.equal(g.snapshot().state.finance.day.repayments, 100000);
+  const before = g.snapshot().state;
+  g.click('bank-prepare', null, { bank: 'repay', amount: '150000' }); g.click('confirm-bank'); assert.deepEqual(g.snapshot().state, before);
+  const blocked = harness({ blocked: true }); blocked.click('bank');
+  blocked.click('bank-prepare', null, { bank: 'deposit', amount: '50000' }); blocked.click('confirm-bank');
+  assert.equal(blocked.snapshot().state.finance.savings, 50000); assert.equal(blocked.snapshot().storageOK, false);
+  assert.match(blocked.element('hud-task').textContent, /diblokir/);
+});
+
+test('V5 primary, backup and confirmed import retain history, active payments and debt with a partial finance day', async () => {
+  const old = require('./fixtures/save-v5.cjs')(), raw = JSON.stringify(old);
+  for (const storage of [new Map([[KEY, raw]]), new Map([[KEY, '{broken'], [`${KEY}-backup`, raw]])]) {
+    const g = harness({ storage });
+    assert.equal(g.snapshot().state.cash, old.cash); assert.equal(g.snapshot().state.debt, old.debt);
+    assert.deepEqual(g.snapshot().state.tripHistory, old.tripHistory); assert.deepEqual(g.snapshot().state.cars, old.cars);
+    assert.equal(g.snapshot().state.finance.partialDay, true); assert.equal(g.storage.get(`${KEY}-backup`), raw);
+    g.click('bank'); assert.match(g.element('context').innerHTML, /arus kas parsial/);
+    g.advance(17); assert.equal(g.snapshot().state.cash, old.cash + 300000 - 30000); assert.equal(g.snapshot().state.debt, 0);
+    const next = harness({ storage: new Map(g.storage) }); next.advance(1); assert.equal(next.snapshot().state.cash, g.snapshot().state.cash);
+  }
+  const g = harness(); g.click('pause'); await g.importSave(old);
+  assert.notEqual(g.snapshot().state.cash, old.cash); g.click('confirm-import');
+  assert.equal(g.snapshot().state.cash, old.cash); assert.deepEqual(g.snapshot().state.tripHistory, old.tripHistory);
+});
+
+test('migrated bank and cash records disclose unclassified old repayments instead of calling them business costs', () => {
+  const g = harness({ saved: require('./fixtures/save-v5.cjs')() });
+  for (const action of ['bank', 'ledger']) {
+    g.click(action); const markup = g.element('context').innerHTML;
+    assert.match(markup, /<dt>Biaya lain & cicilan lama<\/dt><dd>−Rp130\.000<\/dd>/);
+    assert.match(markup, /Cicilan sejak pembaruan/); assert.match(markup, /termasuk cicilan lama yang belum dipisahkan/);
+    assert(!markup.includes('Biaya usaha & pengembangan'));
+  }
+  g.advance(16);
+  assert.match(g.element('context').innerHTML, /<dt>Biaya lain & cicilan lama<\/dt><dd>−Rp130\.000<\/dd>/);
+  assert.match(g.element('context').innerHTML, /<dt>Cicilan sejak pembaruan<\/dt><dd>−Rp30\.000<\/dd>/);
+  g.advance(180);
+  assert.equal(g.snapshot().state.finance.partialDay, false);
+  assert.match(g.element('context').innerHTML, /Biaya usaha & pengembangan/);
+  assert(!g.element('context').innerHTML.includes('Biaya lain & cicilan lama'));
 });

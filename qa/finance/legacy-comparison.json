@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-12-05T06:30:31.173Z",
+  "baselineCommit": "9a430e9",
+  "baselineEngineSHA256": "9c50e3d6f531015e372c3a25022f72250d4e15e9e3507d6b84a18479fd40a1bd",
+  "currentEngineSHA256": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66",
+  "combinations": 168,
+  "acceptedAndReturnedStatesMatchExcludingFinanceAndVersion": true,
+  "catalogsAndLegacyTuningUnchanged": true,
+  "frozenV5FixtureReproducedExactlyFromShippedEngine": true
+}

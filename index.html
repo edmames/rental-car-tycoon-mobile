@@ -43,13 +43,29 @@
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8l-13 -8"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 21l18 0"/><path d="M3 10l18 0"/><path d="M5 6l7 -3l7 3"/><path d="M4 10l0 11"/><path d="M20 10l0 11"/><path d="M8 14l0 3"/><path d="M12 14l0 3"/><path d="M16 14l0 3"/></symbol>
     <symbol id="i-team" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></symbol>
   </svg>
   <main id="game" aria-label="RODA, rental mobil 3D">
     <canvas id="world" tabindex="0" aria-label="Lot rental 3D. Tap pelanggan, tinjau kontrak, lalu mobil yang cocok. Tap kru untuk perawatan dan buku rental.">Aktifkan JavaScript dan WebGL untuk memainkan RODA.</canvas>
     <div id="needs" aria-label="Kebutuhan pelanggan, kru, dan kendaraan"></div>
+    <header id="hud" class="business-hud" aria-label="Status rental">
+      <div class="hud-bar">
+        <button type="button" class="hud-cash" data-action="bank" aria-label="Lihat kas dan bank"><span>Kas operasional</span><strong id="hud-cash">Rp1.250.000</strong></button>
+        <p class="hud-time"><strong id="hud-day">Hari 1</strong><span id="hud-clock">08.00</span></p>
+        <button type="button" class="hud-pause" data-action="pause" aria-label="Jeda dan simpan"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+      </div>
+      <button type="button" id="hud-next" class="hud-next" data-action="next-step"><span id="hud-task">Periksa mobil kembali</span><small id="hud-activity">3 order, 0 sewa</small><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </header>
     <section id="context" class="context" aria-label="Pilihan kontekstual" hidden></section>
+    <nav class="bottom-nav" aria-label="Menu rental">
+      <button type="button" data-action="navigate" data-destination="office" aria-controls="context" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span>Admin</span></button>
+      <button type="button" data-action="navigate" data-destination="bank" aria-controls="context" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-bank"/></svg><span>Bank</span></button>
+      <button type="button" data-action="navigate" data-destination="fleet" aria-controls="context" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg><span>Armada</span></button>
+      <button type="button" data-action="navigate" data-destination="journeys" aria-controls="context" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Perjalanan</span></button>
+      <button type="button" data-action="navigate" data-destination="ledger" aria-controls="context" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>Catatan</span></button>
+    </nav>
     <p id="coach" class="coach">Tap pelanggan, tinjau kontrak, lalu mobil cocok.</p>
     <div id="announcement" class="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
     <section id="graphics-error" class="graphics-error" role="alert" hidden>

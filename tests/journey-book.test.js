@@ -93,7 +93,7 @@ test('V4 migration is pure, preserves every existing field and recovers DP insta
   const old = v4(), original = clone(old), next = E.migrate(old);
   assert(E.validate(next)); assert.deepEqual(old, original); assert.deepEqual(next.tripHistory, []);
   const { installmentsPaid, installmentsKnown, ...payment } = next.cars[0].rental.payment;
-  const preserved = clone(next); preserved.version = 4; delete preserved.tripHistory; preserved.cars[0].rental.payment = payment;
+  const preserved = clone(next); preserved.version = 4; delete preserved.tripHistory; delete preserved.finance; preserved.cars[0].rental.payment = payment;
   assert.deepEqual(preserved, old); assert.equal(installmentsPaid, 15000); assert.equal(installmentsKnown, true);
   const g = E.create(next, () => .9); g.tick(27.5);
   assert.equal(next.tripHistory[0].installmentsPaid, 60000); assert.equal(next.tripHistory[0].outcome, 'late');

@@ -1,0 +1,801 @@
+{
+  "status": "PASS",
+  "verifiedAt": "2026-12-05T06:40:56.483632+00:00",
+  "reportSHA256": "eff778e31f91a6e98294a41af4d8384e5d5415c4ddfce2437e480bffa3125f1b",
+  "sourceHashes": {
+    "index.html": "ddb491564ee4edf47ce1fe41074788770832aa23963ed090fdbbccca6735c3d6",
+    "engine.js": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66",
+    "game.js": "5d0fffabefe3e18d0e59bc316bf3df6f8420385b194ddb5ccb4691ec5d9adf2c",
+    "game.css": "66a4d01ced64a3da321934fa737eebcc53cf603764a6b563874093ba6a950c79",
+    "tests/mobile-qa.mjs": "0fce934703601e67ab04eb36fbd489a7e4a622a616de0db17555dc5df0f60eee",
+    "tests/fixtures/save-v4.cjs": "063c907ce553aea3b6d040cd498871c78c17189dbb976372a35bd339ea499b0b",
+    "tests/fixtures/save-v5.cjs": "05393b0ad530222082230772f21d7760809039d78a349bc1b77aeca1f4d04bd2"
+  },
+  "supplementalEvidenceSHA256": {
+    "legacy-comparison.json": "166b2cccf3a19ae426fbb55edc53a7310362c095de1b7b6a7d3d759940a7b59b",
+    "ui-audits.json": "30830c53b7278b7dbb95ce5e058ddfbf2b2a13815f849445114682e8eaa04be0",
+    "touch-stability.json": "9a43977bb9c296e2b117ca0ae707a3b400953f0fa9c978462540b7d1eb62d93c"
+  },
+  "fullRun": {
+    "startedAt": "2026-12-05T06:26:35.680Z",
+    "finishedAt": "2026-12-05T06:40:32.878Z",
+    "seconds": 837.198,
+    "scenarios": 20,
+    "screenshots": 115
+  },
+  "unitTests": {
+    "passed": 105,
+    "failed": 0
+  },
+  "syntaxCheck": "PASS",
+  "diffWhitespaceCheck": "PASS",
+  "sourceHashesMatch": true,
+  "allCapturesFromFinalRun": true,
+  "allErrorArraysEmpty": true,
+  "legacyCombinationsUnchanged": 168,
+  "mobileViewports": [
+    [
+      320,
+      690
+    ],
+    [
+      360,
+      780
+    ],
+    [
+      390,
+      740
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      430,
+      932
+    ]
+  ],
+  "fullHistoryTouchWidths": [
+    320,
+    360,
+    390,
+    430
+  ],
+  "migrations": 6,
+  "persistenceFlows": 2,
+  "recoveryModes": [
+    "bank-confirmation",
+    "playing",
+    "player-paused",
+    "player-paused-hidden-resized"
+  ],
+  "realCanvasBodyRaycasts": [
+    {
+      "carId": 1,
+      "width": 390,
+      "height": 844,
+      "x": 87.31936309024624,
+      "y": 430.17768572616814,
+      "DOMTarget": "CANVAS",
+      "visibleVehicleGeometry": true
+    },
+    {
+      "carId": 8,
+      "width": 390,
+      "height": 844,
+      "x": 171.555608166484,
+      "y": 644.8967092097965,
+      "DOMTarget": "CANVAS",
+      "visibleVehicleGeometry": true
+    },
+    {
+      "carId": 1,
+      "width": 360,
+      "height": 780,
+      "x": 80.60248900638115,
+      "y": 385.54863297800136,
+      "DOMTarget": "CANVAS",
+      "visibleVehicleGeometry": true
+    }
+  ],
+  "unchangedUnrelatedFiles": 36,
+  "historicalMemoryLinesPreserved": 2,
+  "runtimeWorldAndModelArtUnchanged": true,
+  "runtimeUnchangedDuringQARepair": true,
+  "excludedQaArtifacts": [
+    "failure.png"
+  ],
+  "captures": [
+    {
+      "file": "hud-navigation-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "cba7f9655c047b5519dc82afd648cfde53d1ab9484ecd4d833b107a35c354b56"
+    },
+    {
+      "file": "bank-summary-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "69b9e77725c933c855314dd6b3b5e603028fcd73833137b88dbc9075abb90f0a"
+    },
+    {
+      "file": "bank-confirm-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "4adde7a560cf75d32686ac7f9a5051ed0077335dc5b29f9091d0d1cc6e2c4960"
+    },
+    {
+      "file": "bank-savings-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "98c64f368c54a0d826e68fe48381349f29f170a4ce68da84b1aefd1940aab778"
+    },
+    {
+      "file": "bank-loan-eligibility-320.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "26e640a1159aaec137dd5689f6cd1609b719bc66d40baa333eadab3921c2f5c6"
+    },
+    {
+      "file": "bank-loans-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "d9d31caa4054f24bf2a802d88a530dcdaa55b8f180acf6526cb2ecbf9ce28671"
+    },
+    {
+      "file": "cash-records-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "2e9440411bb3c62feeae788c52435b5ab3c29afedfc5a1e631a04d311ef63032"
+    },
+    {
+      "file": "cash-records-oldest-320.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "50c84e17991e6c96f3876726e31024e992d679488939e90295b9699ee03d48d9"
+    },
+    {
+      "file": "fleet-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "a90faa4f76d16ec3e10d7b45096ba7c7f32d02428e92b8d40254a72371a853cd"
+    },
+    {
+      "file": "hud-navigation-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "305e4d84a6645368dceb51dd453e509a2dbdd524155614480366bf1abba528a2"
+    },
+    {
+      "file": "bank-summary-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "831b3fc6262bb0a657acb48e41692833da6ef87635a339e57d5c4c94a3f59211"
+    },
+    {
+      "file": "bank-confirm-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "58cc9dccc150e7e3e550a67cbcc3cc02b61c8d23978cbbe5a54f68b6cd702f37"
+    },
+    {
+      "file": "bank-savings-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "97dbfccd894943ca668994b7ac410b19041f4e5d0b210a84c48bec51341c6ee9"
+    },
+    {
+      "file": "bank-loans-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "e4948fa2cfa82636ea5be037e0cdd8936c3a034402442d88d6e33d24a9022db5"
+    },
+    {
+      "file": "cash-records-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "678d43a104adcd3af2c2b76b848e1f853ba2bae6315bdf28ef7f7297fe10b53b"
+    },
+    {
+      "file": "fleet-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "fd99df29a03035336844d729130963b507e93800d9fd7f60b3e49b19eb882753"
+    },
+    {
+      "file": "hud-navigation-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "2f954736ccad290137088dc80e390c6aa2f4de4f47bab47504c914c11fb674dd"
+    },
+    {
+      "file": "bank-summary-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "fe1a8cf1392944bbeaca83fb415c9c181689052479011aae9d3551a57d4e0aa2"
+    },
+    {
+      "file": "bank-confirm-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "3af864612be52f9549e7aca64f5ef3ffdfcc6ccf2eba5058996bec167cb9ed99"
+    },
+    {
+      "file": "bank-savings-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "e7323d0b5bc36880ae3a34ac7549318d999d58f7b3996d68df3602c077a305cd"
+    },
+    {
+      "file": "bank-loans-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "987cf4c0cede275849710495274e53af36b82008414c41941c560a0f8bbfd7fc"
+    },
+    {
+      "file": "cash-records-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "34c2f7e52dc75e0aa6b480422ac69a761a9cccd5a231f336b2e2773a30f6ad65"
+    },
+    {
+      "file": "fleet-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "7761633755d420916680e8c3e2424ed3c29f3b85aadd2eae9258275d12381c87"
+    },
+    {
+      "file": "hud-navigation-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "6e0ecc7856bc3fa69f1d2bdff45f0c7d5c36ee9ad7bab4695ddca84192a66fff"
+    },
+    {
+      "file": "bank-summary-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "2e4fbf3914685f25382192999a25a38b8f71daaab192636b47bc1d7bff7761da"
+    },
+    {
+      "file": "bank-confirm-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "da479854b914223e0f2fe8b2ef6bac8a718bdf40c431d5395e720c2a9e906ec8"
+    },
+    {
+      "file": "bank-savings-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "652a72f23b9397f3e7e3bfc01d3bdcfd297d37dc67c655edd492ce91fc2b6985"
+    },
+    {
+      "file": "bank-loans-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "6db83a93f14db05a3d726c1fa1735c382f5d9885788de5b8100b524002ba318c"
+    },
+    {
+      "file": "cash-records-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "c682574c4c93dc2dcc5a21c8a9d5b2bb239ff87770d302b0d36d83e24fc5cd2d"
+    },
+    {
+      "file": "fleet-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "1024c3ab01c6700e468c804fc4487d1395ef1a0ccba9777d53e27ff095cedb74"
+    },
+    {
+      "file": "hud-navigation-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "105808cdbc87b57595c2374a5444bae8075d5d4d2bab0073c934515bc39f42aa"
+    },
+    {
+      "file": "bank-summary-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "e0992393f2f4da92f2f89660bb71bd10b4def1c008e171c86af0695245a5a9b4"
+    },
+    {
+      "file": "bank-confirm-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "9b96b7825cffb868a06c1491ab2f0634e31e02e2a8bdb582952de9c5eb97f59e"
+    },
+    {
+      "file": "bank-savings-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "7eeb6e1afc742bb816c1088bec64524a36b4e42a84628337af5cdc4f4e16d09f"
+    },
+    {
+      "file": "bank-loans-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "cbd712e3401c6b26437e3833e37a3698c8e9b69d393d4cefcb9865dce865cefb"
+    },
+    {
+      "file": "cash-records-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "4008fad1da103090c0d20a5798fabf1536c691d4041b9c2a0dd59e6c09807f90"
+    },
+    {
+      "file": "fleet-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "06900ab7dfb84b6beec809922775bee5ebe016fd5068c04e6da9381bf174bf28"
+    },
+    {
+      "file": "bank-safe-area.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "1499809178f8cd12f0acde78f6dadbb722d3f765ca1e4e749830ea6820fa11f9"
+    },
+    {
+      "file": "bank-largest-balances.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "c37881d9daad108aa8995379d6204a9ae89f832491cb8ca104edd696ff140e11"
+    },
+    {
+      "file": "emergency-confirmation.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "7cbbb08dc0c052036f436ed5bc55b0ab8feaa53c03665c290c84b299f49ebef8"
+    },
+    {
+      "file": "emergency-auto-repayment.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "8798935f8764363f802bea08810e6740753673773ff5993ce998a01321dd114b"
+    },
+    {
+      "file": "bank-debt-cap.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "871f86c8a2d1d22a575521b7dbede12788c0419578b64437ebc3856d8b6616cc"
+    },
+    {
+      "file": "bank-v5-primary.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "c328228f41163bb891a8d043a0d264b20460c85b7dc69e93a933cd5ac09488dc"
+    },
+    {
+      "file": "bank-v5-primary-flows.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "8a47872802e0ad603eb3e69681ae2b8913af5d5f2c6644ec847b3140e19f8f57"
+    },
+    {
+      "file": "bank-v5-backup.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "23e5dc316b5ce9e227d65ac65161b1759307c558c79283252b4bd1133b6b09ff"
+    },
+    {
+      "file": "bank-v5-backup-flows.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "1b017876e753c852936490b43fc9aeef371a2e029f493c86e492be4ebb1b8370"
+    },
+    {
+      "file": "fullscreen-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "2d4c753b65c7298b5d76b2b170cf3aa96c5702adb7d77d882fceb42dcd0e194f"
+    },
+    {
+      "file": "contract-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "f0138742476154cba7052682225a598e33578db788efaeee386d726c3ac37adb"
+    },
+    {
+      "file": "contract-risk-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "f425181dde58dfe8999e36cee2d23bcaf3fabb4c7d74cb7fb3a65f5671ac7037"
+    },
+    {
+      "file": "contract-reviewed-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "d735b96093e72c169f475ed2b9941c34dcb5e3bbd49a091dc69daf258f8e306b"
+    },
+    {
+      "file": "premium-confirmation-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "c88ea290e8541a68657abf956a95668e0146b2d6bd6b67f45d4b83eefe08e99a"
+    },
+    {
+      "file": "fullscreen-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "8e304e1dd84fb6c378c2e8175c4587c5603c7be961f885bb09bd113ebcab22d5"
+    },
+    {
+      "file": "contract-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "08d384cf0f510509ebf84923abc60c6e4073c5697e60c9d381855da213bad28c"
+    },
+    {
+      "file": "contract-risk-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "c84760f2c3b49d3b9563413af3149472f73b4428bd60b41a465f8b1bfaff21a8"
+    },
+    {
+      "file": "contract-reviewed-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "11edfbed2b12bfbe97990964792de5d850f24d50124abd94397a3548dd55fa79"
+    },
+    {
+      "file": "premium-confirmation-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "797b40d17f0d334e13b1bab4e82f98f9adc3fd02f2d5e6bbd87b989f4edf0323"
+    },
+    {
+      "file": "fullscreen-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "67f460a75026e004d41f07e2f7663860f0b3e018cdf6a829a63adc4b61796d97"
+    },
+    {
+      "file": "contract-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "90851402fa81756c9cb8b0970ac0f55ea0a083579e57dc28ae090d0696f76a82"
+    },
+    {
+      "file": "contract-risk-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "90851402fa81756c9cb8b0970ac0f55ea0a083579e57dc28ae090d0696f76a82"
+    },
+    {
+      "file": "contract-reviewed-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "816f71b70241539b339ac6b093ac3d6292e3b3fa7a8a70d55432f235d8a936a1"
+    },
+    {
+      "file": "premium-confirmation-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "d429e1d6159bfdcc16583f213f79ceda1993163f0167e1565b392a95872a069d"
+    },
+    {
+      "file": "fullscreen-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "e872c1af88cc86acfbecad6f7bd6dbaac3daba7f25979bce6bd2a86dc13b585f"
+    },
+    {
+      "file": "contract-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "95dbf88bb555971e7868a4715f9d4e8839338e5ab4e3a82639ced1de95927f97"
+    },
+    {
+      "file": "contract-risk-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "95dbf88bb555971e7868a4715f9d4e8839338e5ab4e3a82639ced1de95927f97"
+    },
+    {
+      "file": "contract-reviewed-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "08e30f13080cb74ba013f1b100238ad349bd0264f8797365a04c6ffc43561ee4"
+    },
+    {
+      "file": "premium-confirmation-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "e1a857136ddae6384cad3280d613a516aa7098d85a823f5596c92abd02993e03"
+    },
+    {
+      "file": "fullscreen-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "3b6dfcba10266377295eecf33e58c6c338d24dcab1d739427c10016355da8517"
+    },
+    {
+      "file": "contract-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "db14048a7bd2b31a11c109c88a82856fe05b6ecddf00c891bf3ecf2164427fe3"
+    },
+    {
+      "file": "contract-risk-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "5451b1107ce57d5119395eaf4153146b323b166b350cf5ecb514aa4128ded9ac"
+    },
+    {
+      "file": "contract-reviewed-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "2e1c824e30c6c0d02d9431d8b4b280405f20afe9ef39d2a2438b14445f026563"
+    },
+    {
+      "file": "premium-confirmation-390-740.png",
+      "width": 390,
+      "height": 740,
+      "sha256": "4d6d15e4a8a303163b6a0eda0d2e51026e96d9c7b5ca012c33e8b6b54bd5c08d"
+    },
+    {
+      "file": "journey-active-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "34fa3e1a047fc7ee51af22c4482346dd4b9b00ba029597938a98981e7680932b"
+    },
+    {
+      "file": "journey-results-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "d6d9849ca73e64a869606eedffe6250e729038f595fe576a1cb999ff6525c137"
+    },
+    {
+      "file": "journey-active-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "61ff24ead3bc25167c37309be822b4007163ca92fd9bbb79644c1aa96e91c8b0"
+    },
+    {
+      "file": "journey-results-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "29e86182d177e9968cd751072133390128618a183fb730eaedde62d1359c3d87"
+    },
+    {
+      "file": "journey-active-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "35b10e49914926bb855ae18a2e3df283f01b52aec7dd2def592ba36d93478ad1"
+    },
+    {
+      "file": "journey-results-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "965c86ce192f242f12d595f72c88270df56f7b12a21c3fdb8e76723badad1983"
+    },
+    {
+      "file": "journey-active-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "2dd2f7f27a32587199e389d3901f5bc2b01ff3da5de6a3104c8042c65a393c4f"
+    },
+    {
+      "file": "journey-results-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "ab0b513539001ebf3a6058ac21619541b91f8e2b56a7c0ab103200152e17f154"
+    },
+    {
+      "file": "journey-empty-active-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "a4ecfa2af07f1cecb3c5ac083cbcc62fcee96c6c6a8b7bfce76eaf770732bb52"
+    },
+    {
+      "file": "journey-empty-results-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "f5ddd3077e172a9f2c6f0c3bef440753e5ebad740eed73ff1562db74294e3bfc"
+    },
+    {
+      "file": "journey-20-newest-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "7a491aa04fcaba6540ff18d3b83951ce3becf5a5754a0a361ee28e7698d8aa64"
+    },
+    {
+      "file": "journey-20-oldest-320-690.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "0cf974e12af8153c4e9a8fe520d491ccf42b0e30336589241a279b0ea4cff599"
+    },
+    {
+      "file": "journey-empty-active-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "269cf1e17e222fac1fb664eca8e6ff74c6966a35637d0addf41ca67c79342b00"
+    },
+    {
+      "file": "journey-empty-results-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "c25ecb5cc0bcfcd6e94344dbfbc7f43411f2ddacb317be9a7879c75e444e4ccf"
+    },
+    {
+      "file": "journey-20-newest-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "83f1509dd5d8ce52ef369290ff3b61184b24ffa82be205771b9c6f3d08129c80"
+    },
+    {
+      "file": "journey-20-oldest-360-780.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "0c77abe04b80be8f71bfff6497bbf020d4081f079b5921e565e98bf73fb05391"
+    },
+    {
+      "file": "journey-empty-active-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "86de6ab110f4e120c32ee4a59ba21bfd67c90215de9084842d324d04e42e95d6"
+    },
+    {
+      "file": "journey-empty-results-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "ef07b49c6e9fe8c1ba15d22d6086e77365c5aff63a20d58718428e3b309ed201"
+    },
+    {
+      "file": "journey-20-newest-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "d96a42908f7cb36b49b2b7564b9ee9879ecdf7a1eca8d91149639d325d947ee5"
+    },
+    {
+      "file": "journey-20-oldest-390-844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "4de49867f81f29dd8c6e4e4d166c9f0c321e241bc198380fc16586b5cac74502"
+    },
+    {
+      "file": "journey-empty-active-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "b0312801d6891dc0797426e781b7b2ea8e2bfba464b6126da4fd7838218f6106"
+    },
+    {
+      "file": "journey-empty-results-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "b229d5449ba1daa8e2773fe3d6d940eef8875b9800c37d273459db327f5f0703"
+    },
+    {
+      "file": "journey-20-newest-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "b004d909bbad4ec69b93a01ef090cb39db78ffbd9038bdcd5d54d50a7324c6a2"
+    },
+    {
+      "file": "journey-20-oldest-430-932.png",
+      "width": 430,
+      "height": 932,
+      "sha256": "d7e29c260523122a635c4a68535304b593f2235477a08b77c1449b12b7ba643f"
+    },
+    {
+      "file": "customer-selected.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "5c401bb82171658ddc2b2be1a7cd2bd08e3cf460cd234ddc371a445cd2d54cd0"
+    },
+    {
+      "file": "car-departing.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "8a2b88a0f352cacd1de829477f803fb6a7ad53964ec53d63f68fdffda2ba3bc2"
+    },
+    {
+      "file": "return-inspection.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "cd04cc216e16501f358315908f65efd79830c9bb4007ef6b19977499c5972b4c"
+    },
+    {
+      "file": "washing.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "30320dd06ba97290d69017a0f10d69e821ae13476a3c2765a8034981f46819ab"
+    },
+    {
+      "file": "document-check.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "18b3c3d0c6abc29c5fce32bb0c6af3a9c6ba621aeb034ae9176215b7e986f567"
+    },
+    {
+      "file": "all-eight-models.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "a4b63345dc375941fc16addfa7c1520871b9cb467a5b3f3484b1e17521e33e85"
+    },
+    {
+      "file": "shop-sigra.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "ec91ae90440964145f4d9b20c8e1fddb8ccbe7d5ae33a365b32b84727def2360"
+    },
+    {
+      "file": "premium-confirmation.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "b989eba404f7473ba5357c4433896b295f87bab9bed20af35eebea64c186a6a8"
+    },
+    {
+      "file": "premium-active-reloaded.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "37a291731ab69e6f35cf7b21d7bf87f2892bc855df443a790692f3355b243fcd"
+    },
+    {
+      "file": "journey-live-late.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "db77751de7fa05a9a45d9b1b3aeb427f2c9fdc4dc3d4273ea2009df9710bf9bd"
+    },
+    {
+      "file": "premium-late-settled.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "4a1f67c10d1d90eb468a2088f38131db1ce032d526b7fddad9a5283ff0b594b5"
+    },
+    {
+      "file": "legacy-v3-migrated.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "ec99ff376567015d1ee62656bea62f75c2bfa4a5ac109fab840f559e23763056"
+    },
+    {
+      "file": "journey-v4-active-import.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "4425ba8f1b9e78db632e6c3fd0282d14b7ecd63ab49d1142b6690071ed3f2e7c"
+    },
+    {
+      "file": "journey-v4-settled-import.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "cb61cf9920de2958bea19527cf158b4e02549074247a062199226002c6aa27a8"
+    },
+    {
+      "file": "journey-partial-old-installments.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "c3b745208eb83a4f066251ad9133035119bf11bb827d60cfa4533d7b4cdacadc"
+    },
+    {
+      "file": "storage-blocked.png",
+      "width": 320,
+      "height": 690,
+      "sha256": "fe787ee1a97398b1aa0d8044aaf3f5e35294c49d0dd66dbc14231e4c1244776a"
+    },
+    {
+      "file": "graphics-paused.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "520c875e90d264a533f605d4b7d140ff3e9da955866bd1111caffbb5f83ecd84"
+    },
+    {
+      "file": "graphics-restored.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "1fe139a07372e70cb8b828f0bc81c6ec5b4e2a01577f5f718f4bc5246ee46326"
+    },
+    {
+      "file": "graphics-restored-paused.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "bbaecccaa986583a1e4b499ecb6ca7bf4e077201831cbabb91445a187542668d"
+    },
+    {
+      "file": "graphics-recovered-touch.png",
+      "width": 360,
+      "height": 780,
+      "sha256": "7e2bb8b9e5ea9a588a10dc561ab7979d560c6b97f282597eaed1318106c3aef1"
+    }
+  ],
+  "limits": "Headless Chromium with software WebGL. No physical-device performance, Safari certification, aesthetic approval or completed deployment claim."
+}

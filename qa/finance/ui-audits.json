@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-12-05T05:56:59.246736+00:00",
+  "sourceHashes": {
+    "index.html": "ddb491564ee4edf47ce1fe41074788770832aa23963ed090fdbbccca6735c3d6",
+    "game.css": "66a4d01ced64a3da321934fa737eebcc53cf603764a6b563874093ba6a950c79",
+    "game.js": "5d0fffabefe3e18d0e59bc316bf3df6f8420385b194ddb5ccb4691ec5d9adf2c"
+  },
+  "skillReads": ["taste-skill/SKILL.md", "tastemaker/SKILL.md"],
+  "antiSlop": {
+    "command": "python3 /home/hatch/workspace/skills/tastemaker/scripts/anti_slop_scan.py index.html game.css game.js",
+    "status": "PASS_WITH_EXCEPTIONS",
+    "high": 0,
+    "medium": 4,
+    "exceptions": [
+      { "file": "game.css", "line": 170, "phrase": "unlock", "reason": "Existing .unlock class selector, not visible copy." },
+      { "file": "game.js", "line": 139, "phrase": "unlock", "reason": "Existing .unlock markup class, not visible copy." },
+      { "file": "game.js", "line": 363, "occurrences": 2, "phrase": "unlock", "reason": "Existing engine unlock method calls, not visible copy." }
+    ]
+  },
+  "motion": {
+    "command": "python3 /home/hatch/workspace/skills/tastemaker/scripts/audit_motion.py index.html game.css game.js",
+    "status": "PASS",
+    "filesScanned": 3
+  },
+  "componentCoherence": {
+    "command": "python3 /home/hatch/workspace/skills/tastemaker/scripts/check_component_coherence.py index.html game.css game.js",
+    "status": "PASS",
+    "filesScanned": 3,
+    "result": "One icon family, one motion engine, and scale tokens in use."
+  },
+  "limits": {
+    "userAestheticApproval": false,
+    "physicalDeviceTest": false,
+    "note": "Static scans and browser checks are mechanical evidence, not approval of visual taste. The existing V3 artwork, palette, and models are retained."
+  }
+}

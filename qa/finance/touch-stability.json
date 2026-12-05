@@ -1,0 +1,47 @@
+{
+  "status": "PASS (REPRODUCTION)",
+  "checkedAt": "2026-12-05T06:05:58Z",
+  "scope": "Real-clock touch selection after declining the first of two premium customers at 390x844 with reduced motion.",
+  "rootCause": "The QA helper measured customer 5 before the next world frame reindexed the queue, then sent a touchscreen tap to the stale coordinate. The event hit CANVAS, not the customer button. The later review-button timeout was a consequence of that missed selection.",
+  "before": {
+    "attempts": 5,
+    "selectedCustomer5": 1,
+    "canvasMisses": 4,
+    "exampleMeasuredCenter": [98.1, 364.8],
+    "exampleCenterAtPointerDown": [167.5, 281.7]
+  },
+  "after": {
+    "attempts": 5,
+    "selectedCustomer5": 5,
+    "canvasMisses": 0,
+    "pointerDownsOnCustomer5PerAttempt": [1, 1, 1, 1, 1]
+  },
+  "runnerAtPremiumReproductionSHA256": "c5e923664a31eb7a2a89ee93d240d81c2fde1f21f2c914b9e3a63354aa2215a2",
+  "subsequentChanges": "Only the recovery focus and body-raycast setup/checks were added after the premium reproduction. The live locator.tap helper is unchanged. Full-suite evidence must match the final source hashes below.",
+  "recoverySetup": {
+    "rootCause": "The resumed Admin sheet intercepted the projected car-center tap; after closing it, the 44px need button still covered that center at 360x780.",
+    "fix": "Touch the ordinary close button, then choose a point with both a visible vehicle-geometry intersection and a CANVAS DOM hit target. Send a real touchscreen tap and still assert that the controller selects car 1.",
+    "focusedStatus": "PASS (FOCUSED)",
+    "startedAt": "2026-12-05T06:24:29.989Z",
+    "finishedAt": "2026-12-05T06:25:17.366Z",
+    "scenarios": 4,
+    "recoveryCycles": 3,
+    "pausedPixelMeanDifference": 0,
+    "recoveredRaycastPoint": { "x": 80.60248900638115, "y": 385.54863297800136, "viewport": [360, 780], "DOMTarget": "CANVAS" }
+  },
+  "fix": {
+    "file": "tests/mobile-qa.mjs",
+    "liveTargets": "locator.tap() with stable-geometry, enabled and hit-target actionability checks; no force, synthetic click or retry of completed transactions.",
+    "frozenClockTargets": "Existing measured touchscreen.tap() and explicit clock steps are retained for static layout fixtures.",
+    "regression": "The full premium flow now explicitly asserts view.id === 5 immediately after touching the reindexed customer.",
+    "productionChangesForThisFix": false
+  },
+  "sourceHashes": {
+    "tests/mobile-qa.mjs": "0fce934703601e67ab04eb36fbd489a7e4a622a616de0db17555dc5df0f60eee",
+    "engine.js": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66",
+    "world-v3.js": "146175e46d47322b7474d0f959e7a2c668e15b4cbe3d527700c0447895bb8929"
+  },
+  "reproduceFullRegression": "npm run qa:mobile",
+  "rawTraceLocation": "/tmp/opencode/roda-premium-repro-fixed.log",
+  "limits": "Five successful focused attempts are not a full-suite PASS. The complete run is reported separately in report.json."
+}

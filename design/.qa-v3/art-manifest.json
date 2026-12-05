@@ -1,0 +1,192 @@
+{
+  "source": "V2 room and characters with V3 vehicle artwork",
+  "errors": [],
+  "renders": {
+    "scene-fullscreen.png": {
+      "anchors": {
+        "family": {
+          "x": 44.362,
+          "y": 46.303
+        },
+        "car": {
+          "x": 46.953,
+          "y": 57.73
+        },
+        "keys": {
+          "x": 59.908,
+          "y": 29.922
+        },
+        "unlock": {
+          "x": 73.211,
+          "y": 73.819
+        },
+        "wash": {
+          "x": 83.483,
+          "y": 27.251
+        },
+        "customerHead": {
+          "x": 44.362,
+          "y": 42.411
+        }
+      }
+    },
+    "car-top-silhouette-brio.png": {
+      "anchors": {}
+    },
+    "car-top-silhouette-calya.png": {
+      "anchors": {}
+    },
+    "car-top-silhouette-sigra.png": {
+      "anchors": {}
+    },
+    "car-top-silhouette-avanza.png": {
+      "anchors": {}
+    },
+    "car-top-silhouette-innova.png": {
+      "anchors": {}
+    },
+    "car-top-silhouette-fortuner.png": {
+      "anchors": {}
+    },
+    "car-top-silhouette-pajero.png": {
+      "anchors": {}
+    },
+    "car-top-silhouette-bmw.png": {
+      "anchors": {}
+    },
+    "car-brio-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-brio.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-brio.png": {
+      "anchors": {}
+    },
+    "car-calya-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-calya.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-calya.png": {
+      "anchors": {}
+    },
+    "car-sigra-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-sigra.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-sigra.png": {
+      "anchors": {}
+    },
+    "car-avanza-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-avanza.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-avanza.png": {
+      "anchors": {}
+    },
+    "car-innova-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-innova.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-innova.png": {
+      "anchors": {}
+    },
+    "car-fortuner-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-fortuner.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-fortuner.png": {
+      "anchors": {}
+    },
+    "car-pajero-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-pajero.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-pajero.png": {
+      "anchors": {}
+    },
+    "car-bmw-three-quarter.png": {
+      "anchors": {}
+    },
+    "car-top-bmw.png": {
+      "anchors": {}
+    },
+    "car-side-silhouette-bmw.png": {
+      "anchors": {}
+    }
+  },
+  "characters": {
+    "family": {
+      "left": 35.68828885490247,
+      "right": 51.61585340241198,
+      "top": 45.70360539831199,
+      "bottom": 51.98266051869329
+    },
+    "mother": {
+      "left": 15.289753871053286,
+      "right": 26.89799919634736,
+      "top": 35.15954615619696,
+      "bottom": 40.85848486165558
+    },
+    "business": {
+      "left": 45.70888143291249,
+      "right": 53.346056762741306,
+      "top": 31.900884520107503,
+      "bottom": 37.266013472497605
+    },
+    "tourist": {
+      "left": 43.384546089157936,
+      "right": 52.11733951259315,
+      "top": 38.757576360917376,
+      "bottom": 45.123136444371966
+    },
+    "wedding": {
+      "left": 19.345739783229632,
+      "right": 31.697083633983077,
+      "top": 20.1833009823623,
+      "bottom": 26.54869294598002
+    },
+    "vip": {
+      "left": 50.02123563330546,
+      "right": 58.413083338633456,
+      "top": 14.72389360778687,
+      "bottom": 19.860601544675422
+    },
+    "scammer": {
+      "left": 21.112841306719332,
+      "right": 28.014024613863263,
+      "top": 28.45287774429222,
+      "bottom": 33.39625625505038
+    },
+    "admin": {
+      "left": 52.526227676669876,
+      "right": 59.70946716615437,
+      "top": 23.36769477933926,
+      "bottom": 28.814324139662915
+    },
+    "cleaner": {
+      "left": 88.29065255830284,
+      "right": 96.99483556472697,
+      "top": 25.934036007472624,
+      "bottom": 31.345970943878086
+    },
+    "mechanic": {
+      "left": 87.94491684580044,
+      "right": 95.40687877026907,
+      "top": 39.15595263521599,
+      "bottom": 44.481982458871414
+    }
+  }
+}

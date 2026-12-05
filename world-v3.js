@@ -1,0 +1,420 @@
+'use strict';
+
+(function expose(root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory;
+  else root.RodaWorldV3 = factory(root.THREE, root.RodaVehicle3D, root.RodaCharacter3D, root.RodaCharacters, root.RodaEngine);
+})(globalThis, function worldFactory(THREE, vehicles, characters, catalog, E) {
+  const { box, mesh, bar, material, batch } = vehicles;
+  const slots = Array.from({ length: 8 }, (_, i) => Object.freeze({ x: [-6.4, 0, 6.4][i % 3], z: 1.5 + Math.floor(i / 3) * 7.6, angle: 0 }));
+  const spots = [{ x: -2.2, z: -6.8 }, { x: -5.9, z: -.4 }, { x: -7, z: -10.4 }, { x: .8, z: -3.2 }];
+  const zones = { wash: { x: 6.8, z: -15, label: 'CUCI' }, fuel: { x: 7, z: -21.5, label: 'BBM' }, service: { x: 6.8, z: -6.7, label: 'BENGKEL' } };
+  const paints = { Brio: '#ddbd3d', Calya: '#ced7d4', Sigra: '#b85443', Avanza: '#eeeedd', Innova: '#8aaba0', Fortuner: '#444f50', Pajero: '#e7e7d8', BMW: '#376b82' };
+  const v = (p) => new THREE.Vector3(p.x ?? p[0], p.y ?? p[1] ?? 0, p.z ?? p[2]);
+  const ease = (t) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
+  function curve(points) {
+    const list = points.map(v).filter((p, i, all) => !i || p.distanceTo(all[i - 1]) > .001);
+    if (list.length < 2) list.push(list[0].clone().add(new THREE.Vector3(.001, 0, 0)));
+    return new THREE.CatmullRomCurve3(list, false, 'centripetal');
+  }
+  function journey(start, home, destination) {
+    const aisle = home.z + 3.3;
+    if (destination === 'out') return { points: [start, [home.x, 0, aisle], [11.6, 0, aisle], [11.6, 0, 23.7], [18, 0, 23.7]], reverse: false };
+    const target = destination === 'home' ? home : zones[destination.slice(4)];
+    const targetAisle = target.z + 3.3;
+    const points = Math.abs(start.x) > 14
+      ? [start, [11.6, 0, 23.7], [11.6, 0, targetAisle], [target.x, 0, targetAisle]]
+      : [start, [start.x, 0, start.z + 3.1], [11.6, 0, start.z + 3.1], [11.6, 0, targetAisle], [target.x, 0, targetAisle]];
+    return { points, park: [target.x, 0, target.z], reverse: true };
+  }
+  function fitCamera(camera, width, height) {
+    // The lot continues to the viewport edges, rather than shrinking into a desktop diorama.
+    camera.position.set(3.2, 58, 38);
+    camera.lookAt(0, 0, -.5); camera.updateMatrixWorld(true);
+    const aspect = width / height;
+    const viewWidth = Math.max(23.7, 47 * aspect);
+    const viewHeight = viewWidth / aspect;
+    camera.left = -viewWidth / 2; camera.right = viewWidth / 2;
+    camera.top = viewHeight / 2; camera.bottom = -viewHeight / 2;
+    camera.updateProjectionMatrix();
+  }
+  function makeWorld(sign, tiled) {
+    const root = new THREE.Group(), structure = new THREE.Group(), ground = new THREE.Group();
+    root.add(ground, structure);
+    const blue = material('#91c7d2'), pale = material('#d2e7e5'), cream = material('#eee3bf'), coral = material('#cb7950'), white = material('#faf4d9'), steel = material('#6b9ca6');
+    box(ground, [60, .3, 90], [0, -.22, 0], tiled || material('#b6dce2'));
+    box(ground, [60, .04, 4], [0, -.02, 24], material('#86a9af'));
+    for (let x = -28; x < 30; x += 5) box(ground, [2.7, .012, .08], [x, .007, 24], white);
+    for (let x = -14; x < 15; x += 1.3) box(ground, [1.24, .18, .38], [x, .035, 21.9], Math.round(x / 1.3) % 2 ? pale : blue);
+    // A driveable gate, not a curb across the vehicle route.
+    box(ground, [4, .2, .7], [11.5, -.12, 21.9], tiled || pale);
+    for (let i = 0; i < slots.length; i++) {
+      const p = slots[i];
+      for (const side of [-1, 1]) box(ground, [.065, .014, 5.9], [p.x + side * 2.35, .005, p.z], white);
+      box(ground, [4.75, .014, .065], [p.x, .005, p.z - 2.95], white);
+      for (const dx of [-.6, .6]) box(ground, [.43, .12, .16], [p.x + dx, .06, p.z - 2.5], blue);
+    }
+    // Open-roof office, counter and waiting area match the approved V3 composition.
+    box(structure, [21, .3, .25], [-.2, .15, -23.8], blue);
+    box(structure, [21, .2, .44], [-.2, 2.5, -23.8], blue);
+    for (const x of [-10.8, 3.8, 10.6]) box(structure, [.2, 2.5, .22], [x, 1.25, -23.8], blue);
+    box(structure, [.18, .5, 23], [-10.7, .25, -12.5], blue);
+    box(structure, [.18, 1.15, 20], [3.8, .575, -13.5], blue);
+    box(structure, [.28, .08, 20], [3.8, 1.2, -13.5], pale);
+    box(structure, [.18, .7, 23], [10.7, .35, -12.5], blue);
+    box(structure, [8.8, .85, 1.2], [-2, .45, -10.3], coral);
+    box(structure, [9.2, .18, 1.45], [-2, .94, -10.3], cream);
+    box(structure, [1.3, .58, .08], [-2.6, 1.3, -10.5], steel);
+    box(structure, [1.1, .43, .09], [-2.6, 1.3, -10.43], material('#d4efed'));
+    box(structure, [.16, .2, .15], [-2.6, 1, -10.5], steel);
+    box(structure, [.7, .03, .4], [-.3, 1.045, -10.1], material('#e3c86e'));
+    box(structure, [4, .7, 1.7], [-6.7, .4, -19.5], material('#d7b86e'));
+    box(structure, [4, .72, .34], [-6.7, .9, -20.2], cream);
+    for (let i = 0; i < 3; i++) box(structure, [1.05, .23, 1.13], [-7.9 + i * 1.2, .85, -19.45], cream);
+    for (const x of [-8.6, -4.8]) box(structure, [.26, .75, 1.6], [x, .73, -19.5], cream);
+    box(structure, [2.4, .25, 1.2], [-6.4, .48, -16.1], white);
+    box(structure, [.2, .4, .6], [-7.2, .2, -16.1], pale);
+    box(structure, [.2, .4, .6], [-5.6, .2, -16.1], pale);
+    box(structure, [3.4, 1.1, 1.15], [-.8, .55, -20.2], cream);
+    box(structure, [3.6, .12, 1.3], [-.8, 1.14, -20.2], white);
+    box(structure, [1, .08, .6], [-.8, 1.25, -20.2], steel);
+    sign?.(structure, 'RENTAL MOBIL', [-1.7, 2.92, -23.6], 7.8, .85, '#fff4df', '#cb7950');
+    const facilities = new Map();
+    for (const [name, z] of Object.entries(zones)) {
+      const group = new THREE.Group(); group.position.set(z.x, 0, z.z); root.add(group);
+      box(group, [5.2, .035, name === 'fuel' ? 3 : 6.1], [0, -.002, 0], name === 'wash' ? material('#b8dedf') : pale);
+      if (name === 'fuel') {
+        box(group, [.85, 1.25, .65], [1.25, .64, -.1], cream);
+        box(group, [.9, .32, .68], [1.25, 1.43, -.1], coral);
+        box(group, [.6, .4, .025], [1.25, 1.01, .24], steel);
+        mesh(group, new THREE.TorusGeometry(.36, .035, 5, 14, Math.PI * 1.6), material('#435f63'), 1.9, .75, .1);
+      } else {
+        box(group, [5.1, .95, .75], [0, .5, -3.2], pale);
+        for (const x of [-1.65, 0, 1.65]) box(group, [1.55, .7, .025], [x, .9, -2.8], name === 'wash' ? blue : cream);
+        if (name === 'wash') {
+          for (let x = -2; x <= 2; x += .25) box(group, [.08, .018, .4], [x, .03, 2.8], steel);
+          box(group, [.8, .9, .8], [2, .46, 1], blue);
+          const hose = new THREE.TorusGeometry(.48, .035, 5, 16);
+          mesh(group, hose, steel, 2.3, .5, -.5).rotation.x = -Math.PI / 2;
+        } else {
+          box(group, [1.4, .85, .7], [1.6, .43, 1.3], coral);
+          for (let y = .2; y <= .7; y += .2) box(group, [1.2, .04, .025], [1.6, y, 1.67], cream);
+          for (const x of [-.65, .65]) box(group, [.3, .08, 3.8], [x, .07, 0], steel);
+          for (let i = 0; i < 3; i++) mesh(group, new THREE.CylinderGeometry(.36, .36, .23, 10), material('#36525b'), 2, .14 + i * .23, 2.4);
+        }
+      }
+      sign?.(group, z.label, [0, .04, name === 'fuel' ? 1.3 : -2.2], name === 'fuel' ? 1.7 : 2.8, .45, '#476d76', name === 'fuel' ? '#d2e7e5' : '#b8dedf', true);
+      batch(group);
+      const lock = new THREE.Group(); group.add(lock);
+      if (name === 'service') {
+        for (const x of [-2.2, 2.2]) bar(lock, [x, 0, 2.9], [x, .8, 2.9], .04, coral);
+        bar(lock, [-2.2, .7, 2.9], [2.2, .7, 2.9], .05, coral);
+      }
+      facilities.set(name, { group, lock });
+    }
+    function plant(x, z, scale = 1) {
+      const p = new THREE.Group(); p.position.set(x, 0, z); p.scale.setScalar(scale); structure.add(p);
+      mesh(p, new THREE.CylinderGeometry(.4, .32, .5, 8), cream, 0, .25, 0);
+      bar(p, [0, .4, 0], [0, 1.4, 0], .08, material('#a68d5d'));
+      for (const [dx, y, dz, r] of [[0, 1.6, 0, .55], [.35, 1.3, 0, .42], [-.25, 1.2, .22, .46], [0, 2, 0, .35]]) {
+        const leaf = mesh(p, new THREE.SphereGeometry(r, 7, 5), material(y > 1.5 ? '#87ac54' : '#669952'), dx, y, dz); leaf.scale.y = 1.15;
+      }
+      batch(p);
+    }
+    for (const [x, z, scale] of [[-9, -22.5, 1], [2.1, -22, 1], [-9.5, -1, .9], [9.7, -.8, .9], [-9.5, 19.5, 1], [9.7, 19.5, 1]]) plant(x, z, scale);
+    batch(ground); batch(structure);
+    return { root, facilities };
+  }
+  function create(options) {
+    const { canvas, overlay, getState, getSelection, isPaused, onPick, onError, onReady, getSaveWarning } = options;
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' }); }
+    catch { onError('HP ini belum menyediakan WebGL. Aktifkan akselerasi grafis lalu coba lagi.'); return null; }
+    renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.13;
+    const scene = new THREE.Scene(); scene.background = new THREE.Color('#b6dce2');
+    const camera = new THREE.OrthographicCamera(-12, 12, 26, -26, .1, 180);
+    scene.add(new THREE.HemisphereLight('#fff9e9', '#9cb8c0', 2.1));
+    const sun = new THREE.DirectionalLight('#fff4dd', 2.3); sun.position.set(-16, 36, -12); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 30, bottom: -30, near: .1, far: 100 });
+    sun.shadow.normalBias = .025; sun.shadow.bias = -.00015; scene.add(sun);
+    const textures = [];
+    const tile = document.createElement('canvas'); tile.width = tile.height = 256;
+    const tc = tile.getContext('2d'); tc.fillStyle = '#8dcbdc'; tc.fillRect(0, 0, 256, 256);
+    tc.strokeStyle = '#6eabbc'; tc.lineWidth = 7; tc.strokeRect(0, 0, 256, 256);
+    const tileMap = new THREE.CanvasTexture(tile); tileMap.wrapS = tileMap.wrapT = THREE.RepeatWrapping; tileMap.repeat.set(40, 60); tileMap.colorSpace = THREE.SRGBColorSpace; textures.push(tileMap);
+    const tileMaterial = material('#ffffff', { map: tileMap, roughness: .95 });
+    function sign(parent, text, position, width, height, ink, bg, floor = false) {
+      const bitmap = document.createElement('canvas'); bitmap.width = 1024; bitmap.height = 128;
+      const ctx = bitmap.getContext('2d'); ctx.fillStyle = bg; ctx.fillRect(0, 0, 1024, 128); ctx.fillStyle = ink;
+      ctx.font = 'bold 77px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 512, 66, 980);
+      const texture = new THREE.CanvasTexture(bitmap); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture);
+      const p = mesh(parent, new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }), ...position); p.castShadow = false;
+      if (floor) p.rotation.x = -Math.PI / 2;
+    }
+    const world = makeWorld(sign, tileMaterial); scene.add(world.root);
+    const cars = new Map(), customers = new Map(), staff = new Map(), tags = new Map();
+    let frame = 0, last = 0, lastDraw = 0, time = 0, started = false, lost = false, readyPending = true, destroyed = false, activeDrive = null, draws = 0;
+    let fpsFrames = 0, fpsStart = 0, measuredFPS = 0, slowFrames = 0;
+    const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
+    const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    const invisible = new THREE.MeshBasicMaterial({ visible: false });
+    const zoneHits = Object.entries(zones).map(([id, z]) => {
+      const h = mesh(scene, new THREE.BoxGeometry(5.2, 1, id === 'fuel' ? 3.2 : 6), invisible, z.x, .5, z.z); h.userData.target = { kind: 'zone', id }; return h;
+    });
+    function free(model) {
+      scene.remove(model);
+      model.traverse((p) => { p.geometry?.dispose(); if (p.isLine) p.material.dispose(); });
+      for (const m of model.userData.ownedMaterials || []) m.dispose();
+    }
+    function tag(key, target, className = '') {
+      if (tags.has(key)) return tags.get(key);
+      const element = document.createElement('button'); element.type = 'button'; element.className = `world-need ${className}`;
+      element.dataset.kind = target.kind; element.dataset.id = target.id;
+      element.innerHTML = '<span class="need-face"><svg class="icon" aria-hidden="true"><use/></svg><span></span></span>';
+      element.addEventListener('click', (event) => { event.stopPropagation(); if (!isPaused()) onPick(target); });
+      overlay.append(element);
+      const item = { element, face: element.firstElementChild, use: element.querySelector('use'), label: element.querySelector('.need-face > span'), text: '', symbol: '' };
+      tags.set(key, item); return item;
+    }
+    function setTag(item, symbol, text, point, selected = false) {
+      if (item.text !== text) { item.label.textContent = text; item.text = text; }
+      if (item.symbol !== symbol) { item.use.setAttribute('href', `#i-${symbol}`); item.symbol = symbol; }
+      item.element.classList.toggle('selected', selected); item.element.setAttribute('aria-pressed', String(selected));
+      item.element.setAttribute('aria-label', text); item.point = point; item.element.hidden = false;
+    }
+    function removeTag(key) { tags.get(key)?.element.remove(); tags.delete(key); }
+    function actor(design, id, target, point) {
+      const model = characters.build(design, id);
+      // Chibi heads and stout bodies, with separate articulated arms and legs.
+      function chibi(person) { person.userData.head.scale.setScalar(1.45); for (const c of person.userData.companions) chibi(c); }
+      chibi(model); model.scale.multiplyScalar(1.65); model.position.copy(v(point)); model.userData.target = target; scene.add(model);
+      const h = mesh(model, new THREE.BoxGeometry(design.companions.length ? 1.8 : 1, 2, 1), invisible, 0, 1, 0); h.castShadow = false;
+      return { model, design, goal: v(point), exiting: false, boarded: null, until: 0 };
+    }
+    function desired(car) { return car.status === 'rented' ? 'out' : car.status === 'care' && !['queued', 'returning'].includes(car.care.phase) ? `bay:${car.care.action}` : 'home'; }
+    function syncCars(s, dt) {
+      for (const [id, item] of cars) if (!s.cars.some((c) => c.id === id)) { if (activeDrive === item) activeDrive = null; free(item.model); cars.delete(id); removeTag(`car-${id}`); }
+      for (const [index, car] of s.cars.entries()) {
+        let item = cars.get(car.id);
+        if (!item) {
+          const model = vehicles.build({ ...car, paint: paints[car.model] }); model.scale.setScalar(1.25); model.userData.target = { kind: 'car', id: car.id };
+          const home = slots[index]; model.position.copy(v(home)); scene.add(model);
+          item = { model, home, goal: started ? 'new' : desired(car), path: null, progress: 0, car };
+          if (!started && item.goal === 'out') model.visible = false;
+          if (!started && item.goal.startsWith('bay:')) model.position.copy(v(zones[car.care.action]));
+          if (started) { model.position.set(18, 0, 23.7); model.rotation.y = -Math.PI / 2; }
+          cars.set(car.id, item);
+        }
+        item.car = car; item.want = desired(car);
+        if (!item.path && item.goal !== item.want && !activeDrive && !isPaused()) {
+          if (item.want === 'out' && item.goal === 'out') continue;
+          if (!item.model.visible) { item.model.visible = true; item.model.position.set(18, 0, 23.7); }
+          const j = journey(item.model.position.clone(), item.home, item.want);
+          item.path = { curve: curve(j.points), park: j.park, goal: item.want, from: time, duration: reduced.matches ? .001 : 1.45, phase: 'drive' };
+          activeDrive = item;
+        }
+        let distance = 0;
+        if (item.path) {
+          const p = item.path, progress = Math.min(1, (time - p.from) / p.duration);
+          const point = p.curve.getPointAt(ease(progress)); distance = item.model.position.distanceTo(point);
+          const tangent = p.curve.getTangentAt(Math.min(.99999, ease(progress)));
+          item.model.position.copy(point);
+          const yaw = Math.atan2(tangent.x, tangent.z) + (p.phase === 'park' ? Math.PI : 0);
+          const turn = Math.atan2(Math.sin(yaw - item.model.rotation.y), Math.cos(yaw - item.model.rotation.y));
+          item.model.rotation.y += turn * Math.min(1, dt * 18);
+          if (progress >= 1) {
+            if (p.park && p.phase === 'drive') {
+              p.curve = curve([point, p.park]); p.from = time; p.duration = reduced.matches ? .001 : .65; p.phase = 'park';
+            } else {
+              item.goal = p.goal; item.path = null; activeDrive = null;
+              item.model.rotation.y = item.goal === 'out' ? Math.PI / 2 : 0;
+              if (item.goal === 'out') item.model.visible = false;
+            }
+          }
+        }
+        const selection = getSelection();
+        const request = s.requests.find((r) => r.id === selection.requestId);
+        const match = request && E.cleared(request) && E.suitability(car, request).ok;
+        vehicles.update(item.model, car, distance, Boolean(match || selection.carId === car.id));
+        item.model.userData.selection.material.color.set(selection.carId === car.id ? '#b6532e' : '#e7b447');
+        const label = tag(`car-${car.id}`, { kind: 'car', id: car.id }, 'car-need');
+        const symbol = car.needsInspection ? 'inspect' : car.status === 'care' ? E.CARE[car.care.action].icon : 'car';
+        const copy = car.needsInspection ? `${car.model} · periksa` : car.status === 'care' ? `${car.model} · ${car.care.phase === 'queued' ? 'antre' : E.CARE[car.care.action].label}` : car.model;
+        setTag(label, symbol, copy, [item.model.position.x, .1, item.model.position.z + 2.7], selection.carId === car.id);
+        label.element.hidden = !item.model.visible || Boolean(item.path) || car.status === 'rented';
+        label.element.classList.toggle('attention', car.needsInspection || (!E.ready(car) && car.status === 'idle'));
+        label.element.classList.toggle('match', Boolean(match));
+      }
+    }
+    function syncActors(s, dt) {
+      for (const [index, request] of s.requests.entries()) {
+        const design = catalog.forRequest(request), spot = spots[index];
+        let item = customers.get(request.id);
+        if (!item) { item = actor(design, request.id, { kind: 'customer', id: request.id }, started ? [-11.5, 0, -1] : spot); customers.set(request.id, item); }
+        item.goal.copy(v(spot));
+        const moving = item.model.position.distanceTo(item.goal) > .04;
+        if (!isPaused()) item.model.position.lerp(item.goal, reduced.matches ? 1 : Math.min(1, dt * 3));
+        item.model.rotation.y = moving ? Math.atan2(item.goal.x - item.model.position.x, item.goal.z - item.model.position.z) : .15;
+        characters.animate(item.model, time, { walking: moving, patience: request.patience, maxPatience: request.maxPatience, reducedMotion: reduced.matches });
+        const need = E.NEEDS[request.persona], label = tag(`customer-${request.id}`, { kind: 'customer', id: request.id });
+        const copy = request.verification === 'rejected' ? 'Dokumen tak cocok' : request.verification === 'pending' ? 'Cek dokumen' : need.label;
+        setTag(label, request.verification === 'verified' ? need.icon : 'document', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z], getSelection().requestId === request.id);
+        label.element.dataset.role = request.persona; label.element.classList.toggle('urgent', request.patience < 15);
+        label.element.style.setProperty('--patience', request.patience / request.maxPatience);
+        label.element.setAttribute('aria-label', `${design.label}: ${copy}. ${Math.ceil(request.patience)} detik. Tap pilih pelanggan.`);
+      }
+      for (const [id, item] of customers) if (!s.requests.some((r) => r.id === id)) {
+        if (!item.exiting) { item.exiting = true; item.until = time + 1; item.goal = item.boarded ? cars.get(item.boarded)?.model.position.clone() || v([12, 0, -1]) : v([-12, 0, -1]); }
+        if (!isPaused()) item.model.position.lerp(item.goal, reduced.matches ? 1 : Math.min(1, dt * 3));
+        characters.animate(item.model, time, { walking: true, reducedMotion: reduced.matches });
+        const label = tags.get(`customer-${id}`);
+        if (label) setTag(label, item.boarded ? 'key' : 'clock', item.boarded ? 'Ambil kunci' : 'Pulang dulu', [item.model.position.x, 3.4, item.model.position.z]);
+        if (time > item.until || reduced.matches) { free(item.model); customers.delete(id); removeTag(`customer-${id}`); }
+      }
+      for (const role of ['admin', 'cleaner', 'mechanic']) {
+        const design = catalog.designs[role];
+        const home = role === 'admin' ? [-1.3, 0, -12.1] : role === 'cleaner' ? [9.1, 0, -13.4] : [9, 0, -5.3];
+        let item = staff.get(role);
+        if (!item) { item = actor(design, 21 + staff.size, { kind: 'staff', id: role }, home); staff.set(role, item); }
+        const action = role === 'cleaner' ? 'wash' : role === 'mechanic' ? 'service' : 'fuel';
+        const job = s.cars.find((c) => c.status === 'care' && c.care.action === action && c.care.phase === 'working');
+        const car = job && cars.get(job.id);
+        item.goal.copy(car && !car.path ? car.model.position.clone().add(new THREE.Vector3(1.8, 0, .2)) : v(home));
+        const moving = item.model.position.distanceTo(item.goal) > .12;
+        if (!isPaused()) item.model.position.lerp(item.goal, reduced.matches ? 1 : Math.min(1, dt * 2.8));
+        item.model.rotation.y = job ? -Math.PI / 2 : -.25;
+        characters.animate(item.model, time, { walking: moving, working: Boolean(job && !moving), reducedMotion: reduced.matches });
+        const label = tag(`staff-${role}`, { kind: 'staff', id: role }, 'staff-need');
+        let copy = job ? `${E.CARE[action].working} · ${Math.ceil(job.timer)} dtk` : role === 'admin' ? 'Siap serah kunci' : role === 'cleaner' ? 'Cuci mobil' : s.zones.service ? 'Inspeksi mobil' : 'Buka bengkel';
+        if (role === 'admin' && getSaveWarning?.()) copy = 'Simpan tak tersedia';
+        setTag(label, role === 'admin' ? getSaveWarning?.() ? 'info' : 'key' : role === 'cleaner' ? 'wash' : 'tool', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z]);
+        label.element.dataset.role = role;
+      }
+    }
+    const foam = new THREE.Group(); scene.add(foam);
+    const foamMaterial = material('#f3fcf5', { transparent: true, opacity: .72 });
+    for (let i = 0; i < 12; i++) { const b = mesh(foam, new THREE.SphereGeometry(.08 + i % 3 * .035, 6, 4), foamMaterial); b.castShadow = false; }
+    function effects(s) {
+      const washing = s.cars.find((c) => c.care?.action === 'wash' && c.care.phase === 'working');
+      const car = washing && cars.get(washing.id);
+      foam.visible = Boolean(car && !car.path);
+      if (foam.visible) foam.children.forEach((b, i) => b.position.set(car.model.position.x + Math.sin(i * 3 + time) * 1.1, .5 + (time * .5 + i * .14) % 1.7, car.model.position.z + Math.cos(i * 4) * 1.8));
+      world.facilities.get('service').lock.visible = !s.zones.service;
+      const expansion = tag('zone-expansion', { kind: 'zone', id: 'expansion' }, 'unlock-need');
+      setTag(expansion, 'plus', 'Perluas lot', [6.4, .2, 16.7]); expansion.element.hidden = s.zones.expansion;
+    }
+    function placeLabels() {
+      const occupied = [], projected = [], width = canvas.clientWidth, height = canvas.clientHeight;
+      for (const item of tags.values()) {
+        if (item.element.hidden || !item.point) continue;
+        const p = v(item.point).project(camera);
+        const w = item.element.offsetWidth || 100, h = (item.face.offsetHeight || 28) + 7;
+        const x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2;
+        item.element.hidden = p.z < -1 || p.z > 1 || y < 2 || y > height + 20;
+        if (item.element.hidden) continue;
+        projected.push({ item, x, y, w, h });
+      }
+      projected.sort((a, b) => a.y - b.y);
+      for (const entry of projected) {
+        const { item, x: anchorX, y: anchorY, w, h } = entry;
+        let best = null;
+        // Search locally, never shove a need several characters away from its owner.
+        for (const dy of [0, -12, 12, -24, 24]) for (const dx of [0, -16, 16, -32, 32, -48, 48]) {
+          const x = Math.max(w / 2 + 5, Math.min(width - w / 2 - 5, anchorX + dx));
+          const y = Math.max(h + 8, Math.min(height - 8, anchorY + dy));
+          let overlap = 0;
+          for (const o of occupied) {
+            const ix = (o.w + w) / 2 + 3 - Math.abs(o.x - x);
+            const iy = (o.h + h) / 2 + 2 - Math.abs(o.y - y);
+            if (ix > 0 && iy > 0) overlap += ix * iy;
+          }
+          const cost = overlap * 10000 + (x - anchorX) ** 2 + (y - anchorY) ** 2 * 1.5;
+          if (!best || cost < best.cost) best = { x, y, w, h, cost };
+        }
+        occupied.push(best);
+        item.face.style.setProperty('--tail', `${Math.max(9, Math.min(w - 9, w / 2 + anchorX - best.x))}px`);
+        item.element.style.transform = `translate(${best.x.toFixed(1)}px,${best.y.toFixed(1)}px) translate(-50%,-100%)`;
+      }
+    }
+    function resize() {
+      const width = canvas.clientWidth || 390, height = canvas.clientHeight || 844;
+      if (!lost) renderer.setSize(width, height, false);
+      fitCamera(camera, width, height); invalidate();
+    }
+    function draw(now) {
+      frame = 0;
+      if (destroyed || lost || document.hidden) { last = 0; return; }
+      if (now - lastDraw < 32) { frame = requestAnimationFrame(draw); return; }
+      // Transfers must keep up with the simulation even when WebGL renders below 10 FPS.
+      const elapsed = last ? Math.min(.5, (now - last) / 1000) : 0;
+      const dt = isPaused() ? 0 : elapsed; time += dt; last = now; lastDraw = now;
+      const s = getState(); syncCars(s, dt); syncActors(s, dt); effects(s); placeLabels();
+      try { renderer.render(scene, camera); }
+      catch { lost = true; readyPending = true; last = 0; onError('Grafis belum berhasil dimuat. Progres diamankan. Coba muat ulang.'); return; }
+      // A restored event alone does not prove that Three.js submitted a new frame.
+      if (renderer.getContext().isContextLost()) { last = 0; return; }
+      if (renderer.info.render.calls > 0) {
+        draws++; started = true;
+        if (readyPending) { readyPending = false; onReady(); }
+      }
+      fpsFrames++; if (!fpsStart) fpsStart = now;
+      if (now - fpsStart > 2000) { measuredFPS = Math.round(fpsFrames * 1000 / (now - fpsStart)); fpsFrames = 0; fpsStart = now; }
+      // Reduce fill rate, not simulation fidelity, on sustained slow devices.
+      if (elapsed > .06) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1);
+      if (slowFrames > 35 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); resize(); slowFrames = 0; }
+      if (!isPaused() || readyPending) frame = requestAnimationFrame(draw);
+      else last = 0;
+    }
+    function invalidate() { if (!frame && !destroyed && !lost) frame = requestAnimationFrame(draw); }
+    function pick(x, y) {
+      if (isPaused() || lost) return null;
+      const rect = canvas.getBoundingClientRect(); if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
+      pointer.set((x - rect.left) / rect.width * 2 - 1, -(y - rect.top) / rect.height * 2 + 1); raycaster.setFromCamera(pointer, camera); scene.updateMatrixWorld(true);
+      const models = [...cars.values()].filter((i) => i.model.visible && !i.path && i.car.status !== 'rented').concat([...customers.values()].filter((i) => !i.exiting), [...staff.values()]).map((i) => i.model);
+      for (const hit of raycaster.intersectObjects([...models, ...zoneHits], true)) {
+        let node = hit.object; while (node && !node.userData.target) node = node.parent;
+        if (node) return node.userData.target;
+      }
+      return null;
+    }
+    function reset() {
+      for (const collection of [cars, customers, staff]) { for (const item of collection.values()) free(item.model); collection.clear(); }
+      for (const key of [...tags.keys()]) removeTag(key);
+      activeDrive = null; started = false; time = 0; last = 0; invalidate();
+    }
+    const observer = new ResizeObserver(resize); observer.observe(canvas);
+    function contextLost(event) {
+      event.preventDefault(); lost = true; readyPending = true; last = 0;
+      cancelAnimationFrame(frame); frame = 0; onError('Grafis terhenti. Progres diamankan dan permainan dijeda.');
+    }
+    function restored() {
+      lost = false; readyPending = true; last = 0; lastDraw = 0;
+      fpsFrames = 0; fpsStart = 0; measuredFPS = 0; slowFrames = 0;
+      // CPU-side textures survive, but shadow render targets belong to the old context.
+      for (const texture of textures) texture.needsUpdate = true;
+      sun.shadow.dispose(); sun.shadow.map = null; sun.shadow.mapPass = null;
+      sun.shadow.needsUpdate = true; renderer.shadowMap.needsUpdate = true;
+      renderer.setRenderTarget(null); resize();
+    }
+    function visible() {
+      last = 0;
+      if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+      else invalidate();
+    }
+    canvas.addEventListener('webglcontextlost', contextLost); canvas.addEventListener('webglcontextrestored', restored);
+    document.addEventListener('visibilitychange', visible); reduced.addEventListener('change', invalidate);
+    resize();
+    return { invalidate, pick, reset, board(id, carId) { const c = customers.get(id); if (c) c.boarded = carId; },
+      inspect() { return { scene, camera, renderer, cars, customers, staff, time, draws, fps: measuredFPS, lost, ready: !lost && !readyPending, activeDrive }; },
+      dispose() {
+        if (destroyed) return;
+        destroyed = true; cancelAnimationFrame(frame); observer.disconnect(); reset();
+        canvas.removeEventListener('webglcontextlost', contextLost); canvas.removeEventListener('webglcontextrestored', restored); document.removeEventListener('visibilitychange', visible); reduced.removeEventListener('change', invalidate);
+        const materials = new Set(); scene.traverse((p) => { p.geometry?.dispose(); if (p.material) materials.add(p.material); }); materials.forEach((m) => m.dispose()); textures.forEach((t) => t.dispose()); sun.shadow.dispose(); renderer.dispose(); overlay.replaceChildren();
+      }
+    };
+  }
+  return { create, makeWorld, fitCamera, journey, curve, ease, layout: { slots, spots, zones }, paints };
+});

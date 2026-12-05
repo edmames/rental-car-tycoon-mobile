@@ -1,0 +1,352 @@
+'use strict';
+
+// The simulation has no DOM, clock, storage or renderer dependency.
+(function expose(root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.RodaEngine = api;
+})(globalThis, function engineFactory() {
+  const VERSION = 3;
+  const DAY_SECONDS = 180;
+  const MAX_CARS = 8;
+  const RESERVE = 100000;
+  const MODELS = {
+    Brio: { type: 'city', seats: 5, bags: 1, comfort: 1, price: 680000, rate: 180000 },
+    Calya: { type: 'city', seats: 7, bags: 1, comfort: 1, price: 790000, rate: 195000 },
+    Sigra: { type: 'city', seats: 7, bags: 1, comfort: 1, price: 760000, rate: 190000 },
+    Avanza: { type: 'mpv', seats: 7, bags: 3, comfort: 2, price: 1100000, rate: 275000 },
+    Innova: { type: 'mpv', seats: 7, bags: 4, comfort: 3, price: 1550000, rate: 340000 },
+    Fortuner: { type: 'suv', seats: 7, bags: 3, comfort: 3, price: 2150000, rate: 420000 },
+    Pajero: { type: 'suv', seats: 7, bags: 3, comfort: 3, price: 2200000, rate: 430000 },
+    BMW: { type: 'suv', seats: 5, bags: 2, comfort: 4, price: 2600000, rate: 520000 }
+  };
+  const NEEDS = {
+    mudik: { label: '7 kursi + bagasi', icon: 'luggage', seats: 7, bags: 2, comfort: 1, clean: 65, fuel: 40, condition: 60, hours: 6 },
+    school: { label: 'Antar sekolah', icon: 'school', seats: 4, bags: 0, comfort: 1, clean: 65, fuel: 35, condition: 60, hours: 4 },
+    business: { label: 'Rapat tepat waktu', icon: 'clock', seats: 3, bags: 1, comfort: 2, clean: 80, fuel: 50, condition: 75, hours: 4 },
+    tourist: { label: 'Wisata 8 jam', icon: 'camera', seats: 4, bags: 1, comfort: 1, clean: 70, fuel: 65, condition: 70, hours: 8 },
+    wedding: { label: 'Mobil bersih', icon: 'sparkle', seats: 4, bags: 1, comfort: 2, clean: 95, fuel: 50, condition: 85, hours: 6 },
+    vip: { label: 'VIP prioritas', icon: 'star', seats: 4, bags: 2, comfort: 3, clean: 90, fuel: 65, condition: 90, hours: 4 },
+    scammer: { label: 'Cek dokumen', icon: 'document', seats: 4, bags: 1, comfort: 1, clean: 65, fuel: 35, condition: 55, hours: 4 }
+  };
+  const CARE = {
+    wash: { label: 'Cuci', working: 'Mencuci', icon: 'wash', stat: 'clean', cost: 25000, duration: 5 },
+    fuel: { label: 'Isi BBM', working: 'Isi BBM', icon: 'fuel', stat: 'fuel', cost: 55000, duration: 4 },
+    service: { label: 'Servis', working: 'Servis', icon: 'tool', stat: 'condition', cost: 95000, duration: 7 }
+  };
+  const ZONES = {
+    wash: { label: 'Area cuci', cost: 0, trips: 0 },
+    fuel: { label: 'Pom mini', cost: 0, trips: 0 },
+    service: { label: 'Bengkel', cost: 180000, trips: 0 },
+    expansion: { label: 'Lot +3 mobil', cost: 650000, trips: 3 },
+    premium: { label: 'Armada premium', cost: 450000, trips: 6 }
+  };
+  const TEAM = {
+    cleaner: { label: 'Petugas cuci', cost: 240000, action: 'wash' },
+    mechanic: { label: 'Mekanik', cost: 360000, action: 'service' },
+    ads: { label: 'Iklan lokal', cost: 200000, action: null }
+  };
+  const NAMES = ['Nadia Prameswari', 'Bima Saputra', 'Rani Kusuma', 'Dimas Pratama', 'Putri Maharani', 'Fajar Ramadhan', 'Salma Utami', 'Bagas Wicaksono', 'Tania Larasati', 'Agung Permana', 'Alya Safitri', 'Reza Mahendra'];
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+  const capacity = (s) => s.zones.expansion ? 8 : 5;
+  const spec = (car) => MODELS[car.model];
+  const goal = (s) => Math.min(3500000, 900000 + (s.day - 1) * 125000);
+  const clock = (s) => {
+    const minute = 480 + Math.floor(s.elapsed / DAY_SECONDS * 720);
+    return `${String(Math.floor(minute / 60)).padStart(2, '0')}.${String(minute % 60).padStart(2, '0')}`;
+  };
+  function createCar(model, id) {
+    return { id, model, type: MODELS[model].type, plate: `B ${1284 + id * 173} RDA`, clean: 100, fuel: 100, condition: 100, status: 'idle', needsInspection: false, timer: 0, duration: 0, rental: null, care: null, lastReport: null };
+  }
+  function request(id, persona, options = {}) {
+    const need = NEEDS[persona];
+    return { id, persona, name: NAMES[(id - 1) % NAMES.length], hours: need.hours, payout: Math.round((persona === 'mudik' ? 275000 : persona === 'business' || persona === 'wedding' ? 300000 : persona === 'vip' ? 460000 : 185000) * need.hours / 4), patience: 85, maxPatience: 85, verification: 'verified', documents: { identity: `RDA-${1000 + id}`, contract: `RDA-${1000 + id}` }, ...options };
+  }
+  function createState() {
+    const returned = createCar('Calya', 3);
+    Object.assign(returned, { clean: 43, fuel: 28, condition: 78, needsInspection: true, lastReport: 'Kembali dari bandara' });
+    const sigra = createCar('Sigra', 4);
+    Object.assign(sigra, { clean: 88, fuel: 18, condition: 92, needsInspection: true, lastReport: 'Kembali dari antar sekolah' });
+    return { version: VERSION, cash: 1250000, rating: 4.8, debt: 0, day: 1, elapsed: 0, dayRevenue: 0, dayExpenses: 0, totalRevenue: 0, totalTrips: 0, missed: 0, nextCarId: 6, nextBookingId: 4, nextLedgerId: 2, spawnIn: 18, tutorialDone: false, zones: { wash: true, fuel: true, service: false, expansion: false, premium: false }, upgrades: { cleaner: 0, mechanic: 0, ads: 0 }, cars: [createCar('Brio', 1), createCar('Avanza', 2), returned, sigra, createCar('Innova', 5)], requests: [request(1, 'school'), request(2, 'mudik'), request(3, 'scammer', { verification: 'pending', documents: { identity: 'RDA-1003', contract: 'RDA-2081' } })], ledger: [{ id: 1, amount: 1250000, label: 'Modal awal', kind: 'capital', day: 1, time: '08.00' }] };
+  }
+  function cleared(r) { return r.verification === 'verified'; }
+  function ready(car) { return car.status === 'idle' && !car.needsInspection && car.clean >= 65 && car.fuel >= 35 && car.condition >= 55; }
+  function suitability(car, r, checkAvailability = true) {
+    if (!car || !r) return { ok: false, reason: 'Pilihan tidak tersedia' };
+    if (checkAvailability && car.status !== 'idle') return { ok: false, reason: 'Mobil masih dipakai' };
+    if (checkAvailability && car.needsInspection) return { ok: false, reason: 'Periksa mobil kembali dulu' };
+    const m = spec(car), n = NEEDS[r.persona];
+    if (m.seats < n.seats) return { ok: false, reason: `Butuh ${n.seats} kursi` };
+    if (m.bags < n.bags) return { ok: false, reason: 'Bagasi kurang lapang' };
+    if (m.comfort < n.comfort) return { ok: false, reason: 'Butuh kelas lebih nyaman' };
+    if (checkAvailability) {
+      for (const [key, label] of [['clean', 'Kebersihan'], ['fuel', 'BBM'], ['condition', 'Kondisi']]) {
+        if (car[key] < n[key]) return { ok: false, reason: `${label} min. ${n[key]}%` };
+      }
+    }
+    return { ok: true, reason: 'Cocok' };
+  }
+  function findCar(s, r) { return s.cars.filter((c) => suitability(c, r).ok).sort((a, b) => spec(a).rate - spec(b).rate)[0]; }
+  function validate(s) {
+    const num = (v, lo = 0, hi = 1e12) => Number.isFinite(v) && v >= lo && v <= hi;
+    const int = (v, lo = 0, hi = 1e12) => Number.isInteger(v) && num(v, lo, hi);
+    const text = (v, max = 140) => typeof v === 'string' && v.length > 0 && v.length <= max;
+    if (!s || s.version !== VERSION || !int(s.cash) || !num(s.rating, 1, 5) || !int(s.debt, 0, 1500000) || !int(s.day, 1, 100000) || !num(s.elapsed, 0, DAY_SECONDS - 1e-8)) return false;
+    if (!['dayRevenue', 'dayExpenses', 'totalRevenue', 'totalTrips', 'missed'].every((k) => int(s[k]))) return false;
+    if (!['nextCarId', 'nextBookingId', 'nextLedgerId'].every((k) => int(s[k], 1, 1e9))) return false;
+    if (!num(s.spawnIn, 0, 60) || typeof s.tutorialDone !== 'boolean' || !s.zones || !s.upgrades) return false;
+    if (!Object.keys(ZONES).every((k) => typeof s.zones[k] === 'boolean') || !s.zones.wash || !s.zones.fuel) return false;
+    if (!Object.keys(TEAM).every((k) => int(s.upgrades[k], 0, 3))) return false;
+    if (!Array.isArray(s.cars) || s.cars.length < 1 || s.cars.length > capacity(s)) return false;
+    const carIds = new Set(), busy = new Set();
+    for (const c of s.cars) {
+      if (!c || !int(c.id, 1) || carIds.has(c.id) || !own(MODELS, c.model) || c.type !== spec(c).type || !text(c.plate, 24)) return false;
+      carIds.add(c.id);
+      if (!['clean', 'fuel', 'condition'].every((k) => num(c[k], 0, 100)) || typeof c.needsInspection !== 'boolean') return false;
+      if (!['idle', 'rented', 'care', 'inspecting'].includes(c.status) || !num(c.timer, 0, 120) || !num(c.duration, 0, 120)) return false;
+      if (c.lastReport !== null && !text(c.lastReport)) return false;
+      if (c.status === 'idle' && (c.timer !== 0 || c.duration !== 0 || c.rental !== null || c.care !== null)) return false;
+      if (c.status === 'rented') {
+        const r = c.rental;
+        if (!r || c.care !== null || !text(r.name, 60) || !int(r.payout, 1, 1e8) || !own(NEEDS, r.persona) || ![4, 6, 8].includes(r.hours) || typeof r.prime !== 'boolean') return false;
+      } else if (c.rental !== null) return false;
+      if (c.status === 'care') {
+        if (!c.care || !own(CARE, c.care.action) || !s.zones[c.care.action] || typeof c.care.automatic !== 'boolean' || !['queued', 'moving', 'working', 'returning'].includes(c.care.phase) || c.needsInspection) return false;
+        if (c.care.phase !== 'queued') {
+          if (busy.has(c.care.action)) return false;
+          busy.add(c.care.action);
+        }
+      } else if (c.care !== null) return false;
+      if (c.status === 'care' && c.care.phase === 'queued') { if (c.timer !== 0) return false; }
+      else if (c.status !== 'idle' && (c.timer <= 0 || c.duration <= 0 || c.timer > c.duration)) return false;
+      if (c.status === 'inspecting' && !c.needsInspection) return false;
+    }
+    if (s.nextCarId <= Math.max(...carIds)) return false;
+    if (!Array.isArray(s.requests) || s.requests.length > 4) return false;
+    const ids = new Set();
+    for (const r of s.requests) {
+      if (!r || !int(r.id, 1) || ids.has(r.id) || !own(NEEDS, r.persona) || !text(r.name, 60) || !int(r.payout, 1, 1e8) || ![4, 6, 8].includes(r.hours)) return false;
+      ids.add(r.id);
+      if (!num(r.maxPatience, 1, 180) || !num(r.patience, .000001, r.maxPatience) || !['pending', 'verified', 'rejected'].includes(r.verification)) return false;
+      if (!r.documents || !text(r.documents.identity, 24) || !text(r.documents.contract, 24)) return false;
+      if (r.verification === 'verified' && r.documents.identity !== r.documents.contract) return false;
+    }
+    if (s.nextBookingId <= Math.max(0, ...ids) || !Array.isArray(s.ledger) || s.ledger.length > 40) return false;
+    const entries = new Set();
+    for (const l of s.ledger) {
+      if (!l || !int(l.id, 1) || entries.has(l.id) || !Number.isInteger(l.amount) || !num(Math.abs(l.amount), 1) || !text(l.label) || !int(l.day, 1, s.day) || !/^\d{2}\.\d{2}$/.test(l.time) || !['capital', 'rental', 'care', 'upgrade', 'bonus', 'loan', 'repayment'].includes(l.kind)) return false;
+      entries.add(l.id);
+    }
+    return s.nextLedgerId > Math.max(0, ...entries);
+  }
+  function migrate(old) {
+    if (!old || old.version !== 1 || !Number.isInteger(old.cash) || old.cash < 0 || !Array.isArray(old.cars) || !old.cars.length || old.cars.length > 8) return null;
+    const s = createState();
+    s.cash = old.cash; s.rating = clamp(Number(old.rating) || 4.8, 1, 5);
+    s.day = Number.isInteger(old.day) && old.day > 0 ? old.day : 1;
+    s.totalTrips = Number.isInteger(old.totalTrips) && old.totalTrips >= 0 ? old.totalTrips : 0;
+    s.totalRevenue = Number.isInteger(old.totalRevenue) && old.totalRevenue >= 0 ? old.totalRevenue : 0;
+    s.cars = old.cars.map((c, i) => {
+      const model = own(MODELS, c.model) ? c.model : { city: 'Brio', mpv: 'Avanza', suv: 'Fortuner' }[c.type] || 'Brio';
+      const car = createCar(model, i + 1);
+      for (const key of ['clean', 'fuel', 'condition']) car[key] = clamp(Number(c[key]) || 0, 0, 100);
+      car.needsInspection = c.status !== 'idle';
+      // Preserve paid outstanding fares; old care is already paid, so restore its stat.
+      if (c.status === 'rented' && c.rental && Number.isInteger(c.rental.payout) && c.rental.payout > 0) {
+        Object.assign(car, { status: 'rented', needsInspection: false, duration: 32, timer: clamp(Number(c.timer) || 1, .1, 32), rental: { name: String(c.rental.name || 'Pelanggan').slice(0, 60), payout: c.rental.payout, prime: Boolean(c.rental.prime), persona: 'school', hours: 8 } });
+      } else if (c.status === 'care' && own(CARE, c.care?.action)) car[CARE[c.care.action].stat] = 100;
+      return car;
+    });
+    s.nextCarId = s.cars.length + 1;
+    s.zones.expansion = s.cars.length > 5;
+    s.zones.service = Boolean(old.upgrades?.mechanic);
+    s.zones.premium = s.cars.some((c) => spec(c).comfort >= 3);
+    for (const k of Object.keys(TEAM)) s.upgrades[k] = clamp(Math.floor(Number(old.upgrades?.[k]) || 0), 0, 3);
+    s.tutorialDone = Boolean(old.tutorialDone);
+    return validate(s) ? s : null;
+  }
+
+  function create(initial = createState(), random = Math.random) {
+    if (!validate(initial)) throw new Error('Simpanan rental tidak valid');
+    let s = initial;
+    const events = [];
+    const emit = (kind, data = {}) => events.push({ kind, ...data });
+    const result = (ok, message) => ({ ok, message });
+    const rng = () => clamp(random(), 0, .999999);
+    const pick = (a) => a[Math.floor(rng() * a.length)];
+    function log(amount, label, kind) {
+      if (!amount) return;
+      s.ledger.unshift({ id: s.nextLedgerId++, amount, label, kind, day: s.day, time: clock(s) });
+      s.ledger.length = Math.min(40, s.ledger.length);
+    }
+    function spend(cost, label, kind = 'upgrade', reserve = 0) {
+      if (s.cash < cost + reserve) return false;
+      s.cash -= cost; s.dayExpenses += cost; log(-cost, label, kind); return true;
+    }
+    const careCost = (action) => action === 'wash' && s.upgrades.cleaner ? 18000 : action === 'service' && s.upgrades.mechanic ? 85000 : CARE[action].cost;
+    function dispatch(id, carId) {
+      const r = s.requests.find((r) => r.id === id), c = s.cars.find((c) => c.id === carId);
+      if (!r || !c) return result(false, 'Pelanggan atau mobil sudah tidak tersedia');
+      if (!cleared(r)) return result(false, 'Cek KTP dan kontrak dulu');
+      const fit = suitability(c, r);
+      if (!fit.ok) return result(false, fit.reason);
+      c.status = 'rented'; c.duration = r.hours * 4; c.timer = c.duration;
+      c.rental = { name: r.name, payout: r.payout, hours: r.hours, persona: r.persona, prime: c.clean >= 85 && c.fuel >= 65 && c.condition >= 80 };
+      s.requests = s.requests.filter((q) => q.id !== id); s.tutorialDone = true;
+      emit('departed', { carId: c.id, requestId: r.id, name: r.name });
+      return result(true, `${c.model} berangkat · ${r.hours} jam sewa`);
+    }
+    function verify(id) {
+      const r = s.requests.find((r) => r.id === id);
+      if (!r || r.verification !== 'pending') return result(false, 'Dokumen sudah diperiksa');
+      r.verification = r.documents.identity === r.documents.contract ? 'verified' : 'rejected';
+      return result(true, r.verification === 'verified' ? 'KTP dan kontrak cocok. Pilih mobil.' : 'Nomor tidak cocok. Tolak tanpa penalti.');
+    }
+    function decline(id) {
+      if (!s.requests.some((r) => r.id === id)) return result(false, 'Booking sudah tidak ada');
+      s.requests = s.requests.filter((r) => r.id !== id);
+      return result(true, 'Booking dilewati tanpa penalti');
+    }
+    function inspect(id) {
+      const c = s.cars.find((c) => c.id === id);
+      if (!c || c.status !== 'idle' || !c.needsInspection) return result(false, 'Mobil belum perlu diperiksa');
+      c.status = 'inspecting'; c.duration = 1.5; c.timer = 1.5;
+      emit('inspection', { carId: id });
+      return result(true, 'Cek bodi, BBM, dan kabin…');
+    }
+    function promoteCare() {
+      for (const action of Object.keys(CARE)) {
+        if (s.cars.some((c) => c.status === 'care' && c.care.action === action && c.care.phase !== 'queued')) continue;
+        const c = s.cars.find((c) => c.status === 'care' && c.care.action === action);
+        if (c) { c.care.phase = 'moving'; c.timer = 2.4; c.duration = 2.4; emit('care-started', { carId: c.id, action }); }
+      }
+    }
+    function maintain(id, action, automatic = false) {
+      const c = s.cars.find((c) => c.id === id);
+      if (!c || !own(CARE, action)) return result(false, 'Perawatan tidak tersedia');
+      if (!s.zones[action]) return result(false, 'Buka bengkel dulu');
+      if (c.status !== 'idle') return result(false, 'Mobil masih dipakai');
+      if (c.needsInspection) return result(false, 'Periksa kondisi mobil dulu');
+      if (c[CARE[action].stat] >= 100) return result(false, 'Sudah prima');
+      if (!spend(careCost(action), `${CARE[action].label} · ${c.plate}`, 'care')) return result(false, 'Kas perawatan belum cukup');
+      c.status = 'care'; c.care = { action, phase: 'queued', automatic }; c.timer = 0; c.duration = CARE[action].duration;
+      promoteCare();
+      return result(true, c.care.phase === 'queued' ? `${c.model} antre ${CARE[action].label.toLowerCase()}` : `${c.model} menuju ${CARE[action].label.toLowerCase()}`);
+    }
+    function workers() {
+      for (const [role, action, threshold] of [['cleaner', 'wash', 85], ['mechanic', 'service', 85]]) {
+        if (!s.upgrades[role] || !s.zones[action] || s.cars.some((c) => c.care?.action === action)) continue;
+        const c = s.cars.find((c) => c.status === 'idle' && !c.needsInspection && c[CARE[action].stat] < threshold);
+        if (c && s.cash >= careCost(action) + RESERVE) maintain(c.id, action, true);
+      }
+    }
+    function unlock(zone) {
+      if (!own(ZONES, zone) || s.zones[zone]) return result(false, 'Zona sudah terbuka');
+      const z = ZONES[zone];
+      if (s.totalTrips < z.trips) return result(false, `Selesaikan ${z.trips} perjalanan dulu`);
+      if (!spend(z.cost, `Buka ${z.label}`, 'upgrade', RESERVE)) return result(false, 'Kas belum cukup, jaga cadangan Rp100 rb');
+      s.zones[zone] = true; emit('unlocked', { zone });
+      return result(true, `${z.label} dibuka`);
+    }
+    function modelUnlocked(model) {
+      return own(MODELS, model) && (model === 'Innova' ? s.zones.service : spec({ model }).comfort >= 3 ? s.zones.premium : true);
+    }
+    function buy(model) {
+      if (!modelUnlocked(model)) return result(false, model === 'Innova' ? 'Buka bengkel untuk Innova' : 'Buka armada premium di kantor');
+      if (s.cars.length >= capacity(s)) return result(false, s.zones.expansion ? 'Lot penuh, maksimal 8 mobil' : 'Perluas lot untuk 3 slot lagi');
+      if (!spend(MODELS[model].price, `Beli ${model}`, 'upgrade', RESERVE)) return result(false, 'Kas belum cukup, jaga cadangan Rp100 rb');
+      const c = createCar(model, s.nextCarId++); s.cars.push(c); emit('purchased', { carId: c.id });
+      s.spawnIn = Math.min(s.spawnIn, 4);
+      return result(true, `${model} baru menuju lot`);
+    }
+    function hire(role) {
+      if (!own(TEAM, role)) return result(false, 'Tim tidak tersedia');
+      if (s.upgrades[role] >= 3) return result(false, 'Sudah level 3');
+      if (role === 'mechanic' && !s.zones.service) return result(false, 'Buka bengkel dulu');
+      const cost = TEAM[role].cost * (s.upgrades[role] + 1);
+      if (!spend(cost, `${TEAM[role].label} level ${s.upgrades[role] + 1}`, 'upgrade', RESERVE)) return result(false, 'Kas belum cukup');
+      s.upgrades[role]++; workers();
+      return result(true, `${TEAM[role].label} level ${s.upgrades[role]} aktif`);
+    }
+    function emergency() {
+      if (s.cash >= 100000 || s.debt > 1250000) return result(false, 'Dana darurat hanya saat kas di bawah Rp100 rb');
+      s.cash += 250000; s.debt += 250000; log(250000, 'Dana darurat', 'loan');
+      return result(true, 'Rp250 rb masuk. 10% pendapatan sewa untuk cicilan.');
+    }
+    function spawn() {
+      if (s.requests.length >= 4) return false;
+      const eligible = Object.keys(NEEDS).filter((persona) => s.cars.some((c) => suitability(c, { persona }, false).ok));
+      const persona = pick(eligible), id = s.nextBookingId++;
+      const r = request(id, persona);
+      r.name = pick(NAMES); r.patience = r.maxPatience = 65 + rng() * 25;
+      r.verification = rng() < .28 || persona === 'scammer' ? 'pending' : 'verified';
+      // Mismatches are document evidence, never an inference from appearance.
+      if (r.verification === 'pending' && rng() < .35) r.documents.contract = `RDA-${5000 + id}`;
+      const cheapest = s.cars.filter((c) => suitability(c, r, false).ok).sort((a, b) => spec(a).rate - spec(b).rate)[0];
+      r.payout = Math.round(spec(cheapest).rate * r.hours / 4 * (1 + rng() * .18) / 5000) * 5000;
+      s.requests.push(r); emit('arrived', { requestId: id }); return true;
+    }
+    function returned(c) {
+      const r = c.rental;
+      if (!r) return;
+      s.cash += r.payout; s.dayRevenue += r.payout; s.totalRevenue += r.payout; s.totalTrips++;
+      log(r.payout, `Sewa ${c.model} · ${r.name}`, 'rental');
+      const repayment = Math.min(s.debt, Math.floor(r.payout * .1));
+      if (repayment) { s.debt -= repayment; s.cash -= repayment; s.dayExpenses += repayment; log(-repayment, 'Cicilan dana darurat', 'repayment'); }
+      s.rating = Math.round(clamp(s.rating + (r.prime ? .035 : -.02), 1, 5) * 1000) / 1000;
+      c.clean = clamp(c.clean - 38 - rng() * 14, 0, 100);
+      c.fuel = clamp(c.fuel - (r.hours * 4.5 + rng() * 9), 0, 100);
+      c.condition = clamp(c.condition - 10 - rng() * 10, 0, 100);
+      c.lastReport = rng() < .18 ? 'Ban melewati jalan rusak' : 'Cek bodi, kabin, dan BBM';
+      if (c.lastReport.startsWith('Ban')) c.condition = Math.max(0, c.condition - 12);
+      c.status = 'idle'; c.timer = 0; c.duration = 0; c.rental = null; c.needsInspection = true;
+      emit('returned', { carId: c.id, amount: r.payout - repayment });
+    }
+    function closeDay() {
+      const bonus = s.dayRevenue >= goal(s) ? 125000 : 0;
+      if (bonus) { s.cash += bonus; log(bonus, 'Bonus target harian', 'bonus'); }
+      emit('day', { day: s.day, revenue: s.dayRevenue, expenses: s.dayExpenses, bonus });
+      s.day++; s.elapsed = 0; s.dayRevenue = 0; s.dayExpenses = 0;
+    }
+    function tick(dt) {
+      if (!Number.isFinite(dt) || dt <= 0) return;
+      let remaining = Math.min(dt, 3600);
+      while (remaining > 1e-7) {
+        const step = Math.min(.25, remaining, DAY_SECONDS - s.elapsed);
+        remaining -= step; s.elapsed += step;
+        const expired = [];
+        for (const r of s.requests) { r.patience -= step; if (r.patience <= 0) expired.push(r.id); }
+        if (expired.length) {
+          s.requests = s.requests.filter((r) => !expired.includes(r.id)); s.missed += expired.length;
+          s.rating = Math.round(clamp(s.rating - .035 * expired.length, 1, 5) * 1000) / 1000;
+          emit('expired', { ids: expired });
+        }
+        for (const c of s.cars) {
+          if (c.status === 'idle' || c.care?.phase === 'queued') continue;
+          c.timer = Math.max(0, c.timer - step);
+          if (c.timer > 1e-7) continue;
+          if (c.status === 'rented') returned(c);
+          else if (c.status === 'inspecting') {
+            c.status = 'idle'; c.timer = 0; c.duration = 0; c.needsInspection = false; emit('inspected', { carId: c.id });
+          } else if (c.care.phase === 'moving') {
+            c.care.phase = 'working';
+            const level = c.care.action === 'wash' ? s.upgrades.cleaner : c.care.action === 'service' ? s.upgrades.mechanic : 0;
+            c.duration = CARE[c.care.action].duration / (1 + level * .3); c.timer = c.duration;
+          } else if (c.care.phase === 'working') {
+            c[CARE[c.care.action].stat] = 100; c.care.phase = 'returning'; c.duration = 2.4; c.timer = 2.4;
+          } else {
+            emit('cared', { carId: c.id, action: c.care.action }); c.status = 'idle'; c.timer = 0; c.duration = 0; c.care = null;
+          }
+        }
+        promoteCare(); workers();
+        s.spawnIn = Math.max(0, s.spawnIn - step);
+        if (s.spawnIn <= 1e-7) { spawn(); s.spawnIn = 17 - s.upgrades.ads * 2 + rng() * 4; }
+        if (s.elapsed >= DAY_SECONDS - 1e-7) closeDay();
+      }
+    }
+    return { get state() { return s; }, dispatch, verify, decline, inspect, maintain, unlock, buy, hire, emergency, tick, spawn, careCost, modelUnlocked, drainEvents() { return events.splice(0); }, replace(next) { if (!validate(next)) return false; s = next; events.length = 0; return true; } };
+  }
+  for (const collection of [MODELS, NEEDS, CARE, ZONES, TEAM]) { Object.values(collection).forEach(Object.freeze); Object.freeze(collection); }
+  return { VERSION, DAY_SECONDS, MAX_CARS, RESERVE, MODELS, NEEDS, CARE, ZONES, TEAM, createCar, createState, request, create, validate, migrate, suitability, findCar, ready, cleared, capacity, goal, clock };
+});

@@ -1,0 +1,54 @@
+{
+  "status": "FAIL",
+  "sheet": [
+    1440,
+    1024,
+    800,
+    768,
+    430,
+    390,
+    360,
+    320
+  ],
+  "fullscreen": [
+    {
+      "width": 320,
+      "height": 690,
+      "notes": 10,
+      "minimumHeadGap": -4.58
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "notes": 10,
+      "minimumHeadGap": -4.4
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "notes": 10,
+      "minimumHeadGap": -4.28
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "notes": 10,
+      "minimumHeadGap": -4.09
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "notes": 10,
+      "minimumHeadGap": -4.48
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "notes": 10,
+      "minimumHeadGap": -4.37
+    }
+  ],
+  "issues": [],
+  "contrast": 10.27,
+  "failure": ".tastemaker/decisions.log\n+ actual - expected\n\n+ 'f3b865cef0fd76e8711aedad0fd7cdfb9f6cbf64501076ec7618e2355d232944'\n- 'f1e077c79bbb2da0f98b27325eefcd9da1ecf0f7adaead948fd56757082a97f3'\n"
+}

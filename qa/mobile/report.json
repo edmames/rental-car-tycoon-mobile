@@ -1,0 +1,188 @@
+{
+  "status": "PASS",
+  "viewportChecks": [
+    {
+      "width": 320,
+      "height": 690,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "noHUD": true,
+      "noOverlap": true
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "noHUD": true,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "noHUD": true,
+      "noOverlap": true
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "noHUD": true,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "bubbles": 12,
+      "characterNeeds": 6,
+      "noScroll": true,
+      "noHUD": true,
+      "noOverlap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "bubbles": 15,
+      "characterNeeds": 7,
+      "noScroll": true,
+      "noHUD": true,
+      "noOverlap": true
+    }
+  ],
+  "scenarios": [
+    "fullscreen portrait, 12px icon + text needs, 44px tap targets, no HUD/scroll at five mobile sizes",
+    "actual touch + 3D body raycast, wrong car rejection, departure, paid return, inspection and wash",
+    "document mismatch checked from KTP/contract, rejected without a rating penalty",
+    "all eight distinct 3D models, all remaining personas, wedding class rejection and VIP dispatch",
+    "unlock + purchase + staff hire, pause, actual JSON download, invalid import safety, confirmed import and reload persistence",
+    "blocked localStorage stays playable, corrupt saves are preserved before a safe restart",
+    "background visibility stops simulation and drawing until the tab becomes visible",
+    "WebGL loss saves and freezes progress; recovery recreates shadows, draws nonblank pixels and resumes simulation",
+    "three recovery cycles preserve player pause and pixels, defer hidden-tab readiness, resize correctly and retain touch picking"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "networkErrors": [],
+  "externalRequests": [],
+  "diagnostics": [
+    {
+      "width": 320,
+      "height": 690,
+      "calls": 274,
+      "triangles": 28968,
+      "observedFPS": 1,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "calls": 274,
+      "triangles": 28968,
+      "observedFPS": 1,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 274,
+      "triangles": 28968,
+      "observedFPS": 1,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "calls": 274,
+      "triangles": 28968,
+      "observedFPS": 1,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 740,
+      "calls": 274,
+      "triangles": 28968,
+      "observedFPS": 1,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "calls": 334,
+      "triangles": 38015,
+      "observedFPS": 1,
+      "renderer": "WebKit WebGL"
+    }
+  ],
+  "recoveryChecks": [
+    {
+      "mode": "playing",
+      "drawsBefore": 8,
+      "drawsAfter": 11,
+      "shadowRecreated": true,
+      "size": [
+        390,
+        844
+      ],
+      "colors": 915,
+      "opaqueFraction": 1,
+      "nonBlackFraction": 0.9861111111111112,
+      "meanDifference": null
+    },
+    {
+      "mode": "player-paused",
+      "drawsBefore": 49,
+      "drawsAfter": 50,
+      "shadowRecreated": true,
+      "size": [
+        390,
+        844
+      ],
+      "colors": 915,
+      "opaqueFraction": 1,
+      "nonBlackFraction": 0.9861111111111112,
+      "meanDifference": 0
+    },
+    {
+      "mode": "player-paused-hidden-resized",
+      "drawsBefore": 50,
+      "drawsAfter": 51,
+      "shadowRecreated": true,
+      "size": [
+        360,
+        780
+      ],
+      "colors": 905,
+      "opaqueFraction": 1,
+      "nonBlackFraction": 0.9860568576388888,
+      "meanDifference": null
+    }
+  ],
+  "screenshots": [
+    "fullscreen-320-690.png",
+    "fullscreen-360-780.png",
+    "fullscreen-390-844.png",
+    "fullscreen-430-932.png",
+    "fullscreen-390-740.png",
+    "customer-selected.png",
+    "car-departing.png",
+    "return-inspection.png",
+    "washing.png",
+    "document-check.png",
+    "all-eight-models.png",
+    "shop-sigra.png",
+    "storage-blocked.png",
+    "graphics-paused.png",
+    "graphics-restored.png",
+    "graphics-restored-paused.png",
+    "graphics-recovered-touch.png"
+  ],
+  "note": "Headless Chromium software WebGL; measured FPS is diagnostic, not a physical-phone performance claim. Advanced screenshots use explicit saved-game fixtures. Gameplay actions use touch; diagnostics never mutate production game state."
+}

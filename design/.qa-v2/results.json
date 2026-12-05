@@ -1,0 +1,499 @@
+{
+  "status": "PASS",
+  "referencePhoto": "BLOCKED: sandbox permission; not visually verified",
+  "widths": [
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "world": {
+        "width": 390,
+        "height": 844
+      },
+      "overflow": []
+    },
+    {
+      "width": 1024,
+      "scrollWidth": 1024,
+      "world": {
+        "width": 390,
+        "height": 844
+      },
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "world": {
+        "width": 311,
+        "height": 673.03125
+      },
+      "overflow": []
+    },
+    {
+      "width": 430,
+      "scrollWidth": 430,
+      "world": {
+        "width": 370,
+        "height": 800.703125
+      },
+      "overflow": []
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "world": {
+        "width": 330,
+        "height": 714.140625
+      },
+      "overflow": []
+    },
+    {
+      "width": 360,
+      "scrollWidth": 360,
+      "world": {
+        "width": 308,
+        "height": 666.53125
+      },
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "world": {
+        "width": 268,
+        "height": 579.96875
+      },
+      "overflow": []
+    }
+  ],
+  "fullscreen": [
+    {
+      "width": 390,
+      "height": 844,
+      "world": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "taps": [
+        {
+          "action": "customer",
+          "x": 124.25,
+          "y": 343.5078125,
+          "width": 97.5,
+          "height": 59.078125,
+          "centerOnTarget": true
+        },
+        {
+          "action": "car",
+          "x": 148.015625,
+          "y": 436.6015625,
+          "width": 70.1875,
+          "height": 101.265625,
+          "centerOnTarget": true
+        },
+        {
+          "action": "key",
+          "x": 209.640625,
+          "y": 228.53125,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        },
+        {
+          "action": "unlock",
+          "x": 243,
+          "y": 598.53125,
+          "width": 85.03125,
+          "height": 49,
+          "centerOnTarget": true
+        },
+        {
+          "action": "setting",
+          "x": 330,
+          "y": 10,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        }
+      ],
+      "panels": 0
+    },
+    {
+      "width": 360,
+      "height": 780,
+      "world": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 780
+      },
+      "scrollWidth": 360,
+      "scrollHeight": 780,
+      "taps": [
+        {
+          "action": "customer",
+          "x": 114.6171875,
+          "y": 317.453125,
+          "width": 90.09375,
+          "height": 54.59375,
+          "centerOnTarget": true
+        },
+        {
+          "action": "car",
+          "x": 136.5703125,
+          "y": 403.484375,
+          "width": 64.875,
+          "height": 93.59375,
+          "centerOnTarget": true
+        },
+        {
+          "action": "key",
+          "x": 191.6953125,
+          "y": 209.390625,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        },
+        {
+          "action": "unlock",
+          "x": 221.1328125,
+          "y": 551.28125,
+          "width": 85.03125,
+          "height": 49,
+          "centerOnTarget": true
+        },
+        {
+          "action": "setting",
+          "x": 300,
+          "y": 10,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        }
+      ],
+      "panels": 0
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "world": {
+        "x": 0,
+        "y": 0,
+        "width": 430,
+        "height": 932
+      },
+      "scrollWidth": 430,
+      "scrollHeight": 932,
+      "taps": [
+        {
+          "action": "customer",
+          "x": 136.890625,
+          "y": 379.3203125,
+          "width": 107.65625,
+          "height": 65.234375,
+          "centerOnTarget": true
+        },
+        {
+          "action": "car",
+          "x": 163.1171875,
+          "y": 482.1171875,
+          "width": 77.515625,
+          "height": 111.828125,
+          "centerOnTarget": true
+        },
+        {
+          "action": "key",
+          "x": 233.65625,
+          "y": 254.859375,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        },
+        {
+          "action": "unlock",
+          "x": 272.4375,
+          "y": 663.484375,
+          "width": 85.03125,
+          "height": 49,
+          "centerOnTarget": true
+        },
+        {
+          "action": "setting",
+          "x": 370,
+          "y": 10,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        }
+      ],
+      "panels": 0
+    },
+    {
+      "width": 320,
+      "height": 690,
+      "world": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 690
+      },
+      "scrollWidth": 320,
+      "scrollHeight": 690,
+      "taps": [
+        {
+          "action": "customer",
+          "x": 101.953125,
+          "y": 280.59375,
+          "width": 80,
+          "height": 48.46875,
+          "centerOnTarget": true
+        },
+        {
+          "action": "car",
+          "x": 121.4375,
+          "y": 356.96875,
+          "width": 57.59375,
+          "height": 83.09375,
+          "centerOnTarget": true
+        },
+        {
+          "action": "key",
+          "x": 167.703125,
+          "y": 181.953125,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        },
+        {
+          "action": "unlock",
+          "x": 191.75,
+          "y": 485.4375,
+          "width": 85.03125,
+          "height": 49,
+          "centerOnTarget": true
+        },
+        {
+          "action": "setting",
+          "x": 260,
+          "y": 10,
+          "width": 48,
+          "height": 48,
+          "centerOnTarget": true
+        }
+      ],
+      "panels": 0
+    }
+  ],
+  "assets": {
+    "characters": 10,
+    "cars": 8,
+    "totalImages": 19,
+    "images": [
+      {
+        "path": "v2-art/scene-fullscreen.png",
+        "complete": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "v2-art/character-family.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-mother.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-business.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-tourist.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-wedding.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-vip.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-scammer.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-admin.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-cleaner.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/character-mechanic.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-brio.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-calya.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-sigra.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-avanza.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-innova.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-fortuner.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-pajero.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      },
+      {
+        "path": "v2-art/car-bmw.png",
+        "complete": true,
+        "width": 840,
+        "height": 600
+      }
+    ]
+  },
+  "errors": [],
+  "network": [],
+  "gameImports": [],
+  "failedRequests": [],
+  "contrast": [
+    {
+      "name": "sheet ink",
+      "fg": "#213e4a",
+      "bg": "#faf9f3",
+      "ratio": 10.75
+    },
+    {
+      "name": "sheet muted",
+      "fg": "#526972",
+      "bg": "#faf9f3",
+      "ratio": 5.5
+    },
+    {
+      "name": "editorial accent",
+      "fg": "#bf4b26",
+      "bg": "#faf9f3",
+      "ratio": 4.68
+    },
+    {
+      "name": "cash",
+      "fg": "#3c4b45",
+      "bg": "#fff9e5",
+      "ratio": 8.73
+    },
+    {
+      "name": "coin",
+      "fg": "#755016",
+      "bg": "#ffcd42",
+      "ratio": 4.82
+    },
+    {
+      "name": "key",
+      "fg": "#74541d",
+      "bg": "#ffda65",
+      "ratio": 5.11
+    },
+    {
+      "name": "unlock",
+      "fg": "#5a5738",
+      "bg": "#fdf7da",
+      "ratio": 6.83
+    },
+    {
+      "name": "bubble",
+      "fg": "#5b542c",
+      "bg": "#fff7d2",
+      "ratio": 7.09
+    },
+    {
+      "name": "asset ID",
+      "fg": "#49626b",
+      "bg": "#e4eaea",
+      "ratio": 5.32
+    },
+    {
+      "name": "staff caption",
+      "fg": "#316452",
+      "bg": "#faf9f3",
+      "ratio": 6.47
+    },
+    {
+      "name": "setting",
+      "fg": "#476877",
+      "bg": "#f9f6e7",
+      "ratio": 5.51
+    }
+  ],
+  "scope": {
+    "existingFilesChecked": 43,
+    "changedExistingFiles": [],
+    "engineChanged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "presentation": {
+    "noRuntimeDependencies": true,
+    "noGameLoop": true,
+    "noStorage": true,
+    "reducedMotion": true,
+    "noJavaScriptFallback": true,
+    "localSvgReferencesResolve": true
+  }
+}

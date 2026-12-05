@@ -1,0 +1,285 @@
+'use strict';
+
+(() => {
+  const E = globalThis.RodaEngine;
+  const SAVE_KEY = 'roda-rental-save-v3', BACKUP_KEY = `${SAVE_KEY}-backup`;
+  const $ = (id) => document.getElementById(id);
+  const panel = $('context'), canvas = $('world'), dialog = $('pause-dialog');
+  const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+  const money = (n) => `Rp${nf.format(Math.round(n))}`;
+  const short = (n) => n >= 1000000 ? `Rp${(n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt` : `Rp${nf.format(Math.round(n / 1000))} rb`;
+  const safe = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  let storageOK = true, loadMessage = '', view = null, held = false, pendingRender = false, paused = false, graphicsLost = false;
+  let selectedModel = 0, last = performance.now(), saveElapsed = 0, announcementTimer, pendingImport = null, world = null, lastPurchase = -Infinity;
+  let sounds = false, audio = null, panelMarkup = '';
+  const modelNames = Object.keys(E.MODELS);
+  function load() {
+    try {
+      sounds = localStorage.getItem('roda-sound') === 'on';
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        try { const data = JSON.parse(raw); if (E.validate(data)) return data; } catch { /* Try the last known-good backup. */ }
+        const backup = localStorage.getItem(BACKUP_KEY);
+        if (backup) { try { const data = JSON.parse(backup); if (E.validate(data)) { loadMessage = 'Simpanan utama rusak. Cadangan dipulihkan.'; return data; } } catch { /* Keep both damaged files intact below. */ } }
+        localStorage.setItem(`${SAVE_KEY}-invalid-${Date.now()}`, raw);
+        loadMessage = 'Simpanan rusak disalin sebagai cadangan. Rental baru dibuka.';
+      } else {
+        const legacy = localStorage.getItem('roda-rental-save-v1');
+        if (legacy) {
+          try { const migrated = E.migrate(JSON.parse(legacy)); if (migrated) { loadMessage = 'Rental lama dipindahkan ke V3. Kas dan armada tetap aman.'; return migrated; } } catch { /* The original V1 key is never modified. */ }
+        }
+      }
+    } catch { storageOK = false; loadMessage = 'Penyimpanan diblokir. Unduh simpanan lewat admin sebelum menutup game.'; }
+    return E.createState();
+  }
+  const rental = E.create(load());
+  const state = () => rental.state;
+  function save() {
+    try {
+      const previous = localStorage.getItem(SAVE_KEY);
+      if (previous) { try { if (E.validate(JSON.parse(previous))) localStorage.setItem(BACKUP_KEY, previous); } catch { /* Do not overwrite a good backup with invalid JSON. */ } }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state())); storageOK = true;
+    } catch { storageOK = false; }
+  }
+  function announce(message, duration = 3100) {
+    clearTimeout(announcementTimer); $('announcement').textContent = message; $('announcement').classList.add('show');
+    announcementTimer = setTimeout(() => $('announcement').classList.remove('show'), duration);
+  }
+  function dismissCoach() { $('coach').classList.add('dismissed'); }
+  function chime(kind) {
+    if (!sounds || document.hidden) return;
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== 'running') { audio.resume().catch(() => {}); return; }
+      const start = audio.currentTime;
+      [kind === 'returned' ? 660 : 440, kind === 'returned' ? 880 : 554].forEach((frequency, i) => {
+        const oscillator = audio.createOscillator(), gain = audio.createGain(); oscillator.type = 'sine'; oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0, start + i * .11); gain.gain.linearRampToValueAtTime(.045, start + i * .11 + .008); gain.gain.exponentialRampToValueAtTime(.001, start + i * .11 + .19);
+        oscillator.connect(gain).connect(audio.destination); oscillator.start(start + i * .11); oscillator.stop(start + i * .11 + .2);
+      });
+    } catch { /* Sound is optional and never blocks a rental. */ }
+  }
+  function consumeEvents() {
+    let important = '';
+    const events = rental.drainEvents();
+    for (const event of events) {
+      const car = state().cars.find((c) => c.id === event.carId);
+      if (event.kind === 'returned') { important = `${car.model} kembali · +${money(event.amount)}. Tap untuk periksa.`; chime('returned'); }
+      else if (event.kind === 'inspected') important = `${car.model} diperiksa. Cek kebersihan, BBM, dan kondisi.`;
+      else if (event.kind === 'cared') important ||= `${E.CARE[event.action].label} ${car.model} selesai`;
+      else if (event.kind === 'day') important = `Hari ${event.day} selesai · omzet ${short(event.revenue)}${event.bonus ? ` · bonus +${short(event.bonus)}` : ''}`;
+      else if (event.kind === 'expired') {
+        if (view?.kind === 'customer' && event.ids.includes(view.id)) view = null;
+        important ||= 'Pelanggan pulang. Layani antrean berikutnya.';
+      }
+      else if (event.kind === 'unlocked') chime('unlocked');
+    }
+    if (important) announce(important, 3900);
+    return events.length > 0;
+  }
+  function closeView() { view = null; render(); world?.invalidate(); }
+  function pick(target) {
+    if (!target || paused || graphicsLost) return;
+    dismissCoach();
+    if (target.kind === 'customer') {
+      if (!state().requests.some((r) => r.id === target.id)) return;
+      view = view?.kind === 'customer' && view.id === target.id ? null : { kind: 'customer', id: target.id };
+    } else if (target.kind === 'car') {
+      const car = state().cars.find((c) => c.id === target.id);
+      if (!car) return;
+      if (view?.kind === 'customer') {
+        const id = view.id, result = rental.dispatch(id, car.id);
+        if (result.ok) { world?.board(id, car.id); view = null; save(); consumeEvents(); }
+        else { view.problem = result.message; view.problemCar = car.id; }
+        announce(result.message); render(); world?.invalidate(); return;
+      }
+      view = view?.kind === 'car' && view.id === target.id ? null : { kind: 'car', id: target.id };
+    } else if (target.kind === 'staff') view = target.id === 'admin' ? { kind: 'office' } : { kind: 'zone', id: target.id === 'cleaner' ? 'wash' : 'service' };
+    else if (target.kind === 'zone') view = { kind: 'zone', id: target.id };
+    render(); world?.invalidate();
+  }
+  function head(title, eyebrow = '', back = false) {
+    return `<div class="context-head"><div>${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}<h2>${title}</h2></div><button type="button" class="close" data-action="${back ? 'office' : 'close'}" aria-label="${back ? 'Kembali ke buku rental' : 'Tutup pilihan'}">${icon('close')}</button></div>`;
+  }
+  function customerMarkup(r) {
+    const need = E.NEEDS[r.persona], best = E.findCar(state(), r);
+    const fitText = best ? `Tap ${safe(best.model)} yang ditandai di lot.` : 'Belum ada mobil siap. Periksa atau rawat armada.';
+    return `${head(safe(catalogName(r)), `${safe(r.name)} · BK-${String(r.id).padStart(3, '0')}`)}<div class="need-summary">${icon(need.icon)}<span>${need.label}</span><strong class="booking-fare">${short(r.payout)}</strong></div><div class="booking-meta"><span>${need.seats} kursi · bagasi ${need.bags} · ${r.hours} jam</span><span id="wait-live"></span></div>${r.verification === 'pending' ? `<div class="documents"><span><small>KTP</small>${safe(r.documents.identity)}</span><span><small>Kontrak</small>${safe(r.documents.contract)}</span></div><div class="actions"><button class="primary" data-action="verify" data-id="${r.id}">${icon('document')} Cek KTP & kontrak</button></div>` : r.verification === 'rejected' ? `<p class="hint-line">Nomor KTP dan kontrak berbeda.</p><div class="actions"><button class="primary" data-action="decline" data-id="${r.id}">Tolak tanpa penalti</button></div>` : `<p class="hint-line">${safe(view.problem || fitText)}</p>${view.problemCar ? `<button class="text-button" data-action="view-car" data-id="${view.problemCar}">Lihat kondisi mobil pilihan</button>` : ''}`}<button class="text-button" data-action="decline" data-id="${r.id}">Lewati pelanggan</button>`;
+  }
+  function catalogName(r) { return globalThis.RodaCharacters.forRequest(r).label; }
+  function statMarkup(label, value, threshold) {
+    return `<div class="stat ${value < threshold ? 'low' : ''}"><span>${label}<b>${Math.round(value)}%</b></span><i aria-hidden="true"><span style="width:${value}%"></span></i></div>`;
+  }
+  function operationText(c) {
+    if (c.status === 'rented') return `Disewa ${c.rental.name.split(' ')[0]} · kembali ${Math.ceil(c.timer)} dtk`;
+    if (c.status === 'inspecting') return `Memeriksa bodi, BBM, kabin · ${Math.ceil(c.timer)} dtk`;
+    if (c.status === 'care') return `${c.care.phase === 'queued' ? 'Antre' : c.care.phase === 'moving' ? 'Menuju area' : c.care.phase === 'returning' ? 'Kembali ke parkir' : E.CARE[c.care.action].working}${c.care.phase === 'queued' ? '' : ` · ${Math.ceil(c.timer)} dtk`}`;
+    return c.needsInspection ? c.lastReport || 'Mobil kembali, periksa dulu.' : E.ready(c) ? 'Siap disewa lagi' : 'Masih perlu perawatan';
+  }
+  function carMarkup(c) {
+    const m = E.MODELS[c.model];
+    const controls = c.status !== 'idle' ? '' : c.needsInspection ? `<div class="actions"><button class="primary" data-action="inspect" data-id="${c.id}">${icon('inspect')} Periksa mobil</button></div>` : `<div class="care-actions">${Object.entries(E.CARE).map(([action, item]) => {
+      const locked = !state().zones[action], cost = rental.careCost(action);
+      return `<button type="button" data-action="${locked ? 'zone' : 'care'}" data-zone="${action}" data-id="${c.id}" data-care="${action}" ${!locked && (c[item.stat] >= 100 || state().cash < cost) ? 'disabled' : ''} class="${c[item.stat] < ({ clean: 85, fuel: 65, condition: 85 }[item.stat]) ? 'needed' : ''}">${icon(locked ? 'lock' : item.icon)}${item.label}<small>${locked ? 'Buka bengkel' : c[item.stat] >= 100 ? 'Prima' : short(cost)}</small></button>`;
+    }).join('')}</div>`;
+    return `${head(`${safe(c.model)} <span class="muted">· ${m.seats} kursi</span>`, safe(c.plate))}<p class="operation-copy" id="operation-live">${safe(operationText(c))}</p>${c.needsInspection ? '' : `<div class="stats">${statMarkup('Bersih', c.clean, 65)}${statMarkup('BBM', c.fuel, 35)}${statMarkup('Kondisi', c.condition, 55)}</div>`}${controls}`;
+  }
+  function zoneMarkup(id) {
+    const z = E.ZONES[id];
+    if (!z) return '';
+    if (!state().zones[id]) {
+      const shortfall = Math.max(0, z.cost + E.RESERVE - state().cash), tripShortfall = Math.max(0, z.trips - state().totalTrips);
+      const description = id === 'service' ? 'Rawat bodi dan mesin. Membuka pembelian Innova.' : id === 'expansion' ? 'Tiga tempat parkir tambahan, jadi delapan mobil.' : 'Fortuner, Pajero, dan BMW tersedia untuk dibeli.';
+      return `${head(z.label, 'PENGEMBANGAN LOT')}<p>${description}</p><p class="book-note">Kas ${short(state().cash)} · biaya ${short(z.cost)}</p><div class="actions"><button class="primary" data-action="unlock" data-zone="${id}" ${tripShortfall || shortfall ? 'disabled' : ''}>${icon('lock')} Buka · ${short(z.cost)}</button></div><p class="hint-line muted">${tripShortfall ? `${tripShortfall} perjalanan lagi dari syarat ${z.trips}.` : shortfall ? `Perlu ${short(shortfall)} lagi, termasuk cadangan.` : 'Cadangan Rp100 rb tetap disisihkan.'}</p>`;
+    }
+    if (!E.CARE[id]) return `${head(z.label)}<p>Zona sudah terbuka.</p>`;
+    const care = E.CARE[id], cars = state().cars.filter((c) => c.status === 'idle' && (c.needsInspection || c[care.stat] < 100));
+    const busy = state().cars.filter((c) => c.care?.action === id);
+    return `${head(z.label, `${busy.length ? `${busy.length} mobil ditangani / antre` : 'SATU BAY · ANTREAN OTOMATIS'} · ${short(rental.careCost(id))}`)}${cars.length ? `<div class="zone-options">${cars.map((c) => `<button class="zone-option" data-action="${c.needsInspection ? 'view-car' : 'care'}" data-id="${c.id}" data-care="${id}" ${!c.needsInspection && state().cash < rental.careCost(id) ? 'disabled' : ''}><span>${safe(c.model)}<small>${c.needsInspection ? 'Periksa pengembalian dulu' : `${Math.round(c[care.stat])}% ${care.stat === 'clean' ? 'bersih' : care.stat === 'fuel' ? 'BBM' : 'kondisi'}`}</small></span><b>${c.needsInspection ? 'Periksa' : `${care.label} ${icon('arrow')}`}</b></button>`).join('')}</div>` : `<p class="muted">${busy.length ? 'Kru sedang menangani mobil. Mobil berikutnya akan antre.' : 'Semua mobil prima atau sedang disewa.'}</p>`}${id === 'wash' || id === 'service' ? `<button class="text-button" data-action="team">Rekrut ${id === 'wash' ? 'petugas cuci' : 'mekanik'} otomatis</button>` : ''}`;
+  }
+  function officeMarkup() {
+    const s = state();
+    return `${head('Buku rental', `HARI ${s.day} · ${E.clock(s)} · ${s.rating.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`)}<div class="balance-line"><strong>${money(s.cash)}</strong><small>${s.cars.length}/${E.capacity(s)} mobil</small></div><p class="book-note">Omzet ${short(s.dayRevenue)} / target ${short(E.goal(s))}${s.debt ? ` · utang ${short(s.debt)}` : ''}</p><div class="book-actions"><button data-action="shop">${icon('car')} Beli mobil</button><button data-action="team">${icon('team')} Tim rental</button><button data-action="ledger">${icon('book')} Catatan kas</button><button data-action="pause">${icon('pause')} Jeda & simpan</button></div><div class="book-foot"><button class="text-button" data-action="zone" data-zone="premium">${s.zones.premium ? 'Armada premium terbuka' : 'Buka armada premium'}</button><span class="eyebrow">${storageOK ? 'Tersimpan' : 'Belum tersimpan'}</span></div>${s.cash < 100000 ? '<button class="text-button" data-action="emergency">Dana darurat Rp250 rb</button>' : ''}`;
+  }
+  function shopMarkup() {
+    const model = modelNames[selectedModel], m = E.MODELS[model], unlocked = rental.modelUnlocked(model), s = state();
+    const full = s.cars.length >= E.capacity(s), shortage = Math.max(0, m.price + E.RESERVE - s.cash);
+    return `${head(model, `BELI MOBIL · ${selectedModel + 1} / 8`, true)}<div class="shop-stage"><button class="prev" data-action="model-prev" aria-label="Model sebelumnya">${icon('arrow')}</button><img src="design/v3-art/car-${model.toLowerCase()}-three-quarter.png" width="840" height="600" alt="${model}, render tiga perempat V3 tanpa logo"><button data-action="model-next" aria-label="Model berikutnya">${icon('arrow')}</button></div><div class="shop-details"><span>${m.seats} kursi · bagasi ${m.bags}</span><b>${money(m.price)}</b></div><p class="shop-caption">${short(m.rate)} / 4 jam · kas ${short(s.cash)}</p><div class="actions"><button class="primary" data-action="${!unlocked || full && !s.zones.expansion ? 'zone' : 'buy'}" data-zone="${!unlocked ? model === 'Innova' ? 'service' : 'premium' : 'expansion'}" data-model="${model}" ${unlocked && (full && s.zones.expansion || !full && shortage) ? 'disabled' : ''}>${icon(unlocked ? 'plus' : 'lock')}${!unlocked ? model === 'Innova' ? 'Buka bengkel dulu' : 'Buka armada premium' : full ? s.zones.expansion ? 'Lot penuh' : 'Perluas lot dulu' : `Beli ${model}`}</button></div>${unlocked && shortage && !full ? `<p class="shop-caption">Kurang ${short(shortage)}, termasuk cadangan Rp100 rb.</p>` : ''}`;
+  }
+  function teamMarkup() {
+    return `${head('Tim rental', 'OTOMATISASI & PEMASARAN', true)}${Object.entries(E.TEAM).map(([role, item]) => {
+      const level = state().upgrades[role], cost = item.cost * (level + 1), enabled = level < 3 && state().cash >= cost + E.RESERVE && (role !== 'mechanic' || state().zones.service);
+      return `<div class="team-row"><span><strong>${item.label} · Lv.${level}</strong><small>${role === 'cleaner' ? 'Cuci otomatis di bawah 85%. Tarif Rp18 rb.' : role === 'mechanic' ? 'Servis otomatis di bawah 85%. Tarif Rp85 rb.' : 'Pelanggan datang lebih sering.'}</small></span><button data-action="hire" data-role="${role}" ${enabled ? '' : 'disabled'}>${level === 3 ? 'Maksimal' : short(cost)}</button></div>`;
+    }).join('')}<p class="shop-caption">Inspeksi dan BBM tetap manual. Kru mengantre satu mobil per bay.</p>`;
+  }
+  function ledgerMarkup() {
+    return `${head('Catatan kas', `HARI ${state().day} · ${state().totalTrips} PERJALANAN SELESAI`, true)}<ul class="ledger">${state().ledger.slice(0, 8).map((l) => `<li><span>${safe(l.label)}<small>Hari ${l.day} · ${l.time}</small></span><b class="${l.amount < 0 ? 'out' : ''}">${l.amount > 0 ? '+' : '−'}${short(Math.abs(l.amount))}</b></li>`).join('')}</ul>`;
+  }
+  function render() {
+    if (held) { pendingRender = true; return; }
+    pendingRender = false;
+    if (view?.kind === 'customer' && !state().requests.some((r) => r.id === view.id)) view = null;
+    if (view?.kind === 'car' && !state().cars.some((c) => c.id === view.id)) view = null;
+    let markup = '';
+    if (view?.kind === 'customer') markup = customerMarkup(state().requests.find((r) => r.id === view.id));
+    else if (view?.kind === 'car') markup = carMarkup(state().cars.find((c) => c.id === view.id));
+    else if (view?.kind === 'zone') markup = zoneMarkup(view.id);
+    else if (view?.kind === 'office') markup = officeMarkup();
+    else if (view?.kind === 'shop') markup = shopMarkup();
+    else if (view?.kind === 'team') markup = teamMarkup();
+    else if (view?.kind === 'ledger') markup = ledgerMarkup();
+    panel.hidden = !markup;
+    if (markup !== panelMarkup) { panel.innerHTML = markup; panelMarkup = markup; }
+    live(); world?.invalidate();
+  }
+  function live() {
+    if (view?.kind === 'customer') {
+      const r = state().requests.find((r) => r.id === view.id);
+      if (r && $('wait-live')) $('wait-live').textContent = `Sisa ${Math.ceil(r.patience)} dtk`;
+    }
+    if (view?.kind === 'car' && $('operation-live')) {
+      const c = state().cars.find((c) => c.id === view.id); if (c) $('operation-live').textContent = operationText(c);
+    }
+  }
+  function openPause(kind = 'pause') {
+    paused = true; last = performance.now();
+    let content;
+    if (kind === 'reset') content = '<h2 id="pause-title">Buka rental baru?</h2><p>Kas, mobil, zona, dan progres saat ini akan diganti. Unduh simpanan dulu jika ingin menyimpannya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="danger" data-action="confirm-reset">Ya, mulai ulang</button></div>';
+    else if (kind === 'confirm-import') content = '<h2 id="pause-title">Pakai simpanan ini?</h2><p>Progres saat ini akan diganti dengan simpanan yang sudah diperiksa. Tidak ada perubahan sebelum kamu menyetujuinya.</p><div class="dialog-actions"><button data-action="pause">Batal</button><button class="primary" data-action="confirm-import">Ya, gunakan simpanan</button></div>';
+    else content = `<h2 id="pause-title">Rentalmu menunggu.</h2><p>Waktu, antrean, dan mobil berhenti selama jeda atau saat tab tidak aktif.</p><ul><li>Tap kebutuhan pelanggan, lalu mobil yang ditandai. Kursi, bagasi, kelas, BBM, dan kebersihan harus cocok.</li><li>Tap mobil kembali, periksa, lalu cuci / isi BBM / servis. Tap admin untuk buku rental dan pembelian.</li><li>Hari berganti tiap 3 menit. Target harian memberi bonus Rp125 rb. Rental berjalan tetap dilanjutkan.</li></ul><p class="save-note">${storageOK ? 'Tersimpan di browser ini, bukan akun cloud. Tidak ada simulasi saat ditutup.' : 'Penyimpanan diblokir. Unduh simpanan sebelum menutup game.'}</p><div class="storage-actions"><button data-action="export">Unduh simpanan</button><button data-action="import">Impor simpanan</button></div><div class="dialog-actions"><button class="primary" data-action="resume">${icon('play')} Lanjut main</button><button class="subtle" data-action="sound">Suara ${sounds ? 'aktif' : 'mati'}</button><button class="text-button" data-action="reset">Mulai ulang rental</button></div>`;
+    $('pause-content').innerHTML = content; if (!dialog.open) dialog.showModal(); save(); world?.invalidate();
+  }
+  function resume() { pendingImport = null; dialog.close(); paused = false; last = performance.now(); render(); world?.invalidate(); }
+  function exportSave() {
+    const blob = new Blob([JSON.stringify(state(), null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `roda-hari-${state().day}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    announce('Simpanan rental diunduh');
+  }
+  function outcome(result, keepView = true) {
+    announce(result.message); if (!keepView && result.ok) view = null;
+    consumeEvents(); save(); render(); world?.invalidate();
+  }
+  document.addEventListener('click', (event) => {
+    const b = event.target.closest('button[data-action]'); if (!b || b.disabled) return;
+    const action = b.dataset.action, id = Number(b.dataset.id); dismissCoach();
+    if (action === 'close') closeView();
+    else if (action === 'office') { view = { kind: 'office' }; render(); }
+    else if (action === 'view-car') { view = { kind: 'car', id }; render(); }
+    else if (action === 'verify') { if (view) { delete view.problem; delete view.problemCar; } outcome(rental.verify(id)); }
+    else if (action === 'decline') outcome(rental.decline(id), false);
+    else if (action === 'inspect') outcome(rental.inspect(id));
+    else if (action === 'care') { view = { kind: 'car', id }; outcome(rental.maintain(id, b.dataset.care)); }
+    else if (action === 'zone') { view = { kind: 'zone', id: b.dataset.zone }; render(); }
+    else if (action === 'unlock') outcome(rental.unlock(b.dataset.zone));
+    else if (action === 'buy') {
+      if (performance.now() - lastPurchase < 400) return;
+      lastPurchase = performance.now(); outcome(rental.buy(b.dataset.model));
+    }
+    else if (action === 'hire') outcome(rental.hire(b.dataset.role));
+    else if (action === 'emergency') outcome(rental.emergency());
+    else if (['shop', 'team', 'ledger'].includes(action)) { view = { kind: action }; render(); }
+    else if (action === 'model-prev' || action === 'model-next') { selectedModel = (selectedModel + (action === 'model-next' ? 1 : -1) + 8) % 8; render(); }
+    else if (action === 'pause' || action === 'reset') openPause(action);
+    else if (action === 'resume') resume();
+    else if (action === 'export') exportSave();
+    else if (action === 'import') { $('import-save').value = ''; $('import-save').click(); }
+    else if (action === 'confirm-import' && pendingImport) { rental.replace(pendingImport); pendingImport = null; view = null; world?.reset(); save(); resume(); announce('Simpanan berhasil dimuat'); }
+    else if (action === 'confirm-reset') { rental.replace(E.createState()); view = null; world?.reset(); save(); resume(); announce('Rental baru dibuka'); }
+    else if (action === 'sound') { sounds = !sounds; try { localStorage.setItem('roda-sound', sounds ? 'on' : 'off'); } catch { storageOK = false; } if (sounds) chime('unlocked'); openPause(); }
+    else if (action === 'reload') { save(); location.reload(); }
+  });
+  $('import-save').addEventListener('change', async (event) => {
+    const file = event.target.files?.[0]; if (!file) return;
+    try {
+      if (file.size > 256000) throw new Error('Berkas simpanan terlalu besar');
+      const data = JSON.parse(await file.text()), next = E.validate(data) ? data : E.migrate(data);
+      if (!next) throw new Error('Berkas bukan simpanan RODA yang valid');
+      pendingImport = next; openPause('confirm-import');
+    } catch { announce('Simpanan tidak valid. Rentalmu tidak diubah.', 4500); }
+  });
+  let down = null;
+  canvas.addEventListener('pointerdown', (event) => { down = { x: event.clientX, y: event.clientY }; });
+  canvas.addEventListener('pointerup', (event) => {
+    if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) < 12) {
+      const target = world?.pick(event.clientX, event.clientY); if (target) pick(target); else closeView();
+    }
+    down = null;
+  });
+  canvas.addEventListener('pointercancel', () => { down = null; });
+  document.addEventListener('pointerdown', () => { held = true; }, { passive: true });
+  function release() { held = false; setTimeout(() => { if (pendingRender) render(); }, 0); }
+  document.addEventListener('pointerup', release, { passive: true }); document.addEventListener('pointercancel', release, { passive: true });
+  window.addEventListener('blur', () => { held = false; down = null; });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !dialog.open) closeView();
+    if ((event.key === 'Enter' || event.key === ' ') && event.target === canvas && state().requests.length) { event.preventDefault(); pick({ kind: 'customer', id: state().requests[0].id }); }
+  });
+  dialog.addEventListener('cancel', (event) => { event.preventDefault(); resume(); });
+  document.addEventListener('visibilitychange', () => { held = false; down = null; last = performance.now(); save(); if (!document.hidden) { render(); world?.invalidate(); } });
+  window.addEventListener('pagehide', save);
+  window.addEventListener('pageshow', () => { last = performance.now(); world?.invalidate(); });
+  function failed(message) { graphicsLost = true; save(); $('graphics-error').hidden = false; $('graphics-message').textContent = message; }
+  try {
+    world = globalThis.RodaWorldV3.create({ canvas, overlay: $('needs'), getState: state,
+      getSelection: () => ({ requestId: view?.kind === 'customer' ? view.id : null, carId: view?.kind === 'car' ? view.id : null }),
+      isPaused: () => paused || graphicsLost || document.hidden, onPick: pick, onError: failed,
+      getSaveWarning: () => !storageOK,
+      onReady: () => { graphicsLost = false; $('graphics-error').hidden = true; last = performance.now(); }
+    });
+  } catch (error) { console.error(error); failed('Mesin 3D tidak berhasil dimuat. Coba muat ulang.'); }
+  save(); render();
+  if (state().tutorialDone) dismissCoach();
+  setTimeout(dismissCoach, 11000);
+  if (loadMessage) announce(loadMessage, 6500);
+  setInterval(() => {
+    const now = performance.now(), dt = Math.min(.5, Math.max(0, (now - last) / 1000)); last = now;
+    if (paused || graphicsLost || document.hidden) return;
+    rental.tick(dt); saveElapsed += dt;
+    if (consumeEvents()) { render(); save(); }
+    else live();
+    if (saveElapsed >= 4) { saveElapsed = 0; save(); }
+  }, 200);
+  // Diagnostics contain snapshots, not mutation commands or a gameplay cheat endpoint.
+  globalThis.RodaApp = Object.freeze({ inspect: () => ({ state: JSON.parse(JSON.stringify(state())), view: view ? { ...view } : null, paused, graphicsLost, storageOK, world: world?.inspect() }), saveKey: SAVE_KEY });
+})();

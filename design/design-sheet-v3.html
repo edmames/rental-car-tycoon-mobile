@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="RODA V3, studi rental tycoon mobile fullscreen tanpa HUD dengan notifikasi kebutuhan karakter dan render mobil V3.">
+  <title>RODA / Desain 3D V3</title>
+  <style>
+    /* Design read: mobile game art sheet, grounded in reference-user.jpg and the V3 renders. Variance 7, motion 2, density 4. */
+    :root{color-scheme:light;--ink:#213e4a;--muted:#526972;--paper:#faf9f3;--tile:#a7dce9;--tile-light:#d9eef0;--coral:#bf4b26;--forest:#35483e;--cream:#fff0cf;--line:#cfdbd9;--sans:"Avenir Next","Trebuchet MS",Arial,sans-serif;--mono:"SFMono-Regular",Consolas,monospace;font-family:var(--sans);color:var(--ink);background:var(--paper);font-synthesis:none}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-size:15px;line-height:1.55}img,svg{display:block;max-width:100%}img{height:auto}h1,h2,h3,p,figure{margin:0}h1,h2,h3{line-height:1.12;text-wrap:balance}a{color:inherit;text-underline-offset:4px}a:focus-visible{outline:3px solid var(--coral);outline-offset:4px}button{font:inherit;color:inherit}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.icon-library{position:absolute;width:0;height:0;overflow:hidden}
+    .screen{height:100svh;min-height:560px;position:relative;overflow:hidden;display:grid;place-items:center;background-color:var(--tile);background-image:linear-gradient(0deg,transparent 96%,#ffffff30 96%),linear-gradient(90deg,transparent 96%,#ffffff30 96%);background-size:48px 48px}
+    .scene-plane{position:absolute;left:50%;top:50%;width:max(100vw,calc(100svh * 390 / 844));height:max(100svh,calc(100vw * 844 / 390));transform:translate(-50%,-50%);overflow:hidden;isolation:isolate}
+    .scene-image{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none}
+    .need{position:absolute;z-index:2;left:var(--x);top:var(--y);transform:translate(-50%,-100%);width:max-content;max-width:39%;min-height:34px;display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:5px 8px;background:#fffdf4;border:1px solid #6d8580;border-radius:13px;box-shadow:0 2px 0 #203d3c30;color:#213e4a;font-size:clamp(11px,3.1cqw,13px);font-weight:700;line-height:1.12;letter-spacing:-.1px}
+    .need:after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:#fffdf4;border-right:1px solid #6d8580;border-bottom:1px solid #6d8580;transform:translateX(-50%) rotate(45deg)}
+    .need svg{width:15px;height:15px;flex:0 0 15px;color:var(--coral);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .need span{display:block;overflow-wrap:anywhere}
+    .sheet{width:min(1180px,calc(100% - 48px));margin:0 auto}.intro{padding:74px 0 52px;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.6fr);align-items:end;gap:44px;border-bottom:1px solid var(--line)}.eyebrow{font:11px/1.4 var(--mono);letter-spacing:.7px;text-transform:uppercase;color:var(--coral)}.intro h1{max-width:13ch;margin-top:12px;font-size:clamp(38px,5vw,62px);letter-spacing:-2.7px;font-weight:780}.intro p{max-width:44ch;color:var(--muted);font-size:14px}.intro-aside{padding-bottom:5px}
+    .section{padding:62px 0;border-bottom:1px solid var(--line)}.section-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.72fr);align-items:end;gap:32px;margin-bottom:26px}.section-heading h2{font-size:clamp(27px,3.2vw,38px);letter-spacing:-1.2px;margin-top:8px}.section-heading p{max-width:47ch;color:var(--muted);font-size:13px}.reference-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.reference-figure{min-width:0}.reference-stage{height:clamp(320px,58vw,610px);display:grid;place-items:center;padding:12px;background:#dce9e8;border-radius:12px;overflow:hidden}.reference-stage img{height:100%;width:100%;object-fit:contain}.reference-figure figcaption{padding:11px 2px 0;display:flex;justify-content:space-between;gap:12px;font-size:12px}.reference-figure figcaption span{color:var(--muted);text-align:right;font-size:11px}
+    .character-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px}.character-card{min-width:0}.character-stage{height:clamp(155px,19vw,215px);position:relative;display:grid;align-items:end;background:#e4eeee;border-radius:10px;overflow:hidden}.character-stage>img{width:100%;height:calc(100% - 40px);object-fit:contain;object-position:center bottom}.need-card{--x:50%;--y:0;top:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 10px);min-height:34px;padding:5px 8px;z-index:2;font-size:12px;white-space:normal}.need-card:after{display:none}.character-caption{padding:11px 2px 0}.character-caption h3{font-size:16px;letter-spacing:-.3px}.character-caption p{margin-top:5px;color:var(--muted);font-size:11px;line-height:1.45}.character-caption .role{margin:0 0 4px;color:var(--coral);font:9px/1.4 var(--mono);letter-spacing:.35px;text-transform:uppercase}
+    .car-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 18px}.car-card{min-width:0}.car-stage{position:relative;display:grid;place-items:center;overflow:hidden;background:#e4eaea;border-radius:10px}.car-render{width:100%;height:auto;aspect-ratio:840/600;object-fit:contain}.car-caption{padding:11px 2px 0}.car-caption h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:19px;letter-spacing:-.4px}.car-caption h3 small{font:10px var(--mono);color:var(--muted);letter-spacing:0}.car-caption p{min-height:3.2em;margin-top:5px;color:var(--muted);font-size:11px;line-height:1.45}.car-profile{margin-top:9px;padding:7px 8px 5px;background:#eef3ef;border-top:1px solid #d4dfdc;border-radius:4px}.car-profile img{width:100%;height:49px;object-fit:contain}.car-profile figcaption{padding-top:2px;color:var(--muted);font:9px/1.3 var(--mono);letter-spacing:.2px;text-transform:uppercase}
+    .handoff{display:flex;justify-content:space-between;align-items:center;gap:22px;padding:24px 0 38px;color:var(--muted);font-size:11px}.handoff a{color:var(--ink);font-weight:700}.scene-only{overflow:hidden;background:var(--tile)}.scene-only .screen{position:fixed;inset:0;width:100vw;height:100svh;min-height:0}.scene-only .scene-plane{width:max(100vw,calc(100svh * 390 / 844));height:max(100svh,calc(100vw * 844 / 390))}.scene-only .intro,.scene-only .section,.scene-only .handoff{display:none}
+    @media (min-aspect-ratio:1/1){.scene-plane{width:min(100vw,calc(100svh * 390 / 844));height:min(100svh,calc(100vw * 844 / 390))}.scene-only .scene-plane{width:min(100vw,calc(100svh * 390 / 844));height:min(100svh,calc(100vw * 844 / 390))}}
+    @media (max-width:900px){.character-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.car-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{gap:28px}.section{padding:52px 0}}
+    @media (max-width:620px){.screen{min-height:0}.screen-note{font-size:10px;max-width:calc(100% - 24px)}.scene-plane{width:max(100vw,calc(100svh * 390 / 844));height:max(100svh,calc(100vw * 844 / 390))}.need{max-width:38%;min-height:32px;padding:5px 6px;gap:5px;font-size:clamp(11px,3.3cqw,12px)}.need svg{width:14px;height:14px;flex-basis:14px}.sheet{width:calc(100% - 32px)}.intro{padding:46px 0 34px;grid-template-columns:1fr;gap:14px}.intro h1{font-size:42px;letter-spacing:-1.8px}.intro p{font-size:13px}.section{padding:42px 0}.section-heading{grid-template-columns:1fr;gap:11px;margin-bottom:19px}.section-heading p{font-size:12px}.reference-grid{gap:10px}.reference-stage{height:clamp(245px,92vw,390px);padding:7px;border-radius:8px}.reference-figure figcaption{display:block;font-size:11px}.reference-figure figcaption span{display:block;text-align:left;margin-top:3px;font-size:10px}.character-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}.character-stage{height:158px;border-radius:8px}.character-stage>img{height:calc(100% - 39px)}.need-card{font-size:11px;gap:4px;padding:5px 6px;max-width:calc(100% - 6px);min-height:32px}.need-card svg{width:14px;height:14px;flex-basis:14px}.character-caption h3{font-size:15px}.character-caption p{font-size:10px}.car-grid{gap:22px 12px}.car-caption h3{font-size:17px}.car-caption h3 small{font-size:9px}.car-caption p{font-size:10px;min-height:4.2em}.car-profile{padding:5px 6px}.car-profile img{height:39px}.car-profile figcaption{font-size:8px}.handoff{align-items:flex-start;flex-direction:column;gap:8px;padding-bottom:28px}}
+    @media (max-width:350px){.need{max-width:36%;font-size:11px}.need-card{font-size:10px;max-width:calc(100% - 6px)}.reference-grid{gap:7px}.reference-stage{height:245px}.character-stage{height:150px}.character-caption h3{font-size:14px}.car-caption h3{font-size:16px}}
+    @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+    /* Scene bubbles use a mix of above-head and side callouts so the queue stays legible. */
+    .screen { min-height: 0; }
+    .screen .scene-plane { width: min(100vw, calc(100svh * .60)); height: 100%; }
+    .scene-note {
+      left: var(--x); top: var(--y); transform: translate(-50%, -100%);
+      width: var(--bubble-width, max-content); max-width: var(--bubble-width, 39%);
+      min-height: 24px; padding: 3px 6px; gap: 4px; border-radius: 8px;
+      background: #fff3d5; border-color: #8c744f; font-size: 12px; line-height: 1.15;
+      white-space: nowrap;
+    }
+    .scene-note::after { left: var(--tail, 50%); bottom: -4px; width: 6px; height: 6px; background: #fff3d5; border-color: #8c744f; }
+    .scene-note span { overflow-wrap: normal; }
+    .need svg { color: currentColor; }
+    .scene-note[data-side="left"] { transform: translate(-100%, -100%); }
+    .scene-note[data-side="left"]::after { left: calc(100% + 4px); }
+    .scene-note[data-side="right"] { transform: translate(0, -100%); }
+    .scene-note[data-side="right"]::after { left: -5px; }
+    .scene-note[data-side="mid-right"] { transform: none; }
+    .scene-note[data-side="mid-right"]::after { left: -5px; top: 50%; bottom: auto; transform: translateY(-50%) rotate(45deg); }
+    .scene-note[data-wrap="true"] { white-space: normal; flex-direction: column; justify-content: center; text-align: center; gap: 2px; }
+    .scene-note[data-tight="true"] { flex-direction: row; text-align: left; gap: 4px; }
+    .scene-note[data-tight="true"] svg { flex: 0 0 14px; }
+    .character-stage { display: block; height: auto; padding-top: 40px; background: var(--character-background,#e4eeee); }
+    .character-stage > img { width: 100%; height: auto; aspect-ratio: 1.4; }
+    .need-card { top: 6px; min-height: 25px; padding: 3px 6px; border-radius: 8px; font-size: 12px; background: #fff3d5; }
+    .need-card::after { display: block; width: 6px; height: 6px; bottom: -4px; background: #fff3d5; }
+    .tone-toggle { margin-bottom: 18px; min-height: 44px; padding: 7px 12px; border: 1px solid #6d8580; border-radius: 6px; background: transparent; cursor: pointer; }
+    .tone-toggle:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+    .tone-toggle[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+    .monochrome img { filter: grayscale(1); }
+    .car-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 20px; }
+    .car-caption p { min-height: 0; font-size: 13px; }
+    .plate { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .car-angles { display: grid; grid-template-columns: 2fr 3fr; gap: 8px; margin-top: 10px; }
+    .car-top, .car-profile { min-width: 0; display: grid; align-content: end; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 6px; background: #e4eaea; }
+    .car-angles img { width: 100%; height: clamp(148px, 23vw, 225px); object-fit: contain; }
+    .car-angles figcaption { padding: 6px; text-align: center; color: var(--muted); font: 11px var(--sans); text-transform: none; }
+    .comparison { margin-top: 40px; }
+    .comparison p { margin: 7px 0 15px; color: var(--muted); }
+    .strip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+    .strip img { width: 100%; aspect-ratio: 2.48; object-fit: contain; border-radius: 6px; }
+    .strip figcaption { text-align: center; margin-top: 4px; font-size: 12px; }
+    @media (max-width: 620px) {
+      .car-grid { grid-template-columns: 1fr; }
+      .strip { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media print{.screen{height:100vh;min-height:0;break-after:page}.scene-plane{width:390px;height:844px}.sheet{width:100%}.section{break-before:page}.character-card,.car-card,.reference-figure{break-inside:avoid}.character-grid{grid-template-columns:repeat(3,1fr)}.car-grid{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <!-- Tabler Icons, MIT. https://github.com/tabler/tabler-icons -->
+    <defs>
+      <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M21 12c-6.597 0 -9 2.403 -9 9c0 -6.597 -2.403 -9 -9 -9c6.597 0 9 -2.403 9 -9c0 6.597 2.403 9 9 9"/></symbol>
+      <symbol id="i-clipboard-check" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 14l2 2l4 -4"/></symbol>
+      <symbol id="i-droplet" viewBox="0 0 24 24"><path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/></symbol>
+      <symbol id="i-school" viewBox="0 0 24 24"><path d="M22 9l-10 -4l-10 4l10 4l10 -4v6"/><path d="M6 10.6v5.4a6 3 0 0 0 12 0v-5.4"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+      <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></symbol>
+      <symbol id="i-armchair" viewBox="0 0 24 24"><path d="M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2"/><path d="M5 11v-5a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v5"/><path d="M6 19v2"/><path d="M18 19v2"/></symbol>
+      <symbol id="i-file-search" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M12 21h-5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v4.5"/><path d="M14 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"/><path d="M18.5 19.5l2.5 2.5"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <section class="screen" id="scene" aria-label="Scene rental V3 fullscreen tanpa HUD. Sepuluh bubble menunjukkan kebutuhan pelanggan dan kru.">
+      <div class="scene-plane">
+        <img class="scene-image" src="v3-art/scene-fullscreen.png" width="780" height="1688" alt="Scene rental mobil 3D top-down dengan ubin biru, kantor dan counter, antrean pelanggan, area cuci dan servis, serta armada di garasi." fetchpriority="high">
+        <div class="scene-needs" aria-label="Notifikasi karakter">
+          <span class="need scene-note" data-role="business" data-side="right" style="--x:55%;--y:30.5%;--bubble-width:72px;--tail:-24px"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>Tepat waktu</span></span>
+          <span class="need scene-note" data-role="wedding" style="--x:17.5%;--y:18.7%;--tail:80%"><svg aria-hidden="true"><use href="#i-sparkle"/></svg><span>Mobil bersih</span></span>
+          <span class="need scene-note" data-role="admin" style="--x:61%;--y:23.2%;--tail:67%"><svg aria-hidden="true"><use href="#i-clipboard-check"/></svg><span>Cek dokumen</span></span>
+          <span class="need scene-note" data-role="cleaner" style="--x:93%;--y:24.6%"><svg aria-hidden="true"><use href="#i-droplet"/></svg><span>Cuci mobil</span></span>
+          <span class="need scene-note" data-role="vip" style="--x:53.8%;--y:13%;"><svg aria-hidden="true"><use href="#i-star"/></svg><span>VIP prioritas</span></span>
+          <span class="need scene-note" data-role="mother" data-side="left" style="--anchor:15.3%;--y:34.35%;--bubble-width:64px"><svg aria-hidden="true"><use href="#i-school"/></svg><span>Antar sekolah</span></span>
+          <span class="need scene-note" data-role="tourist" data-side="right" style="--x:53.5%;--y:37.7%;--bubble-width:74px;--tail:-17px"><svg aria-hidden="true"><use href="#i-camera"/></svg><span>Wisata 8 jam</span></span>
+          <span class="need scene-note" data-role="mechanic" data-side="compact" style="--y:38.1%;--bubble-width:60px"><svg aria-hidden="true"><use href="#i-wrench"/></svg><span>Periksa mobil</span></span>
+          <span class="need scene-note" data-role="family" data-side="right" data-tight="true" style="--x:52.5%;--y:45.5%;--bubble-width:80px;--tail:-12px"><svg aria-hidden="true"><use href="#i-armchair"/></svg><span>7 kursi + bagasi</span></span>
+          <span class="need scene-note" data-role="scammer" data-side="mid-right" style="--x:30%;--y:26.5%;--bubble-width:64px"><svg aria-hidden="true"><use href="#i-file-search"/></svg><span>Periksa<br>dokumen</span></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="sheet">
+      <header class="intro">
+        <div>
+          <p class="eyebrow">RODA / Studi visual rental</p>
+          <h1>Desain rental mobil V3</h1>
+        </div>
+        <div class="intro-aside"><p>Scene V3 memenuhi layar. Kebutuhan menempel pada karakter, sementara delapan model mobil tetap memakai proporsi rendernya sendiri.</p></div>
+      </header>
+
+      <section class="section" id="referensi" aria-labelledby="reference-title">
+        <div class="section-heading">
+          <div><h2 id="reference-title">Dari rujukan ke render V3.</h2></div>
+          <p>Ubin biru, kantor di belakang, area servis di kanan, dan mobil di bagian bawah mengarahkan komposisi V3.</p>
+        </div>
+        <div class="reference-grid">
+          <figure class="reference-figure">
+            <div class="reference-stage"><img src="reference-user.jpg" width="1170" height="2532" alt="Foto referensi user: rental portrait dengan ubin biru, ruang kantor, area servis, antrean karakter, dan mobil." loading="lazy"></div>
+            <figcaption><strong>Referensi user</strong><span>design/reference-user.jpg</span></figcaption>
+          </figure>
+          <figure class="reference-figure">
+            <div class="reference-stage"><img src="v3-art/scene-fullscreen.png" width="780" height="1688" alt="Render scene rental V3 yang digunakan sebagai latar layar fullscreen." loading="lazy"></div>
+            <figcaption><strong>Scene V3</strong><span>Art lokal, tanpa HUD</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="karakter" aria-labelledby="characters-title">
+        <div class="section-heading">
+          <div><h2 id="characters-title">Sepuluh peran, sepuluh kebutuhan.</h2></div>
+          <p>Bubble ikon dan teks diletakkan di atas figur. Kalimat pendek menjaga kebutuhan terbaca di layar ponsel tanpa membuka panel tambahan.</p>
+        </div>
+        <div class="character-grid">
+          <article class="character-card" data-character="family">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-family.png" width="840" height="600" alt="Keluarga mudik dengan ayah, ibu, anak, dan koper." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-armchair"/></svg><span>7 kursi + bagasi</span></span></div>
+            <div class="character-caption"><p class="role">Pelanggan / rombongan</p><h3>Keluarga mudik</h3><p>Koper dan tiga tinggi anggota keluarga membentuk satu grup.</p></div>
+          </article>
+          <article class="character-card" data-character="mother">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-mother.png" width="840" height="600" alt="Ibu berhijab dengan tote dan anak berseragam sekolah." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-school"/></svg><span>Antar sekolah</span></span></div>
+            <div class="character-caption"><p class="role">Pelanggan / harian</p><h3>Ibu antar anak</h3><p>Perjalanan singkat dengan kebutuhan waktu yang jelas.</p></div>
+          </article>
+          <article class="character-card" data-character="business">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-business.png" width="840" height="600" alt="Pebisnis berjas dengan dasi koral dan tas kerja." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>Tepat waktu</span></span></div>
+            <div class="character-caption"><p class="role">Pelanggan / kerja</p><h3>Pebisnis</h3><p>Ketepatan waktu lebih penting daripada kelas pakaian.</p></div>
+          </article>
+          <article class="character-card" data-character="tourist">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-tourist.png" width="840" height="600" alt="Wisatawan dengan topi bucket, kamera, dan ransel." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-camera"/></svg><span>Wisata 8 jam</span></span></div>
+            <div class="character-caption"><p class="role">Pelanggan / wisata</p><h3>Wisatawan</h3><p>Kamera dan ransel menandai perjalanan wisata.</p></div>
+          </article>
+          <article class="character-card" data-character="wedding">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-wedding.png" width="840" height="600" alt="Pasangan pengantin dengan buket dan busana acara." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-sparkle"/></svg><span>Mobil bersih</span></span></div>
+            <div class="character-caption"><p class="role">Pelanggan / acara</p><h3>Pengantin</h3><p>Pasangan menjadi satu grup. Kebersihan mobil dibaca dari label.</p></div>
+          </article>
+          <article class="character-card" data-character="vip">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-vip.png" width="840" height="600" alt="Tamu VIP dengan setelan gelap, kacamata, dan koper." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-star"/></svg><span>VIP prioritas</span></span></div>
+            <div class="character-caption"><p class="role">Pelanggan / layanan</p><h3>Tamu VIP</h3><p>Prioritas layanan terlihat tanpa mahkota atau efek cahaya.</p></div>
+          </article>
+          <article class="character-card" data-character="scammer">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-scammer.png" width="840" height="600" alt="Pelanggan kasual menyerahkan dokumen untuk diperiksa." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-file-search"/></svg><span>Periksa dokumen</span></span></div>
+            <div class="character-caption"><p class="role">Pelanggan / verifikasi</p><h3>Dokumen perlu dicek</h3><p>Petunjuk berasal dari data yang tidak cocok, bukan wajah atau pakaian.</p></div>
+          </article>
+          <article class="character-card" data-character="admin">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-admin.png" width="840" height="600" alt="Admin rental membawa tablet dan gantungan kunci." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-clipboard-check"/></svg><span>Cek dokumen</span></span></div>
+            <div class="character-caption"><p class="role">Kru / counter</p><h3>Admin rental</h3><p>Tablet dan kunci menandai tugas layanan di counter.</p></div>
+          </article>
+          <article class="character-card" data-character="cleaner">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-cleaner.png" width="840" height="600" alt="Petugas cuci dengan apron, ember, dan spons." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-droplet"/></svg><span>Cuci mobil</span></span></div>
+            <div class="character-caption"><p class="role">Kru / perawatan</p><h3>Petugas cuci</h3><p>Perawatan ditandai kebutuhan cuci, bukan meter permanen di mobil.</p></div>
+          </article>
+          <article class="character-card" data-character="mechanic">
+            <div class="character-stage" style="--character-background:#e5e9e9"><img src="v2-art/character-mechanic.png" width="840" height="600" alt="Mekanik dengan overall, tool belt, dan kunci pas." loading="lazy"><span class="need need-card"><svg aria-hidden="true"><use href="#i-wrench"/></svg><span>Periksa mobil</span></span></div>
+            <div class="character-caption"><p class="role">Kru / bengkel</p><h3>Mekanik</h3><p>Inspeksi kendaraan dibaca dari kunci pas dan bubble tugas.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="armada" aria-labelledby="cars-title">
+        <div class="section-heading">
+          <div><h2 id="cars-title">Delapan massa bodi yang berbeda.</h2></div>
+          <p>Bandingkan fascia dari sudut 3/4, panjang kap dan atap dari atas, serta tinggi bodi pada siluet samping.</p>
+        </div>
+        <button class="tone-toggle" type="button" aria-pressed="false" hidden>Bandingkan tanpa warna</button>
+        <div class="car-grid" id="car-gallery">
+          <article class="car-card" data-car="brio">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-brio-three-quarter.png" width="840" height="600" alt="Render V3 Brio kuning, hatchback pendek dengan kap kompak." loading="lazy"></figure>
+            <div class="car-caption"><h3>Brio <small>Hatchback</small></h3><p>Unit paling pendek. Buntut tegak dan kabin mungil.</p><div class="plate">Plat contoh B 1284 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-brio.png" width="500" height="800" loading="lazy" alt="Top-down Brio, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-brio.png" width="1240" height="500" alt="Siluet samping V3 Brio." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+          <article class="car-card" data-car="calya">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-calya-three-quarter.png" width="840" height="600" alt="Render V3 Calya silver, LCGC ramping dengan atap panjang dan tiga kaca." loading="lazy"></figure>
+            <div class="car-caption"><h3>Calya <small>LCGC / MPV</small></h3><p>Atap panjang, kaca tiga bidang, dan fascia bawah terbuka.</p><div class="plate">Plat contoh B 1642 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-calya.png" width="500" height="800" loading="lazy" alt="Top-down Calya, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-calya.png" width="1240" height="500" alt="Siluet samping V3 Calya." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+          <article class="car-card" data-car="sigra">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-sigra-three-quarter.png" width="840" height="600" alt="Render V3 Sigra merah, LCGC dengan fascia dan housing lampu tersendiri." loading="lazy"></figure>
+            <div class="car-caption"><h3>Sigra <small>LCGC / MPV</small></h3><p>Massa serupa Calya, fascia lebih tegas dan trim berbeda.</p><div class="plate">Plat contoh B 1763 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-sigra.png" width="500" height="800" loading="lazy" alt="Top-down Sigra, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-sigra.png" width="1240" height="500" alt="Siluet samping V3 Sigra." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+          <article class="car-card" data-car="avanza">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-avanza-three-quarter.png" width="840" height="600" alt="Render V3 Avanza putih, MPV lebih tinggi dan lebar dari LCGC." loading="lazy"></figure>
+            <div class="car-caption"><h3>Avanza <small>MPV</small></h3><p>Kabin tinggi dan lebar, dengan ruang keluarga lebih besar.</p><div class="plate">Plat contoh B 2048 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-avanza.png" width="500" height="800" loading="lazy" alt="Top-down Avanza, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-avanza.png" width="1240" height="500" alt="Siluet samping V3 Avanza." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+          <article class="car-card" data-car="innova">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-innova-three-quarter.png" width="840" height="600" alt="Render V3 Innova hijau sage, MPV besar dengan kap panjang." loading="lazy"></figure>
+            <div class="car-caption"><h3>Innova Reborn <small>MPV besar</small></h3><p>Kap lebih panjang, kabin besar, bahu bodi membulat.</p><div class="plate">Plat contoh B 2361 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-innova.png" width="500" height="800" loading="lazy" alt="Top-down Innova, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-innova.png" width="1240" height="500" alt="Siluet samping V3 Innova." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+          <article class="car-card" data-car="fortuner">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-fortuner-three-quarter.png" width="840" height="600" alt="Render V3 Fortuner graphite, SUV tinggi dengan roda besar dan roof rail." loading="lazy"></figure>
+            <div class="car-caption"><h3>Fortuner <small>SUV</small></h3><p>Atap tinggi, wheel arch tebal, dan ground clearance besar.</p><div class="plate">Plat contoh B 2816 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-fortuner.png" width="500" height="800" loading="lazy" alt="Top-down Fortuner, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-fortuner.png" width="1240" height="500" alt="Siluet samping V3 Fortuner." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+          <article class="car-card" data-car="pajero">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-pajero-three-quarter.png" width="840" height="600" alt="Render V3 Pajero putih gading, SUV kotak dengan trim lampu vertikal." loading="lazy"></figure>
+            <div class="car-caption"><h3>Pajero Sport <small>SUV</small></h3><p>Atap tinggi dan massa kotak, pembeda fascia tidak sekadar warna.</p><div class="plate">Plat contoh B 2947 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-pajero.png" width="500" height="800" loading="lazy" alt="Top-down Pajero, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-pajero.png" width="1240" height="500" alt="Siluet samping V3 Pajero." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+          <article class="car-card" data-car="bmw">
+            <figure class="car-stage"><img class="car-render" src="v3-art/car-bmw-three-quarter.png" width="840" height="600" alt="Render V3 BMW biru, sedan rendah tiga volume dengan kap panjang." loading="lazy"></figure>
+            <div class="car-caption"><h3>BMW Seri 3 <small>Sedan</small></h3><p>Kabin rendah, kap panjang, dan bagasi terpisah.</p><div class="plate">Plat contoh B 3128 RDA</div><div class="car-angles"><figure class="car-top"><img src="v3-art/car-top-bmw.png" width="500" height="800" loading="lazy" alt="Top-down Bmw, dengan kap, kaca, atap dan roda."><figcaption>Top-down</figcaption></figure><figure class="car-profile"><img src="v3-art/car-side-silhouette-bmw.png" width="1240" height="500" alt="Siluet samping V3 BMW." loading="lazy"><figcaption>Siluet samping</figcaption></figure></div></div>
+          </article>
+        </div>
+        <div class="comparison">
+          <h3>Siluet samping pada skala yang sama</h3>
+          <p>Brio paling pendek, BMW paling rendah, dan kedua SUV punya ban serta kap tertinggi. Calya dan Sigra berdekatan karena berbagi proporsi bodi.</p>
+          <div class="strip">
+            <figure><img src="v3-art/car-side-silhouette-brio.png" width="1240" height="500" alt="Siluet samping Brio" loading="lazy"><figcaption>Brio</figcaption></figure>
+            <figure><img src="v3-art/car-side-silhouette-calya.png" width="1240" height="500" alt="Siluet samping Calya" loading="lazy"><figcaption>Calya</figcaption></figure>
+            <figure><img src="v3-art/car-side-silhouette-sigra.png" width="1240" height="500" alt="Siluet samping Sigra" loading="lazy"><figcaption>Sigra</figcaption></figure>
+            <figure><img src="v3-art/car-side-silhouette-avanza.png" width="1240" height="500" alt="Siluet samping Avanza" loading="lazy"><figcaption>Avanza</figcaption></figure>
+            <figure><img src="v3-art/car-side-silhouette-innova.png" width="1240" height="500" alt="Siluet samping Innova Reborn" loading="lazy"><figcaption>Innova Reborn</figcaption></figure>
+            <figure><img src="v3-art/car-side-silhouette-fortuner.png" width="1240" height="500" alt="Siluet samping Fortuner" loading="lazy"><figcaption>Fortuner</figcaption></figure>
+            <figure><img src="v3-art/car-side-silhouette-pajero.png" width="1240" height="500" alt="Siluet samping Pajero Sport" loading="lazy"><figcaption>Pajero Sport</figcaption></figure>
+            <figure><img src="v3-art/car-side-silhouette-bmw.png" width="1240" height="500" alt="Siluet samping BMW Seri 3" loading="lazy"><figcaption>BMW Seri 3</figcaption></figure>
+          </div>
+        </div>
+      </section>
+      <footer class="handoff"><span>Studi visual lokal. Tidak ada engine atau transaksi.</span><a href="DESIGN-3D-V3.md">Buka spesifikasi desain V3</a></footer>
+    </div>
+  </main>
+  <script>
+    (() => {
+      if (new URLSearchParams(location.search).get('scene') === '1') document.body.classList.add('scene-only');
+      const toggle = document.querySelector('.tone-toggle');
+      toggle.hidden = false;
+      toggle.addEventListener('click', () => {
+        const active = toggle.getAttribute('aria-pressed') !== 'true';
+        toggle.setAttribute('aria-pressed', String(active));
+        document.getElementById('car-gallery').classList.toggle('monochrome', active);
+      });
+    })();
+  </script>
+</body>
+</html>

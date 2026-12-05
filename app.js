@@ -47,13 +47,13 @@ const markupCache = new Map();
 const $ = (id) => document.getElementById(id);
 const dialog = $('game-dialog');
 const lotCanvas = $('lot-canvas');
-const lotContext = lotCanvas?.getContext('2d');
+let lotScene = null;
+let sceneAvailable = false;
 let selectedRequestId = null;
 let highlightedCarId = null;
 let sceneFeedbackTimeout;
 let lastUrgentRequest = null;
-const departures = new Map();
-const arrivals = new Map();
+const shopModels = { city: 'Brio', mpv: 'Avanza', suv: 'Fortuner' };
 
 function money(value) {
   return `${value < 0 ? '-' : ''}Rp${numberFormat.format(Math.abs(Math.round(value)))}`;
@@ -116,16 +116,6 @@ function modelName(car) {
   return models.includes(car.model) ? car.model : models[Math.floor((car.id - 1) / 2) % models.length];
 }
 
-function vehicleShape(car) {
-  const model = modelName(car);
-  if (model === 'Brio') return { width: 60, length: 104, cabin: .54, style: 'hatch' };
-  if (model === 'Calya' || model === 'Sigra') return { width: 62, length: 112, cabin: .62, style: 'lcgc' };
-  if (model === 'Avanza') return { width: 68, length: 120, cabin: .61, style: 'mpv' };
-  if (model === 'Innova') return { width: 72, length: 126, cabin: .58, style: 'premium-mpv' };
-  if (model === 'Fortuner' || model === 'Pajero') return { width: 74, length: 128, cabin: .57, style: 'suv' };
-  return { width: 70, length: 116, cabin: .53, style: 'luxury' };
-}
-
 function createState() {
   return {
     version: SAVE_VERSION, savedAt: Date.now(), cash: 1250000, rating: 4.8,
@@ -137,7 +127,7 @@ function createState() {
     cars: [createCar('city', 1), createCar('mpv', 2)],
     requests: [
       { id: 1, name: CUSTOMERS[0], type: 'city', hours: 4, payout: 220000, trip: TRIPS[0], patience: 50, maxPatience: 50 },
-      { id: 2, name: CUSTOMERS[1], type: 'mpv', hours: 6, payout: 410000, trip: TRIPS[1], patience: 55, maxPatience: 55 }
+      { id: 2, name: CUSTOMERS[1], type: 'mpv', hours: 6, payout: 410000, trip: 'Antar anak ke sekolah dan les', patience: 55, maxPatience: 55 }
     ],
     ledger: [{ id: 1, label: 'Modal awal', amount: 1250000, day: 1, time: '08.00', kind: 'capital' }]
   };
@@ -175,6 +165,8 @@ function validState(saved) {
     bookingIds.add(request.id);
     if (!text(request.name, 60) || !text(request.trip) || ![4, 6, 8].includes(request.hours) || !integer(request.payout, 1, 1e8)) return false;
     if (!numeric(request.maxPatience, 1, 120) || !numeric(request.patience, 0.001, request.maxPatience)) return false;
+    if (request.persona !== undefined && !['mudik', 'school', 'business', 'tourist', 'wedding', 'vip', 'scammer'].includes(request.persona)) return false;
+    if (request.verification !== undefined && !['pending', 'verified', 'rejected'].includes(request.verification)) return false;
   }
   if (saved.nextBookingId <= Math.max(0, ...bookingIds)) return false;
   if (!Array.isArray(saved.ledger) || saved.ledger.length > 40) return false;
@@ -248,23 +240,6 @@ function needsCare(car) {
   return Object.values(CARE).some((item) => car[item.stat] < item.threshold);
 }
 
-const LOT_SLOTS = [
-  { x: 252, y: 330 }, { x: 468, y: 330 }, { x: 252, y: 500 }, { x: 468, y: 500 },
-  { x: 252, y: 668 }, { x: 468, y: 668 }, { x: 128, y: 500 }, { x: 592, y: 500 }
-];
-const CUSTOMER_SPOTS = [
-  { x: 89, y: 292 }, { x: 631, y: 292 }, { x: 89, y: 475 }, { x: 631, y: 475 }
-];
-const LOT_ZONES = {
-  wash: { x: 100, y: 672, w: 125, h: 105, label: 'AREA CUCI' },
-  fuel: { x: 520, y: 186, w: 140, h: 108, label: 'POM BENSIN' },
-  service: { x: 520, y: 672, w: 140, h: 105, label: 'BENGKEL' }
-};
-
-function sceneTime() {
-  return performance.now() / 1000;
-}
-
 function sceneSay(message) {
   $('scene-feedback').textContent = message;
   $('scene-feedback').classList.add('show');
@@ -280,466 +255,52 @@ function showSceneFeedback(message) {
 function closeScenePanels() {
   $('car-inspector').hidden = true;
   $('zone-panel').hidden = true;
-}
-
-function roundedPath(ctx, x, y, width, height, radius) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, width, height, radius);
-}
-
-function pathPolygon(ctx, points) {
-  ctx.beginPath();
-  ctx.moveTo(points[0][0], points[0][1]);
-  for (let index = 1; index < points.length; index++) ctx.lineTo(points[index][0], points[index][1]);
-  ctx.closePath();
-}
-
-function drawLotBackground(ctx, time) {
-  ctx.fillStyle = '#d9d3c7';
-  ctx.fillRect(0, 0, 720, 920);
-  ctx.fillStyle = '#c9c2b6';
-  ctx.fillRect(0, 0, 720, 115);
-  ctx.fillStyle = '#a9a99c';
-  ctx.fillRect(0, 106, 720, 12);
-  ctx.fillStyle = '#e1dbcF';
-  ctx.fillRect(0, 118, 720, 610);
-
-  // Concrete panels, joints, and worn asphalt specks make the lot read as a place.
-  ctx.strokeStyle = '#c9c3b8';
-  ctx.lineWidth = 2;
-  for (const y of [150, 255, 390, 565, 724]) {
-    ctx.beginPath(); ctx.moveTo(18, y); ctx.lineTo(702, y); ctx.stroke();
-  }
-  for (const x of [34, 685]) {
-    ctx.beginPath(); ctx.moveTo(x, 120); ctx.lineTo(x, 727); ctx.stroke();
-  }
-  ctx.fillStyle = '#c6c1b6';
-  for (let i = 0; i < 70; i++) {
-    const x = (i * 97 + 39) % 700 + 10;
-    const y = (i * 137 + 52) % 600 + 120;
-    ctx.globalAlpha = .13 + (i % 4) * .025;
-    ctx.beginPath(); ctx.ellipse(x, y, 2 + i % 3, 1 + i % 2, .2, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  // Rental office with a striped awning and a simple Roda sign.
-  ctx.fillStyle = '#8d8578'; ctx.fillRect(232, 40, 255, 75);
-  ctx.fillStyle = '#eee5d5'; ctx.fillRect(244, 50, 231, 65);
-  ctx.fillStyle = '#384c42'; ctx.fillRect(244, 50, 231, 12);
-  ctx.fillStyle = '#fff5e4'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('RODA  /  SEWA MOBIL', 359, 59);
-  ctx.fillStyle = '#bdd0c3'; ctx.fillRect(270, 70, 61, 36); ctx.fillRect(390, 70, 61, 36);
-  ctx.fillStyle = '#715c47'; ctx.fillRect(343, 73, 32, 42);
-  ctx.fillStyle = '#d8c29d'; ctx.fillRect(347, 77, 24, 4);
-  ctx.fillStyle = '#a59d8e'; ctx.fillRect(213, 113, 292, 7);
-
-  // Boundaries and marked parking bays.
-  ctx.strokeStyle = '#f8f0dc'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
-  for (const slot of LOT_SLOTS) {
-    ctx.beginPath(); ctx.moveTo(slot.x - 56, slot.y - 70); ctx.lineTo(slot.x - 56, slot.y + 70); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(slot.x + 56, slot.y - 70); ctx.lineTo(slot.x + 56, slot.y + 70); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#8d9185'; ctx.font = '700 10px system-ui'; ctx.textAlign = 'left';
-  ctx.fillText('PARKIR ARMADA', 253, 154);
-  ctx.fillStyle = '#9c9b8c'; ctx.font = '700 9px system-ui';
-  ctx.fillText('MOBIL KELUAR', 580, 345);
-  ctx.fillText('MOBIL MASUK', 574, 557);
-  ctx.strokeStyle = '#8b9084'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(637, 354); ctx.lineTo(637, 413); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(637, 562); ctx.lineTo(637, 617); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(637, 413); ctx.lineTo(630, 403); ctx.moveTo(637, 413); ctx.lineTo(644, 403); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(637, 617); ctx.lineTo(630, 607); ctx.moveTo(637, 617); ctx.lineTo(644, 607); ctx.stroke();
-
-  // The entrance road uses a different material and interrupted center markings.
-  ctx.fillStyle = '#777b71'; ctx.fillRect(0, 746, 720, 174);
-  ctx.fillStyle = '#62685f'; ctx.fillRect(0, 746, 720, 8);
-  ctx.fillStyle = '#d1c5aa';
-  for (let i = 0; i < 7; i++) ctx.fillRect(57 + i * 104, 831, 58, 4);
-  ctx.fillStyle = '#aeb09f'; ctx.fillRect(0, 729, 720, 17);
-  ctx.strokeStyle = '#e9e1cd'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(25, 729); ctx.lineTo(690, 729); ctx.stroke();
-  ctx.fillStyle = '#e6decb'; ctx.font = '700 9px system-ui'; ctx.textAlign = 'left';
-  ctx.fillText('JL. MELATI  /  BLOK B', 20, 899);
-  ctx.fillStyle = '#73786f'; ctx.fillRect(30, 173, 115, 5);
-  ctx.fillRect(30, 180, 4, 27); ctx.fillRect(141, 180, 4, 27);
-  ctx.fillStyle = '#657c62'; ctx.fillRect(35, 178, 105, 23);
-  ctx.fillStyle = '#fff7e8'; ctx.font = '700 9px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('AREA CUCI', 87, 193);
-  drawPerson(ctx, 515, 143, { shirt: '#eee1cb', bottom: '#514a40', skin: '#a96e4d', hair: '#302820', extra: 'hijab' }, time, .66);
-
-  drawFuelPump(ctx, 592, 226, time);
-  drawServiceShed(ctx, 590, 700);
-  drawWashBubbles(ctx, time);
-}
-
-function drawFuelPump(ctx, x, y, time) {
-  ctx.fillStyle = '#b7b0a2'; ctx.fillRect(x - 31, y + 39, 63, 5);
-  ctx.fillStyle = '#eee8db'; roundedPath(ctx, x - 23, y - 25, 46, 67, 6); ctx.fill();
-  ctx.fillStyle = '#b45132'; roundedPath(ctx, x - 17, y - 20, 34, 10, 3); ctx.fill();
-  ctx.fillStyle = '#35483e'; roundedPath(ctx, x - 14, y - 4, 28, 17, 3); ctx.fill();
-  ctx.fillStyle = '#e0b777'; ctx.font = '700 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('BBM', x, y + 7);
-  ctx.strokeStyle = '#464a43'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(x + 22, y - 9); ctx.bezierCurveTo(x + 43, y - 5, x + 22, y + 25, x + 39, y + 28); ctx.stroke();
-  ctx.fillStyle = '#71695c'; ctx.fillRect(x + 36, y + 23, 7, 12);
-  ctx.fillStyle = '#d7cfbf'; ctx.font = '700 8px system-ui'; ctx.fillText('POM MINI', x, y + 58);
-  const bob = Math.sin(time * 3) * 2;
-  ctx.fillStyle = '#d3a15e'; ctx.beginPath(); ctx.arc(x - 30, y - 33 + bob, 3, 0, Math.PI * 2); ctx.fill();
-}
-
-function drawServiceShed(ctx, x, y) {
-  ctx.fillStyle = '#9d9688'; ctx.fillRect(x - 54, y - 29, 108, 57);
-  ctx.fillStyle = '#5e5549'; ctx.fillRect(x - 48, y - 24, 96, 51);
-  ctx.fillStyle = '#b45132'; ctx.fillRect(x - 52, y - 34, 104, 12);
-  ctx.fillStyle = '#fff2df'; ctx.font = '700 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('BENGKEL', x, y - 26);
-  ctx.fillStyle = '#d6c8ac'; ctx.fillRect(x - 39, y - 12, 78, 36);
-  ctx.fillStyle = '#77806d'; ctx.fillRect(x - 33, y - 7, 66, 29);
-  ctx.fillStyle = '#dcd2be'; ctx.fillRect(x - 50, y + 29, 100, 4);
-}
-
-function drawWashBubbles(ctx, time) {
-  const active = state.cars.some((car) => car.status === 'care' && car.care.action === 'wash');
-  if (!active) return;
-  ctx.strokeStyle = '#e9f4f2'; ctx.lineWidth = 2;
-  for (let i = 0; i < 7; i++) {
-    const x = 44 + ((i * 23 + Math.floor(time * 12)) % 117);
-    const y = 162 + ((i * 37 + Math.floor(time * 18)) % 48);
-    ctx.beginPath(); ctx.arc(x, y, 2 + i % 3, 0, Math.PI * 2); ctx.stroke();
-  }
-}
-
-function drawCarSprite(ctx, car, x, y, options = {}) {
-  const time = sceneTime();
-  const { width, length, cabin, style } = vehicleShape(car);
-  const selected = options.selected || false;
-  const working = car.status === 'care';
-  const dirt = 1 - car.clean / 100;
-  const damage = 1 - car.condition / 100;
-  const color = CAR_TYPES[car.type].color;
-  const paint = car.clean < 40 ? '#918b7b' : color;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, .84);
-  ctx.rotate(-.19);
-  if (selected) {
-    ctx.fillStyle = '#f6d282';
-    ctx.globalAlpha = .22 + Math.sin(time * 6) * .06;
-    ctx.beginPath(); ctx.ellipse(0, 0, width * .88, length * .62, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-  ctx.fillStyle = '#35372f';
-  ctx.beginPath(); ctx.ellipse(5, length * .31 + 11, width * .75, length * .3, 0, 0, Math.PI * 2); ctx.fill();
-  if (selected) {
-    ctx.strokeStyle = '#f8bd4e'; ctx.lineWidth = 4; ctx.setLineDash([10, 7]);
-    ctx.beginPath(); ctx.ellipse(0, 0, width * .8, length * .57, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-  }
-  // Four individual tires remain visible outside the body silhouette.
-  const wheelY = length * .28;
-  for (const side of [-1, 1]) for (const frontBack of [-1, 1]) {
-    const wx = side * (width * .47);
-    const wy = frontBack * wheelY;
-    ctx.fillStyle = '#242924';
-    roundedPath(ctx, wx - 7, wy - 12, 14, 24, 5); ctx.fill();
-    ctx.fillStyle = '#697068'; roundedPath(ctx, wx - 3, wy - 7, 6, 14, 2); ctx.fill();
-  }
-  ctx.fillStyle = '#131816';
-  ctx.beginPath();
-  ctx.moveTo(-width * .34, -length * .48); ctx.quadraticCurveTo(-width * .49, -length * .39, -width * .49, -length * .28);
-  ctx.lineTo(-width * .48, length * .34); ctx.quadraticCurveTo(-width * .47, length * .47, -width * .32, length * .49);
-  ctx.lineTo(width * .32, length * .49); ctx.quadraticCurveTo(width * .47, length * .46, width * .48, length * .34);
-  ctx.lineTo(width * .49, -length * .28); ctx.quadraticCurveTo(width * .49, -length * .4, width * .34, -length * .48); ctx.closePath(); ctx.fill();
-  const bodyPath = () => {
-    ctx.beginPath(); ctx.moveTo(-width * .34, -length * .48);
-    ctx.quadraticCurveTo(-width * .45, -length * .44, -width * .43, -length * .29);
-    ctx.lineTo(-width * .44, length * .33); ctx.quadraticCurveTo(-width * .42, length * .47, -width * .28, length * .48);
-    ctx.lineTo(width * .28, length * .48); ctx.quadraticCurveTo(width * .43, length * .46, width * .44, length * .32);
-    ctx.lineTo(width * .43, -length * .28); ctx.quadraticCurveTo(width * .43, -length * .44, width * .31, -length * .48); ctx.closePath();
-  };
-  bodyPath();
-  ctx.fillStyle = paint; ctx.fill();
-  ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 2; ctx.stroke();
-  // Sculpted hood, bumper lines, side mirrors, and window edges give each car depth.
-  ctx.fillStyle = '#ffffff20';
-  ctx.beginPath(); ctx.moveTo(-width * .33, -length * .43); ctx.lineTo(width * .31, -length * .43); ctx.lineTo(width * .38, -length * .32); ctx.lineTo(-width * .39, -length * .32); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#2c3635';
-  ctx.beginPath(); ctx.moveTo(-width * cabin * .46, -length * .29); ctx.quadraticCurveTo(0, -length * .37, width * cabin * .46, -length * .29);
-  ctx.lineTo(width * cabin * .43, -length * .04); ctx.lineTo(-width * cabin * .43, -length * .04); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#516567';
-  ctx.beginPath(); ctx.moveTo(-width * cabin * .4, -length * .27); ctx.lineTo(-3, -length * .3); ctx.lineTo(-3, -length * .08); ctx.lineTo(-width * cabin * .41, -length * .08); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(3, -length * .3); ctx.lineTo(width * cabin * .4, -length * .27); ctx.lineTo(width * cabin * .41, -length * .08); ctx.lineTo(3, -length * .08); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#49595a';
-  ctx.beginPath(); ctx.moveTo(-width * cabin * .41, length * .03); ctx.lineTo(width * cabin * .41, length * .03); ctx.lineTo(width * cabin * .4, length * .22); ctx.lineTo(-width * cabin * .4, length * .22); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#8fa2a0'; ctx.globalAlpha = .52;
-  ctx.fillRect(-2, -length * .28, 4, length * .18); ctx.fillRect(-2, length * .05, 4, length * .15);
-  ctx.globalAlpha = 1;
-  if (style === 'premium-mpv' || style === 'suv' || style === 'luxury') {
-    ctx.strokeStyle = style === 'luxury' ? '#d5c18c' : '#aeb9b1'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(-width * .36, -length * .01); ctx.lineTo(width * .36, -length * .01); ctx.stroke();
-    ctx.fillStyle = '#202a28'; ctx.fillRect(-width * .39, length * .12, width * .78, 4);
-  }
-  // Lamps and Indonesian B-series plates. No marque badges or logos are drawn.
-  ctx.fillStyle = '#fff0bb'; roundedPath(ctx, -width * .34, -length * .45, width * .18, 5, 2); ctx.fill();
-  roundedPath(ctx, width * .16, -length * .45, width * .18, 5, 2); ctx.fill();
-  ctx.fillStyle = '#d76d4f'; roundedPath(ctx, -width * .3, length * .42, width * .2, 6, 2); ctx.fill();
-  roundedPath(ctx, width * .1, length * .42, width * .2, 6, 2); ctx.fill();
-  ctx.fillStyle = '#f7f0df'; roundedPath(ctx, -14, length * .46, 28, 8, 2); ctx.fill();
-  ctx.fillStyle = '#28322d'; ctx.font = '700 5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('B', 0, length * .46 + 4);
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#272c28'; ctx.font = '700 8px system-ui'; ctx.fillText(modelName(car), 0, length * .66);
-  if (dirt > .12 || damage > .2) {
-    const seed = car.id * 31;
-    ctx.globalAlpha = Math.min(.57, dirt * .52);
-    ctx.fillStyle = '#746f62';
-    for (let i = 0; i < 12; i++) {
-      const dx = Math.sin(seed + i * 4.8) * width * .33;
-      const dy = Math.cos(seed + i * 2.7) * length * .37;
-      ctx.beginPath(); ctx.ellipse(dx, dy, 2 + (i % 3), 1.3 + i % 2, i, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  if (damage > .25) {
-    ctx.strokeStyle = '#4c382e'; ctx.lineWidth = 1.5; ctx.globalAlpha = Math.min(.85, damage);
-    ctx.beginPath(); ctx.moveTo(-width * .34, length * .27); ctx.lineTo(-width * .12, length * .29); ctx.lineTo(-width * .18, length * .32); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(width * .28, -length * .18); ctx.lineTo(width * .36, -length * .13); ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-  if (working && car.care.action === 'wash') {
-    ctx.strokeStyle = '#c9e9e8'; ctx.lineWidth = 2; ctx.globalAlpha = .8;
-    for (let i = 0; i < 5; i++) {
-      const dx = Math.sin(time * 4 + i * 3) * width * .4;
-      const dy = Math.cos(time * 3 + i * 2) * length * .36;
-      ctx.beginPath(); ctx.arc(dx, dy, 3 + i % 3, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-  if (selected) {
-    ctx.strokeStyle = '#b1512d'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, 0, width * .96, length * .66, 0, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function personPalette(request, index) {
-  const roles = [
-    { label: 'Keluarga mudik', shirt: '#527563', bottom: '#d4bd99', skin: '#a96e4d', hair: '#312a25', extra: 'family' },
-    { label: 'Pebisnis', shirt: '#344b66', bottom: '#4d4841', skin: '#b77b59', hair: '#302b27', extra: 'briefcase' },
-    { label: 'Ibu & anak', shirt: '#a45d4f', bottom: '#514a41', skin: '#b67958', hair: '#3a2d28', extra: 'child' },
-    { label: 'Wisatawan', shirt: '#c19c54', bottom: '#657064', skin: '#b87958', hair: '#382c25', extra: 'bag' },
-    { label: 'Pengantin', shirt: '#eee2cb', bottom: '#a28e75', skin: '#b97c5c', hair: '#352b26', extra: 'bride' },
-    { label: 'Tamu VIP', shirt: '#383934', bottom: '#48423b', skin: '#96674d', hair: '#262522', extra: 'vip' },
-    { label: 'Penipu', shirt: '#66836e', bottom: '#59554b', skin: '#ad7254', hair: '#2f2925', extra: 'scammer' },
-    { label: 'Pelanggan', shirt: '#a76754', bottom: '#635849', skin: '#b67a59', hair: '#322923', extra: 'hijab' }
-  ];
-  return roles[(request.id - 1 + index * 0) % roles.length];
-}
-
-function drawPerson(ctx, x, y, role, time, scale = 1) {
-  const bob = Math.sin(time * 4 + x * .03) * 1.6;
-  ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale);
-  ctx.fillStyle = '#423a32'; ctx.globalAlpha = .2;
-  ctx.beginPath(); ctx.ellipse(2, 36, 20, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.fillStyle = role.bottom; roundedPath(ctx, -10, 14, 8, 20, 3); ctx.fill(); roundedPath(ctx, 2, 14, 8, 20, 3); ctx.fill();
-  ctx.fillStyle = '#4e4439'; roundedPath(ctx, -11, 31, 10, 5, 2); ctx.fill(); roundedPath(ctx, 2, 31, 10, 5, 2); ctx.fill();
-  ctx.fillStyle = role.shirt; roundedPath(ctx, -14, -5, 28, 22, 7); ctx.fill();
-  ctx.fillStyle = role.skin; ctx.beginPath(); ctx.arc(0, -14, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = role.hair; ctx.beginPath(); ctx.arc(0, -18, 9, Math.PI, 0); ctx.lineTo(9, -15); ctx.quadraticCurveTo(2, -21, -9, -14); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#211f1a'; ctx.beginPath(); ctx.arc(3, -14, 1, 0, Math.PI * 2); ctx.fill();
-  if (role.extra === 'hijab' || role.extra === 'child') {
-    ctx.fillStyle = role.extra === 'hijab' ? '#e5c8a0' : '#d9ba8d';
-    ctx.beginPath(); ctx.arc(0, -14, 10, Math.PI * 1.03, Math.PI * 1.98); ctx.lineTo(10, -2); ctx.lineTo(5, 2); ctx.lineTo(-10, -3); ctx.closePath(); ctx.fill();
-  }
-  if (role.extra === 'briefcase') {
-    ctx.fillStyle = '#785a3e'; roundedPath(ctx, 12, 7, 12, 13, 2); ctx.fill();
-    ctx.strokeStyle = '#dbc69e'; ctx.lineWidth = 1.4; ctx.strokeRect(15, 4, 6, 4);
-  } else if (role.extra === 'bag' || role.extra === 'tourist') {
-    ctx.fillStyle = '#856746'; roundedPath(ctx, 12, 1, 9, 17, 3); ctx.fill();
-    ctx.strokeStyle = '#503f2e'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(16, 3, 5, Math.PI, Math.PI * 2); ctx.stroke();
-    if (role.extra === 'tourist') { ctx.fillStyle = '#eee4d0'; ctx.beginPath(); ctx.ellipse(0, -25, 14, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-8, -31, 16, 6); }
-  } else if (role.extra === 'scammer') {
-    ctx.fillStyle = '#f4e5c8'; roundedPath(ctx, 12, 2, 11, 14, 2); ctx.fill();
-    ctx.strokeStyle = '#a45d4f'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(14, 7); ctx.lineTo(21, 7); ctx.stroke();
-  } else if (role.extra === 'vip') {
-    ctx.strokeStyle = '#383934'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(-15, 18); ctx.moveTo(8, -5); ctx.lineTo(15, 18); ctx.stroke();
-    ctx.fillStyle = '#d4bd88'; ctx.fillRect(-4, -2, 8, 4);
-  } else if (role.extra === 'bride') {
-    ctx.fillStyle = '#fff8e9'; ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(8, 8); ctx.lineTo(18, 27); ctx.lineTo(-19, 27); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#f4ead7'; ctx.beginPath(); ctx.arc(0, -27, 8, Math.PI, 0); ctx.fill();
-  } else if (role.extra === 'family') {
-    ctx.fillStyle = '#d4bd99'; roundedPath(ctx, -23, 4, 8, 12, 2); ctx.fill();
-    ctx.strokeStyle = '#796543'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(-19, 6, 4, Math.PI, Math.PI * 2); ctx.stroke();
-  }
-  if (Math.floor(time * 2 + x) % 6 === 0) {
-    ctx.strokeStyle = role.skin; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(11, 1); ctx.lineTo(16, -5 + Math.sin(time * 8) * 2); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawStaff(ctx, car, slot, time) {
-  if (car.status !== 'care') return;
-  const action = car.care.action;
-  const start = LOT_ZONES[action];
-  const target = slot || { x: 350, y: 550 };
-  const phase = (time * .28 + car.id * .27) % 1;
-  const x = start.x + start.w / 2 + (target.x - (start.x + start.w / 2)) * phase;
-  const y = start.y + start.h / 2 + (target.y - (start.y + start.h / 2)) * phase;
-  const uniform = action === 'service' ? '#48566a' : action === 'fuel' ? '#d4a761' : '#62806a';
-  drawPerson(ctx, x, y, { shirt: uniform, bottom: '#3b413a', skin: '#a96e4d', hair: '#302820', extra: 'worker' }, time, .72);
-  if (action === 'service') {
-    ctx.fillStyle = '#e3bd5d'; ctx.save(); ctx.translate(x + 13, y + 5); ctx.rotate(time * 3); ctx.fillRect(-1, -8, 3, 16); ctx.fillRect(-6, -5, 13, 3); ctx.restore();
-  } else if (action === 'fuel') {
-    ctx.strokeStyle = '#272b27'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 10, y); ctx.lineTo(x + 15, y - 10); ctx.stroke();
-  }
-}
-
-function drawCustomer(ctx, request, index, time) {
-  const spot = CUSTOMER_SPOTS[index];
-  if (!spot) return;
-  const selected = selectedRequestId === request.id;
-  const role = personPalette(request, index);
-  if (selected) {
-    ctx.fillStyle = '#f5d28b'; ctx.globalAlpha = .27 + Math.sin(time * 7) * .06;
-    ctx.beginPath(); ctx.ellipse(spot.x, spot.y + 14, 48, 56, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-  }
-  drawPerson(ctx, spot.x, spot.y, role, time, .88);
-  const label = role.label;
-  ctx.font = '700 10px system-ui'; ctx.textAlign = 'center';
-  const width = Math.max(68, ctx.measureText(label).width + 15);
-  roundedPath(ctx, spot.x - width / 2, spot.y - 58, width, 20, 5);
-  ctx.fillStyle = request.patience <= 10 ? '#ad482e' : selected ? '#35483e' : '#fff8ed'; ctx.fill();
-  ctx.fillStyle = request.patience <= 10 || selected ? '#fffaf0' : '#353b32'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, spot.x, spot.y - 48);
-  ctx.fillStyle = '#4e564e'; ctx.font = '700 7px system-ui'; ctx.fillText(`BK-${String(request.id).padStart(3, '0')} · ${Math.ceil(request.patience)}s`, spot.x, spot.y - 35);
-  ctx.textBaseline = 'alphabetic';
-  if (selected) {
-    ctx.strokeStyle = '#b1512d'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(spot.x, spot.y - 17, 43, .15, Math.PI * 1.65); ctx.stroke();
-  }
-}
-
-function drawZoneLabel(ctx, name, zone, active) {
-  ctx.strokeStyle = active ? '#b1512d' : '#9a927f'; ctx.lineWidth = active ? 3 : 2;
-  ctx.setLineDash(active ? [] : [6, 5]);
-  ctx.strokeRect(zone.x, zone.y, zone.w, zone.h);
-  ctx.setLineDash([]);
-  ctx.fillStyle = active ? '#b1512d' : '#77766b'; ctx.font = '800 9px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText(name, zone.x + zone.w / 2, zone.y + zone.h + 12);
-}
-
-function renderLot() {
-  if (!lotContext || !lotCanvas) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const width = 720, height = 820;
-  const backingWidth = Math.round(width * dpr), backingHeight = Math.round(height * dpr);
-  if (lotCanvas.width !== backingWidth || lotCanvas.height !== backingHeight) {
-    lotCanvas.width = backingWidth; lotCanvas.height = backingHeight;
-  }
-  const ctx = lotContext;
-  ctx.setTransform(dpr, 0, 0, dpr * (height / 920), 0, 0);
-  const time = sceneTime();
-  drawLotBackground(ctx, time);
-  for (const [name, zone] of Object.entries(LOT_ZONES)) drawZoneLabel(ctx, zone.label, zone, $('zone-panel').dataset.zone === name);
-
-  const selectedRequest = state.requests.find((request) => request.id === selectedRequestId);
-  const selectedMatchId = selectedRequest ? findCar(selectedRequest.type)?.id ?? null : null;
-  state.cars.forEach((car, index) => {
-    const slot = LOT_SLOTS[index] || LOT_SLOTS[LOT_SLOTS.length - 1];
-    let x = slot.x, y = slot.y;
-    const departure = departures.get(car.id);
-    if (departure) {
-      const progress = clamp((performance.now() - departure.started) / departure.duration, 0, 1);
-      const eased = progress * progress * (3 - 2 * progress);
-      x += (656 - slot.x) * eased;
-      y += (395 - slot.y) * eased;
-      if (progress >= 1) departures.delete(car.id);
-    } else if (car.status === 'rented') {
-      x = -70 - (car.id % 2) * 55;
-      y = 375 + (car.id % 2) * 145;
-    } else if (arrivals.has(car.id)) {
-      const arrival = arrivals.get(car.id);
-      const progress = clamp((performance.now() - arrival.started) / arrival.duration, 0, 1);
-      const eased = progress * progress * (3 - 2 * progress);
-      x = 730 + (slot.x - 730) * eased;
-      y = 410 + (slot.y - 410) * eased;
-      if (progress >= 1) arrivals.delete(car.id);
-    }
-    if (departures.has(car.id) || arrivals.has(car.id)) {
-      ctx.fillStyle = '#4d514a'; ctx.font = '700 8px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(departures.has(car.id) ? 'KELUAR' : 'MASUK', x, y - 63);
-    }
-    if (car.status !== 'rented' || departures.has(car.id)) {
-      drawCarSprite(ctx, car, x, y, { selected: highlightedCarId === car.id || selectedMatchId === car.id });
-      if (car.status === 'idle' && needsCare(car)) {
-        ctx.fillStyle = '#ad482e'; ctx.beginPath(); ctx.arc(x + 35, y - 57, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff8ed'; ctx.font = '800 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('!', x + 35, y - 53);
-      }
-    }
-    drawStaff(ctx, car, slot, time);
-  });
-
-  state.requests.forEach((request, index) => drawCustomer(ctx, request, index, time));
-  if (state.requests.length === 0) {
-    ctx.fillStyle = '#65695f'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('Menunggu pelanggan berikutnya', 360, 451);
-  }
-  ctx.fillStyle = '#4b554b'; ctx.font = '700 9px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('TAP MOBIL / PELANGGAN / ZONA', 360, 714);
-}
-
-function lotAnimationLoop(now) {
-  if (!lotContext) return;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (now - (lotAnimationLoop.lastDraw || 0) < 32) {
-    if (!document.hidden && !dialog.open && !reducedMotion) requestAnimationFrame(lotAnimationLoop);
-    return;
-  }
-  lotAnimationLoop.lastDraw = now;
-  renderLot();
-  const moving = !reducedMotion && (departures.size || arrivals.size || state.cars.some((car) => car.status === 'care' || (car.status === 'idle' && needsCare(car))) || state.requests.length);
-  if (moving && !document.hidden && !dialog.open) requestAnimationFrame(lotAnimationLoop);
+  delete $('zone-panel').dataset.zone;
 }
 
 function drawSceneNow() {
-  if (!lotContext) return;
-  if (drawSceneNow.raf) return;
-  drawSceneNow.raf = requestAnimationFrame((time) => {
-    drawSceneNow.raf = 0;
-    lotAnimationLoop(time);
+  lotScene?.invalidate();
+}
+
+function initializeScene() {
+  const failed = (message) => {
+    sceneAvailable = false;
+    $('scene-error').hidden = false;
+    $('scene-error-copy').textContent = message;
+    $('lot-labels').hidden = true;
+    $('scene-mode').textContent = 'MODE PANEL';
+    markupCache.delete('requests');
+    renderRequests();
+  };
+  if (!globalThis.RodaScene3D) return failed('Mesin 3D tidak termuat. Panel bisnis tetap bisa dipakai.');
+  lotScene = globalThis.RodaScene3D.create({
+    canvas: lotCanvas, overlay: $('lot-labels'), getState: () => state,
+    getSelection: () => ({ carId: highlightedCarId, requestId: selectedRequestId }),
+    getZone: () => $('zone-panel').hidden ? null : $('zone-panel').dataset.zone,
+    isPaused: () => dialog.open || document.hidden || Boolean(state.pendingSummary),
+    onPick: handleScenePick, onError: failed,
+    onReady: () => {
+      sceneAvailable = true;
+      $('scene-error').hidden = true;
+      $('lot-labels').hidden = false;
+      $('scene-mode').textContent = '3D / KAMERA TETAP';
+      markupCache.delete('requests');
+      renderRequests();
+    }
   });
-}
-
-function slotForCar(car) {
-  const index = state.cars.findIndex((item) => item.id === car.id);
-  return LOT_SLOTS[index] || LOT_SLOTS[LOT_SLOTS.length - 1];
-}
-
-function carHitAt(x, y) {
-  return [...state.cars].reverse().find((car) => {
-    if (car.status === 'rented' && !departures.has(car.id)) return false;
-    const slot = slotForCar(car);
-    return Math.abs(x - slot.x) < 68 && Math.abs(y - slot.y) < 85;
-  });
-}
-
-function customerHitAt(x, y) {
-  return state.requests.find((request, index) => {
-    const spot = CUSTOMER_SPOTS[index];
-    return spot && Math.abs(x - spot.x) < 52 && Math.abs(y - spot.y) < 62;
-  });
-}
-
-function zoneHitAt(x, y) {
-  return Object.entries(LOT_ZONES).find(([, zone]) => x >= zone.x - 15 && x <= zone.x + zone.w + 15 && y >= zone.y - 15 && y <= zone.y + zone.h + 17)?.[0];
 }
 
 function selectCustomer(request) {
   if (!request) return;
   selectedRequestId = request.id;
-  highlightedCarId = findCar(request.type)?.id ?? null;
+  highlightedCarId = bookingCleared(request) ? findCar(request.type)?.id ?? null : null;
   $('scene-hint').textContent = highlightedCarId ? 'TAP MOBIL YANG MENYALA UNTUK KIRIM' : 'BELUM ADA MOBIL COCOK, RAWAT ARMADA DULU';
   closeScenePanels();
   showSceneFeedback(highlightedCarId ? `Booking ${String(request.id).padStart(3, '0')} · ${modelName(state.cars.find((car) => car.id === highlightedCarId))} cocok` : 'Belum ada mobil siap yang cocok');
   drawSceneNow();
   renderRequests();
+  renderSelectedBooking();
+  updateSceneCounters();
 }
 
 function inspectCar(car) {
@@ -750,12 +311,15 @@ function inspectCar(car) {
   $('zone-panel').hidden = true;
   $('car-inspector').innerHTML = carInspectorMarkup(car);
   $('car-inspector').hidden = false;
+  renderSelectedBooking();
   drawSceneNow();
 }
 
 function renderZonePanel(zoneName) {
   const item = CARE[zoneName];
   if (!item) return;
+  selectedRequestId = null;
+  renderSelectedBooking();
   $('car-inspector').hidden = true;
   $('zone-panel').dataset.zone = zoneName;
   const cars = state.cars.filter((car) => car.status === 'idle' && car[item.stat] < 100);
@@ -773,17 +337,21 @@ function renderZonePanel(zoneName) {
 }
 
 function scenePointer(event) {
-  const rect = lotCanvas.getBoundingClientRect();
-  const x = (event.clientX - rect.left) / rect.width * 720;
-  const y = (event.clientY - rect.top) / rect.height * 920;
-  const customer = customerHitAt(x, y);
+  if (!sceneAvailable) return;
+  handleScenePick(lotScene.pick(event.clientX, event.clientY));
+}
+
+function handleScenePick(target) {
+  if (dialog.open || state.pendingSummary) return;
+  const customer = target?.kind === 'customer' ? state.requests.find((request) => request.id === target.id) : null;
   if (customer) return selectCustomer(customer);
-  const car = carHitAt(x, y);
+  const car = target?.kind === 'car' ? state.cars.find((item) => item.id === target.id) : null;
   if (car) {
-    if (selectedRequestId && isReady(car)) {
+    if (selectedRequestId) {
       const request = state.requests.find((item) => item.id === selectedRequestId);
+      if (request && !bookingCleared(request)) return notify('Cek dokumen booking dulu sebelum mengirim mobil.');
+      if (!isReady(car)) return notify('Mobil belum siap. Cek kebersihan, BBM, dan kondisinya.');
       if (request && CAR_TYPES[car.type].rank >= CAR_TYPES[request.type].rank) {
-        departures.set(car.id, { started: performance.now(), duration: 1050 });
         showSceneFeedback(`${modelName(car)} berangkat ke pelanggan`);
         drawSceneNow();
         return acceptBooking(request.id, car.id);
@@ -794,7 +362,11 @@ function scenePointer(event) {
     inspectCar(car);
     return;
   }
-  const zone = zoneHitAt(x, y);
+  if (target?.kind === 'staff') {
+    switchTab('office');
+    return;
+  }
+  const zone = target?.kind === 'zone' && Object.hasOwn(CARE, target.id) ? target.id : null;
   if (zone) {
     renderZonePanel(zone);
     if (zone === 'wash' && state.upgrades.cleaner) showSceneFeedback('Petugas cuci siap bekerja');
@@ -804,8 +376,41 @@ function scenePointer(event) {
     selectedRequestId = null;
     highlightedCarId = null;
     $('scene-hint').textContent = 'TAP PELANGGAN, LALU MOBIL COCOK';
+    renderRequests();
+    renderSelectedBooking();
     drawSceneNow();
   }
+}
+
+function bookingCleared(request) {
+  return request.verification !== 'pending' && request.verification !== 'rejected';
+}
+
+function customerDesign(request) {
+  return globalThis.RodaCharacters?.forRequest(request) || { id: 'mudik', label: 'Pelanggan', colors: { top: '#58735b' } };
+}
+
+function checkDocuments(id) {
+  const request = state.requests.find((item) => item.id === id);
+  if (!request || request.verification !== 'pending') return;
+  request.verification = customerDesign(request).id === 'scammer' ? 'rejected' : 'verified';
+  notify(request.verification === 'rejected' ? 'Nomor identitas tidak cocok dengan kontrak. Tolak booking ini tanpa penalti.' : 'KTP dan kontrak cocok. Booking siap dilayani.');
+  if (selectedRequestId === id) highlightedCarId = bookingCleared(request) ? findCar(request.type)?.id ?? null : null;
+  saveState();
+  render();
+}
+
+function renderSelectedBooking() {
+  const request = state.requests.find((item) => item.id === selectedRequestId);
+  $('scene-booking').hidden = !request;
+  if (!request) return;
+  const car = findCar(request.type);
+  const documentAction = request.verification === 'pending'
+    ? `<button class="primary-button" type="button" data-action="verify" data-id="${request.id}">${icon('receipt')} Cek KTP & kontrak</button>`
+    : request.verification === 'rejected'
+      ? `<button class="primary-button danger" type="button" data-action="decline" data-id="${request.id}">Tolak dokumen tidak cocok</button>`
+      : `<p>${car ? `Tap ${escapeHTML(modelName(car))} yang ditandai di lot.` : 'Belum ada mobil siap dari kelas yang sesuai.'}</p>${!sceneAvailable && car ? `<button class="primary-button" type="button" data-action="accept" data-id="${request.id}">Kirim ${escapeHTML(modelName(car))}</button>` : ''}`;
+  setMarkup('scene-booking', `<div class="selected-booking-head"><span>${icon('person')}<strong>BK-${String(request.id).padStart(3, '0')} · ${escapeHTML(customerDesign(request).label)}</strong></span><b>${money(request.payout)}</b></div>${documentAction}`);
 }
 
 function carInspectorMarkup(car) {
@@ -845,7 +450,9 @@ function maintenanceDuration(action) {
 function acceptBooking(id, preferredCarId = null) {
   const request = state.requests.find((item) => item.id === id);
   if (!request) return notify('Booking ini sudah tidak ada di antrean.');
+  if (!bookingCleared(request)) return notify('Dokumen belum lolos. Periksa booking sebelum mengirim mobil.');
   const preferred = preferredCarId === null ? null : state.cars.find((item) => item.id === preferredCarId);
+  if (preferredCarId !== null && (!preferred || !isReady(preferred) || CAR_TYPES[preferred.type].rank < CAR_TYPES[request.type].rank)) return notify('Mobil pilihan belum siap atau kelasnya tidak sesuai.');
   const car = preferred && isReady(preferred) && CAR_TYPES[preferred.type].rank >= CAR_TYPES[request.type].rank ? preferred : findCar(request.type);
   if (!car) return notify('Belum ada mobil yang cocok. Rawat armada dulu.');
   car.status = 'rented';
@@ -865,6 +472,7 @@ function acceptBooking(id, preferredCarId = null) {
 function declineBooking(id) {
   if (!state.requests.some((request) => request.id === id)) return;
   state.requests = state.requests.filter((request) => request.id !== id);
+  if (selectedRequestId === id) { selectedRequestId = null; highlightedCarId = null; }
   state.dayMissed++;
   notify('Booking dilewati. Rating tidak berkurang.');
   saveState();
@@ -905,15 +513,18 @@ function runWorkers() {
   return changed;
 }
 
-function buyUpgrade(kind) {
+function buyUpgrade(kind, chosenModel = null) {
   if (kind.startsWith('car:')) {
     const type = kind.slice(4);
     if (!Object.hasOwn(CAR_TYPES, type)) return;
     if (state.cars.length >= MAX_CARS) return notify('Garasi penuh. Kapasitas maksimal 8 mobil.');
     const item = CAR_TYPES[type];
+    if (chosenModel !== null && !item.models.includes(chosenModel)) return;
     if (state.cash < item.price + CASH_RESERVE) return notify('Kas belum cukup. Sisakan Rp200.000 untuk perawatan.');
     spend(item.price, `Beli ${item.label}`, 'upgrade');
-    state.cars.push(createCar(type, state.nextCarId++));
+    const car = createCar(type, state.nextCarId++);
+    if (chosenModel) car.model = chosenModel;
+    state.cars.push(car);
     state.spawnIn = Math.min(state.spawnIn, 3);
     notify(`${item.label} masuk garasi. Armada baru siap jalan.`);
   } else {
@@ -939,8 +550,12 @@ function spawnBooking() {
   const type = pick(owned);
   const hours = pick([4, 6, 8]);
   const patience = randomBetween(38, 48);
+  const id = state.nextBookingId++;
+  const persona = globalThis.RodaCharacters?.forRequest({ id }).id || 'mudik';
+  const trip = { mudik: 'Mudik keluarga ke Cirebon', school: 'Antar anak ke sekolah dan les', business: 'Kunjungan kantor cabang Bandung', tourist: 'Wisata kota dan kuliner Bogor', wedding: 'Antar pengantin ke gedung acara', vip: 'Penjemputan tamu di bandara', scammer: 'Sewa luar kota, dokumen belum dicek' }[persona];
   state.requests.push({
-    id: state.nextBookingId++, type, hours, name: pick(CUSTOMERS), trip: pick(TRIPS),
+    id, type, hours, name: pick(CUSTOMERS), trip, persona,
+    verification: persona === 'scammer' || Math.random() < .2 ? 'pending' : 'verified',
     payout: Math.round(CAR_TYPES[type].rate * (hours / 4) * randomBetween(1, 1.2) / 5000) * 5000,
     patience, maxPatience: patience
   });
@@ -956,7 +571,6 @@ function finishRental(car) {
   state.dayTrips++;
   state.totalTrips++;
   state.rating = Math.round(clamp(state.rating + (rental.prime ? 0.04 : -0.03), 1, 5) * 100) / 100;
-  arrivals.set(car.id, { started: performance.now(), duration: 1050 });
   logTransaction(rental.payout, `Sewa · ${rental.name}`, 'rental');
   car.clean = Math.max(0, car.clean - randomBetween(38, 48));
   car.fuel = Math.max(0, car.fuel - randomBetween(26, 42));
@@ -1029,7 +643,7 @@ function tick(dt) {
     state.rating = Math.round(clamp(state.rating - expired.length * 0.05, 1, 5) * 100) / 100;
     notify(`${expired.length} booking kedaluwarsa. Rating turun, layani antrean berikutnya.`);
     showSceneFeedback(`${expired.length} booking habis · Rating ${state.rating.toFixed(2).replace('.', ',')}`);
-    if (state.requests.some((request) => request.id === selectedRequestId)) {
+    if (selectedRequestId && !state.requests.some((request) => request.id === selectedRequestId)) {
       selectedRequestId = null;
       highlightedCarId = null;
     }
@@ -1075,21 +689,29 @@ function setMarkup(id, markup) {
   markupCache.set(id, markup);
 }
 
-function carArt(type, id = 0) {
-  return `<canvas class="car-art" width="220" height="120" data-preview-type="${type}" data-preview-id="${id}" aria-hidden="true"></canvas>`;
+function carArt(type, id = 0, model = '') {
+  return `<canvas class="car-art" width="240" height="132" data-preview-type="${type}" data-preview-id="${id}" data-preview-model="${model}" aria-hidden="true"></canvas>`;
 }
 
 function drawCarPreviews() {
   document.querySelectorAll('canvas[data-preview-type]').forEach((canvas) => {
+    const type = canvas.dataset.previewType;
+    const id = Number(canvas.dataset.previewId);
+    const car = state.cars.find((item) => item.id === id && item.type === type) || { ...createCar(type, state.nextCarId), model: canvas.dataset.previewModel || CAR_TYPES[type].models[0] };
+    const key = `${modelName(car)}/${car.id}/${Math.floor(car.clean / 10)}/${sceneAvailable}`;
+    if (canvas.dataset.rendered === key) return;
+    try {
+      if (sceneAvailable && lotScene?.preview(car, canvas)) { canvas.dataset.rendered = key; return; }
+    } catch { /* A failed thumbnail must never interrupt the business controls. */ }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.save(); ctx.translate(canvas.width / 2, canvas.height * .39); ctx.scale(.42, .42);
-    const type = canvas.dataset.previewType;
-    const id = Number(canvas.dataset.previewId) || 1;
-    const car = state.cars.find((item) => item.id === id && item.type === type) || createCar(type, id);
-    drawCarSprite(ctx, car, 0, 0);
-    ctx.restore();
+    ctx.fillStyle = CAR_TYPES[type].color;
+    ctx.fillRect(25, 55, 190, 27);
+    ctx.beginPath(); ctx.moveTo(60, 55); ctx.lineTo(85, 28); ctx.lineTo(155, 28); ctx.lineTo(182, 55); ctx.fill();
+    ctx.fillStyle = '#303f36';
+    for (const x of [66, 177]) { ctx.beginPath(); ctx.arc(x, 82, 15, 0, Math.PI * 2); ctx.fill(); }
+    canvas.dataset.rendered = key;
   });
 }
 
@@ -1136,7 +758,8 @@ function updateSceneCounters() {
   $('zone-dirty-count').textContent = state.cars.filter((car) => car.status === 'idle' && car.clean < 65).length;
   $('zone-fuel-count').textContent = state.cars.filter((car) => car.status === 'idle' && car.fuel < 35).length;
   $('zone-service-count').textContent = state.cars.filter((car) => car.status === 'idle' && car.condition < 55).length;
-  $('scene-hint').textContent = selectedRequestId
+  const request = state.requests.find((item) => item.id === selectedRequestId);
+  $('scene-hint').textContent = request && !bookingCleared(request) ? 'CEK KTP DAN KONTRAK SEBELUM KIRIM' : selectedRequestId
     ? (highlightedCarId ? 'TAP MOBIL YANG MENYALA UNTUK KIRIM' : 'BELUM ADA MOBIL COCOK, RAWAT ARMADA DULU')
     : $('car-inspector').hidden ? 'TAP PELANGGAN, MOBIL, ATAU ZONA KERJA' : $('scene-hint').textContent;
 }
@@ -1150,12 +773,18 @@ function renderRequests() {
     const car = findCar(request.type);
     const initials = request.name.split(' ').map((word) => word[0]).slice(0, 2).join('');
     const avatarColor = ['clay', 'sage', ''][request.id % 3];
+    const role = customerDesign(request);
+    const cleared = bookingCleared(request);
+    const documentButton = request.verification === 'pending'
+      ? `<button class="document-button" type="button" data-action="verify" data-id="${request.id}">${icon('receipt')} Cek KTP & kontrak</button>`
+      : request.verification === 'rejected' ? '<p class="document-warning">Dokumen tidak cocok. Lewati booking ini tanpa penalti.</p>' : '';
     return `<article class="request-card ${selectedRequestId === request.id ? 'selected' : ''}" id="request-${request.id}">
-      <div class="request-top"><span class="avatar ${avatarColor}" aria-hidden="true">${escapeHTML(initials)}</span><div class="customer-info"><h3>${escapeHTML(request.name)}</h3><span class="booking-ref">BK-${String(request.id).padStart(3, '0')}</span></div><button class="dismiss-button" type="button" data-action="decline" data-id="${request.id}" aria-label="Lewati booking ${escapeHTML(request.name)} tanpa penalti rating">${icon('close')}</button></div>
+      <div class="request-top"><span class="avatar ${avatarColor}" aria-hidden="true">${escapeHTML(initials)}</span><div class="customer-info"><h3>${escapeHTML(request.name)}</h3><span class="booking-ref">BK-${String(request.id).padStart(3, '0')} · ${escapeHTML(role.label)}</span></div><button class="dismiss-button" type="button" data-action="decline" data-id="${request.id}" aria-label="Lewati booking ${escapeHTML(request.name)} tanpa penalti rating">${icon('close')}</button></div>
       <p class="trip-description">${escapeHTML(request.trip)}</p>
       <div class="booking-details"><div class="booking-tags"><span class="booking-tag">${icon('car')}${CAR_TYPES[request.type].label}</span><span class="booking-tag">${request.hours} jam</span></div><strong class="booking-price">${money(request.payout)}</strong></div>
       <div class="patience-row"><div class="patience-track" id="patience-${request.id}" role="progressbar" aria-label="Sisa waktu booking ${escapeHTML(request.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="patience-fill" id="patience-fill-${request.id}"></div></div><span class="request-wait" id="wait-${request.id}"></span></div>
-      <button class="primary-button" type="button" data-action="scene-select" data-id="${request.id}">${car ? `Pilih mobil di lot ${icon('arrow')}` : 'Pilih untuk cek kecocokan'}</button>
+      ${documentButton}
+      <button class="primary-button" type="button" data-action="${!sceneAvailable && car && cleared ? 'accept' : 'scene-select'}" data-id="${request.id}" ${request.verification === 'rejected' ? 'disabled' : ''}>${!cleared ? 'Lihat booking' : !sceneAvailable && car ? `Kirim ${escapeHTML(modelName(car))}` : car ? `Pilih mobil di lot ${icon('arrow')}` : 'Pilih untuk cek kecocokan'}</button>
       ${car ? `<p class="matched-car">Cocok: ${escapeHTML(modelName(car))} · ${escapeHTML(car.plate)}</p>` : '<div class="unavailable-action"><button class="text-button" type="button" data-action="tab" data-tab="fleet">Rawat armada dulu <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>'}
     </article>`;
   }).join(''));
@@ -1199,7 +828,9 @@ function renderShop() {
     const full = state.cars.length >= MAX_CARS;
     const shortage = Math.max(0, type.price + CASH_RESERVE - state.cash);
     const owned = state.cars.filter((car) => car.type === key).length;
-    return `<article class="shop-car"><div class="shop-car-display"><div><h3>${type.models.join(' / ')}</h3><p>${type.label} · ${type.seats} kursi · ${owned} dimiliki</p><p>Mulai ${shortMoney(type.rate)} / 4 jam</p></div>${carArt(key)}</div><div class="shop-car-footer"><div class="shop-price"><strong>${money(type.price)}</strong><small>${full ? 'Kapasitas penuh' : shortage ? `Kurang ${shortMoney(shortage)} termasuk cadangan` : 'Cadangan perawatan aman'}</small></div><button class="primary-button buy-button" type="button" data-action="buy" data-kind="car:${key}" ${full || shortage ? 'disabled' : ''} aria-label="Beli ${type.label}, ${money(type.price)}">${full ? 'Garasi penuh' : `${icon('plus')} Beli mobil`}</button></div></article>`;
+    const selectedModel = shopModels[key];
+    const design = globalThis.RodaVehicles?.models[selectedModel];
+    return `<article class="shop-car"><div class="model-picker" role="group" aria-label="Pilih model ${type.label}">${type.models.map((model) => `<button type="button" data-action="shop-model" data-type="${key}" data-model="${model}" class="model-option ${selectedModel === model ? 'active' : ''}" aria-pressed="${selectedModel === model}">${model}</button>`).join('')}</div><div class="shop-car-display"><div><h3>${selectedModel}</h3><p>${type.label} · ${owned} dimiliki</p><p>Mulai ${shortMoney(type.rate)} / 4 jam</p>${design ? `<p class="model-dimensions">${design.length.toFixed(2).replace('.', ',')} × ${design.width.toFixed(2).replace('.', ',')} × ${design.height.toFixed(2).replace('.', ',')} m</p>` : ''}</div>${carArt(key, 0, selectedModel)}</div><div class="shop-car-footer"><div class="shop-price"><strong>${money(type.price)}</strong><small>${full ? 'Kapasitas penuh' : shortage ? `Kurang ${shortMoney(shortage)} termasuk cadangan` : 'Cadangan perawatan aman'}</small></div><button class="primary-button buy-button" type="button" data-action="buy" data-kind="car:${key}" data-model="${selectedModel}" ${full || shortage ? 'disabled' : ''} aria-label="Beli ${selectedModel}, ${money(type.price)}">${full ? 'Garasi penuh' : `${icon('plus')} Beli ${selectedModel}`}</button></div></article>`;
   }).join(''));
   setMarkup('team-shop', Object.entries(TEAM).map(([key, item]) => {
     const level = state.upgrades[key];
@@ -1221,6 +852,41 @@ function renderLedger() {
   setMarkup('ledger', state.ledger.slice(0, 6).map((entry) => `<li class="ledger-entry"><span class="ledger-symbol ${entry.amount < 0 ? 'out' : ''}">${icon(entry.amount < 0 ? 'arrow' : 'receipt')}</span><div class="ledger-info"><strong>${escapeHTML(entry.label)}</strong><small>Hari ${entry.day} · ${escapeHTML(entry.time)}</small></div><span class="ledger-amount ${entry.amount < 0 ? 'out' : ''}">${signedMoney(entry.amount)}</span></li>`).join(''));
 }
 
+function businessSnapshot() {
+  const rented = state.cars.filter((car) => car.status === 'rented');
+  return {
+    ready: state.cars.filter(isReady).length,
+    occupied: rented.length,
+    utilization: Math.round(rented.length / state.cars.length * 100),
+    receivables: rented.reduce((sum, car) => sum + car.rental.payout, 0),
+    net: state.dayRevenue + state.dayBonus - state.dayExpenses,
+    averageFare: state.totalTrips ? Math.round(state.totalRevenue / state.totalTrips) : 0,
+    careSpend: -state.ledger.filter((entry) => entry.day === state.day && entry.kind === 'care').reduce((sum, entry) => sum + entry.amount, 0),
+    pendingDocuments: state.requests.filter((request) => request.verification === 'pending').length
+  };
+}
+
+function renderOffice() {
+  const snapshot = businessSnapshot();
+  $('office-net').textContent = signedMoney(snapshot.net);
+  $('office-receivables').textContent = money(snapshot.receivables);
+  $('office-utilization').textContent = `${snapshot.utilization}%`;
+  $('office-available').textContent = `${snapshot.ready} dari ${state.cars.length} mobil siap`;
+  $('office-average').textContent = snapshot.averageFare ? money(snapshot.averageFare) : 'Belum ada perjalanan';
+  $('office-reserve').textContent = money(Math.min(state.cash, CASH_RESERVE));
+  $('office-care').textContent = money(snapshot.careSpend);
+  const traveling = state.cars.filter((car) => car.status !== 'idle');
+  setMarkup('office-timeline', traveling.length ? traveling.map((car) => `<button class="operation-row" type="button" data-action="focus-car" data-id="${car.id}"><span class="operation-symbol">${icon(car.status === 'rented' ? 'car' : CARE[car.care.action].icon)}</span><span><strong>${escapeHTML(modelName(car))} · ${escapeHTML(car.plate)}</strong><small>${car.status === 'rented' ? escapeHTML(car.rental.name) : CARE[car.care.action].working}</small></span><b id="office-time-${car.id}">${Math.ceil(car.timer)} dtk</b></button>`).join('') : '<p class="empty-state-copy">Belum ada mobil di perjalanan atau perawatan.</p>');
+  setMarkup('office-staff', [['admin', 'Admin rental', null], ['cleaner', 'Petugas cuci', 'wash'], ['mechanic', 'Mekanik', 'service']].map(([role, label, care]) => {
+    const active = care ? state.cars.filter((car) => car.status === 'care' && car.care.action === care).length : state.requests.length;
+    const level = state.upgrades[role] || 0;
+    const status = !care ? `${active} booking di meja` : active ? `${active} mobil ditangani` : level ? 'Siaga otomatis' : 'Panggilan manual';
+    return `<div class="staff-row"><span class="staff-monogram" style="--uniform:${globalThis.RodaCharacters?.designs[role].colors.top || '#58735b'}">${icon('person')}</span><span><strong>${label}</strong><small>${status}</small></span><b>${care ? level ? `Lv. ${level}` : 'Lepas' : 'Tetap'}</b></div>`;
+  }).join(''));
+  const documents = state.requests.filter((request) => !bookingCleared(request));
+  setMarkup('office-documents', documents.length ? documents.map((request) => `<div class="document-row"><span><strong>BK-${String(request.id).padStart(3, '0')} · ${escapeHTML(request.name)}</strong><small>${request.verification === 'rejected' ? 'Identitas tidak cocok' : 'Menunggu pemeriksaan KTP dan kontrak'}</small></span><button class="text-button" type="button" data-action="${request.verification === 'rejected' ? 'decline' : 'verify'}" data-id="${request.id}">${request.verification === 'rejected' ? 'Tolak' : 'Periksa'} ${icon('arrow')}</button></div>`).join('') : `<p class="document-clear">${icon('check')}Tidak ada dokumen tertunda.</p>`);
+}
+
 function render() {
   // Never replace a button between a finger touching down and the resulting click.
   if (pointerHeld) {
@@ -1228,11 +894,18 @@ function render() {
     return;
   }
   renderPending = false;
+  if (selectedRequestId) {
+    const request = state.requests.find((item) => item.id === selectedRequestId);
+    if (!request) { selectedRequestId = null; highlightedCarId = null; }
+    else highlightedCarId = bookingCleared(request) ? findCar(request.type)?.id ?? null : null;
+  }
   renderOverview();
   renderRequests();
   renderFleet();
   renderShop();
   renderLedger();
+  renderOffice();
+  renderSelectedBooking();
   updateLiveUI();
   updateSceneCounters();
   refreshScenePanel();
@@ -1266,6 +939,8 @@ function updateLiveUI() {
     $(`request-${request.id}`).classList.toggle('urgent', request.patience <= 10);
   }
   for (const car of state.cars) {
+    const officeTimer = $(`office-time-${car.id}`);
+    if (officeTimer && car.status !== 'idle') officeTimer.textContent = `${Math.ceil(car.timer)} dtk`;
     const timer = $(`car-time-${car.id}`);
     if (car.status === 'idle' || !timer) continue;
     timer.textContent = `${Math.ceil(car.timer)} dtk lagi`;
@@ -1274,17 +949,17 @@ function updateLiveUI() {
 }
 
 function switchTab(tab, shouldScroll = true) {
-  if (!['booking', 'fleet', 'upgrade'].includes(tab)) return;
+  if (!['booking', 'fleet', 'upgrade', 'office'].includes(tab)) return;
   const changed = activeTab !== tab;
   activeTab = tab;
-  for (const name of ['booking', 'fleet', 'upgrade']) {
+  for (const name of ['booking', 'fleet', 'upgrade', 'office']) {
     $(`panel-${name}`).hidden = name !== tab;
     $(`tab-${name}`).classList.toggle('active', name === tab);
     $(`tab-${name}`).setAttribute('aria-selected', String(name === tab));
     $(`tab-${name}`).tabIndex = name === tab ? 0 : -1;
   }
   render();
-  if (changed && shouldScroll) window.scrollTo({ top: 0, behavior: 'instant' });
+  if (changed && shouldScroll) $('panel-host').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 
 function setFleetFilter(filter) {
@@ -1354,6 +1029,11 @@ function closeDialog() {
 function resetGame() {
   state = createState();
   fleetFilter = 'all';
+  selectedRequestId = null;
+  highlightedCarId = null;
+  lastUrgentRequest = null;
+  closeScenePanels();
+  lotScene?.reset();
   markupCache.clear();
   closeDialog();
   switchTab('booking');
@@ -1375,6 +1055,7 @@ function handleAction(event) {
     lotCanvas.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   else if (action === 'decline') declineBooking(Number(button.dataset.id));
+  else if (action === 'verify') checkDocuments(Number(button.dataset.id));
   else if (action === 'care') maintainCar(Number(button.dataset.id), button.dataset.care);
   else if (action === 'zone') {
     renderZonePanel(button.dataset.zone);
@@ -1385,9 +1066,15 @@ function handleAction(event) {
     highlightedCarId = null;
     closeScenePanels();
     $('scene-hint').textContent = 'TAP PELANGGAN, MOBIL, ATAU ZONA KERJA';
+    renderSelectedBooking();
+    renderRequests();
     drawSceneNow();
   }
-  else if (action === 'buy') buyUpgrade(button.dataset.kind);
+  else if (action === 'buy') buyUpgrade(button.dataset.kind, button.dataset.model || null);
+  else if (action === 'shop-model' && Object.hasOwn(CAR_TYPES, button.dataset.type) && CAR_TYPES[button.dataset.type].models.includes(button.dataset.model)) {
+    shopModels[button.dataset.type] = button.dataset.model;
+    renderShop();
+  }
   else if (action === 'filter') setFleetFilter(button.dataset.filter);
   else if (action === 'focus-car') focusCar(Number(button.dataset.id));
   else if (['pause', 'menu', 'help', 'reset'].includes(action)) openDialog(action);
@@ -1430,10 +1117,11 @@ dialog.addEventListener('close', () => {
   document.body.classList.remove('dialog-open');
   lastTick = performance.now();
   updateLiveUI();
+  drawSceneNow();
 });
 // Native tab semantics with optional arrow navigation for assistive technology.
 document.querySelector('.bottom-nav').addEventListener('keydown', (event) => {
-  const tabs = ['booking', 'fleet', 'upgrade'];
+  const tabs = ['booking', 'fleet', 'upgrade', 'office'];
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   event.preventDefault();
   let index = tabs.indexOf(activeTab);
@@ -1444,6 +1132,7 @@ document.querySelector('.bottom-nav').addEventListener('keydown', (event) => {
   $(`tab-${tabs[index]}`).focus({ preventScroll: true });
 });
 
+initializeScene();
 render();
 saveState();
 if (state.pendingSummary) openDialog('day');

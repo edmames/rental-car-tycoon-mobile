@@ -3,128 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f2e9dc">
-  <meta name="description" content="Kelola rental mobil dari lot 2D. Pilih pelanggan, kirim armada, dan rawat mobil dengan tap.">
-  <title>Roda | Rental Mobil</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <meta name="theme-color" content="#b9dfe5">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="RODA, game rental mobil 3D Indonesia. Tap pelanggan, cocokkan mobil, periksa pengembalian, dan kembangkan rentalmu.">
+  <title>RODA · Rental Mobil 3D</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23cb7950'/%3E%3Cpath d='M7 22V12h11a5 5 0 010 10H7m0-5h11M10 22v4m12-4v4' fill='none' stroke='%23fff3d5' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="game.css">
+  <script src="vendor/three.min.js" defer></script>
+  <script src="designs/characters.js" defer></script>
+  <script src="designs/vehicles.js" defer></script>
+  <script src="vehicles-3d.js" defer></script>
+  <script src="characters-3d.js" defer></script>
+  <script src="engine.js" defer></script>
+  <script src="world-v3.js" defer></script>
+  <script src="game.js" defer></script>
 </head>
 <body>
+  <!-- Tabler Icons outline, MIT, copyright Paweł Kuna. Official paths; see vendor/LICENSE.tabler. -->
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="i-car" viewBox="0 0 24 24"><path d="m5 7 1.5-3h11L19 7l2 3v8H3v-8l2-3Z"/><path d="M5 8h14M3 13h18M6 18v2m12-2v2M6.5 10.5h1m9 0h1"/></symbol>
-    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="m4 4-2 9v7h20v-7l-2-9H4Z"/><path d="M2 13h6l2 3h4l2-3h6M8 8h8"/></symbol>
-    <symbol id="i-grow" viewBox="0 0 24 24"><path d="M4 20V10m6 10V6m6 14v-7m5-9-6 6-4-3-7 6M16 4h5v5"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
-    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8V4Z"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-wash" viewBox="0 0 24 24"><path d="M12 3c-2 4-7 8-7 12a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M9 15a3 3 0 0 0 3 3"/></symbol>
-    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V4h10v17M2 21h14M7 7h4v5H7V7Zm7 7h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9l-4-4M19 6v4h3"/></symbol>
-    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14 4a6 6 0 0 0-7 7L3 17a3 3 0 0 0 4 4l6-6a6 6 0 0 0 7-7l-4 3-3-3 3-4h-2Z"/></symbol>
-    <symbol id="i-ads" viewBox="0 0 24 24"><path d="M4 9v6h5l11 5V4L9 9H4Zm5 6 2 6H7l-2-6M9 9v6"/></symbol>
-    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3M9 21v-5m6 5v-5"/></symbol>
-    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 9M3 4v6h6"/></symbol>
-    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
-    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="m5 3 3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3Z"/><path d="M9 9h6m-6 4h6"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></symbol>
+    <symbol id="i-wash" viewBox="0 0 24 24"><path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546"/></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 11h1a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0v-7l-3 -3"/><path d="M4 20v-14a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14"/><path d="M3 20l12 0"/><path d="M18 7v1a1 1 0 0 1 1 1h1"/><path d="M4 11l10 0"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0"/><path d="M15 9h.01"/></symbol>
+    <symbol id="i-document" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M12 21h-5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v4.5"/><path d="M14 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"/><path d="M18.5 19.5l2.5 2.5"/></symbol>
+    <symbol id="i-school" viewBox="0 0 24 24"><path d="M22 9l-10 -4l-10 4l10 4l10 -4v6"/><path d="M6 10.6v5.4a6 3 0 0 0 12 0v-5.4"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+    <symbol id="i-luggage" viewBox="0 0 24 24"><path d="M6 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -10"/><path d="M9 6v-1a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v1"/><path d="M6 10h12"/><path d="M6 16h12"/><path d="M9 20v1"/><path d="M15 20v1"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6"/></symbol>
+    <symbol id="i-inspect" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 14l2 2l4 -4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12"/><path d="M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8l-13 -8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></symbol>
   </svg>
-
-  <a class="skip-link" href="#panel-booking">Ke panel permainan</a>
-  <main class="game-shell" id="workspace">
-    <header class="topbar">
-      <a class="brand" href="#workspace" aria-label="Roda, kembali ke lot">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M7 25 11 14h18l4 11v7H7z"/><path d="m13 14 3-6h9l3 6M12 20h16M13 32v2m14-2v2"/><circle cx="13" cy="27" r="2"/><circle cx="27" cy="27" r="2"/></svg></span>
-        <span class="brand-copy"><strong>RODA</strong><small>RENTAL MOBIL</small></span>
-      </a>
-      <div class="topbar-right">
-        <span class="day-chip"><span class="live-dot"></span><span id="day-label">Hari 1</span></span>
-        <button class="icon-button" type="button" data-action="pause" aria-label="Jeda permainan"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
-        <button class="icon-button" type="button" data-action="menu" aria-label="Menu dan cara main"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
-      </div>
-    </header>
-
-    <section class="business-hud" aria-label="Ringkasan bisnis rental">
-      <div class="hud-main">
-        <div class="cash-block"><span class="hud-label">KAS OPERASIONAL</span><strong class="balance" id="cash">Rp1.250.000</strong></div>
-        <div class="hud-side">
-          <div class="rating" aria-label="Rating pelanggan"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><strong id="rating">4,8</strong><span>/ 5</span></div>
-          <div class="game-clock"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="game-clock">08.00</span></div>
-        </div>
-      </div>
-      <div class="revenue-line"><span>OMZET HARI INI</span><strong><span id="day-revenue">Rp0</span><i>/</i><span id="day-goal">Rp900 rb</span></strong></div>
-      <div class="goal-track" id="goal-progress" role="progressbar" aria-label="Target omzet harian" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="goal-fill"></div></div>
-      <div class="hud-foot"><span><b id="trip-count">0 perjalanan selesai</b><span class="hud-sep">·</span><span id="shift-label">Rental buka</span></span><span class="save-status" id="save-status"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Tersimpan otomatis</span></span></div>
-      <div class="shift-track" aria-hidden="true"><div id="shift-fill"></div></div>
+  <main id="game" aria-label="RODA, rental mobil 3D">
+    <canvas id="world" tabindex="0" aria-label="Lot rental 3D. Tap pelanggan lalu mobil yang cocok. Tap kru untuk perawatan dan buku rental.">Aktifkan JavaScript dan WebGL untuk memainkan RODA.</canvas>
+    <div id="needs" aria-label="Kebutuhan pelanggan, kru, dan kendaraan"></div>
+    <section id="context" class="context" aria-label="Pilihan kontekstual" hidden></section>
+    <p id="coach" class="coach">Tap kebutuhan pelanggan, lalu mobil yang cocok.</p>
+    <div id="announcement" class="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+    <section id="graphics-error" class="graphics-error" role="alert" hidden>
+      <h1>Grafis sedang berhenti</h1><p id="graphics-message"></p>
+      <button type="button" data-action="reload">Coba lagi</button>
+      <button type="button" data-action="export">Unduh simpanan</button>
     </section>
-
-    <section class="scene-section" aria-label="Scene lot rental">
-      <div class="scene-heading">
-        <div><span class="scene-kicker">JAKARTA SELATAN / BLOK B</span><h1>Lot Roda</h1></div>
-        <div class="lot-status"><span id="depot-status">2 siap jalan</span><b id="depot-capacity">2 / 8 mobil</b></div>
-      </div>
-      <div class="lot-frame">
-        <canvas id="lot-canvas" width="720" height="920" tabindex="0" role="img" aria-label="Lot rental mobil 2D. Tap pelanggan lalu mobil yang disorot. Tap zona untuk merawat mobil.">Scene lot rental 2D</canvas>
-        <div class="scene-hint" id="scene-hint">TAP PELANGGAN, LALU MOBIL COCOK</div>
-        <div class="scene-feedback" id="scene-feedback" role="status" aria-live="polite"></div>
-      </div>
-      <div class="scene-operations" role="group" aria-label="Zona perawatan">
-        <button class="zone-shortcut" type="button" data-action="zone" data-zone="wash"><span class="zone-symbol wash-symbol"><svg class="icon" aria-hidden="true"><use href="#i-wash"/></svg></span><span>Cuci</span><b id="zone-dirty-count">0</b></button>
-        <button class="zone-shortcut" type="button" data-action="zone" data-zone="fuel"><span class="zone-symbol fuel-symbol"><svg class="icon" aria-hidden="true"><use href="#i-fuel"/></svg></span><span>BBM</span><b id="zone-fuel-count">0</b></button>
-        <button class="zone-shortcut" type="button" data-action="zone" data-zone="service"><span class="zone-symbol service-symbol"><svg class="icon" aria-hidden="true"><use href="#i-tool"/></svg></span><span>Servis</span><b id="zone-service-count">0</b></button>
-      </div>
-      <div id="car-inspector" class="scene-inspector" hidden></div>
-      <div id="zone-panel" class="zone-panel" hidden></div>
-    </section>
-
-    <nav class="bottom-nav" role="tablist" aria-label="Panel permainan">
-      <button id="tab-booking" class="nav-tab active" role="tab" aria-selected="true" aria-controls="panel-booking" tabindex="0" type="button" data-action="tab" data-tab="booking"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg><span class="nav-badge" id="booking-badge">2</span></span><span>Booking</span></button>
-      <button id="tab-fleet" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-fleet" tabindex="-1" type="button" data-action="tab" data-tab="fleet"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg><span class="nav-badge care-badge" id="fleet-badge" hidden>0</span></span><span>Armada</span></button>
-      <button id="tab-upgrade" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-upgrade" tabindex="-1" type="button" data-action="tab" data-tab="upgrade"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-grow"/></svg></span><span>Upgrade</span></button>
-    </nav>
-
-    <div class="panel-wrap" id="panel-host">
-      <section id="panel-booking" class="panel" role="tabpanel" aria-labelledby="tab-booking">
-        <div class="section-heading booking-heading"><div><h2>Booking masuk <span class="count-badge" id="queue-count">2</span></h2></div><span class="next-arrival"><span class="live-dot"></span><span id="next-arrival">Antrean aktif</span></span></div>
-        <div id="first-tip" class="first-tip"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><p>Tap pelanggan di scene, lalu pilih mobil yang menyala.</p></div>
-        <div id="requests" class="request-list"></div>
-        <p class="queue-note"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Pelanggan pergi jika terlalu lama menunggu.</p>
-        <details class="cashflow">
-          <summary><span>Catatan kas hari ini</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></summary>
-          <div class="cashflow-totals"><div><span><i class="flow-dot income"></i>Uang masuk</span><strong id="cash-in">Rp0</strong></div><div><span><i class="flow-dot expense"></i>Uang keluar</span><strong id="cash-out">Rp0</strong></div></div>
-          <div class="cashflow-net"><span>Selisih hari ini</span><strong id="cash-net">Rp0</strong></div>
-          <details class="ledger-details"><summary>Transaksi terakhir <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></summary><ol id="ledger" class="ledger"></ol></details>
-        </details>
-      </section>
-
-      <section id="panel-fleet" class="panel" role="tabpanel" aria-labelledby="tab-fleet" hidden>
-        <div class="section-heading"><div><h2>Armada kamu <span class="count-badge" id="fleet-count">2</span></h2></div><button class="icon-button add-car-button" type="button" data-action="tab" data-tab="upgrade" aria-label="Beli mobil baru"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
-        <div class="fleet-summary" id="fleet-summary"></div>
-        <div class="filter-row" role="group" aria-label="Filter armada"><button class="filter-button active" type="button" data-action="filter" data-filter="all" aria-pressed="true">Semua mobil</button><button class="filter-button" type="button" data-action="filter" data-filter="care" aria-pressed="false">Perlu dirawat <span id="care-count">0</span></button></div>
-        <div id="fleet" class="fleet-list"></div>
-        <p class="panel-note">Siap disewa jika bersih minimal 65%, BBM 35%, dan kondisi 55%. Bayaran masuk saat mobil kembali.</p>
-      </section>
-
-      <section id="panel-upgrade" class="panel" role="tabpanel" aria-labelledby="tab-upgrade" hidden>
-        <div class="section-heading"><div><h2>Tambah armada.</h2></div><span class="small-label" id="upgrade-level">Level 1</span></div>
-        <div class="upgrade-intro"><span class="intro-icon"><svg class="icon" aria-hidden="true"><use href="#i-grow"/></svg></span><p>Tambah mobil, jangkau pelanggan baru, dan ajak tim bantu merawat armada.</p></div>
-        <div class="subsection-heading"><h3>Perbesar armada</h3><span id="upgrade-capacity">2 dari 8 slot</span></div>
-        <div id="car-shop" class="car-shop"></div>
-        <div class="subsection-heading"><h3>Bangun tim &amp; pemasaran</h3><span>Maks. level 3</span></div>
-        <div id="team-shop" class="team-shop"></div>
-        <p class="reserve-note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Rp200.000 selalu disisihkan saat membeli upgrade untuk biaya perawatan.</p>
-      </section>
-    </div>
-
-    <footer class="app-footer"><span>GARASI KECIL / RENCANA BESAR</span><span id="footer-day">RODA / 01</span></footer>
-    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-    <dialog id="game-dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
-    <noscript><div class="no-script">Aktifkan JavaScript untuk mulai mengelola rentalmu.</div></noscript>
+    <dialog id="pause-dialog" aria-labelledby="pause-title">
+      <div id="pause-content"></div>
+    </dialog>
+    <input type="file" id="import-save" accept="application/json,.json" hidden aria-label="Impor simpanan RODA">
+    <noscript><p class="graphics-error">Aktifkan JavaScript untuk membuka rentalmu.</p></noscript>
   </main>
-  <div class="rotate-notice" aria-hidden="true"><span class="rotate-mark"></span><strong>Putar ponsel ke posisi tegak</strong><small>Lot Roda dirancang untuk layar portrait.</small></div>
 </body>
 </html>

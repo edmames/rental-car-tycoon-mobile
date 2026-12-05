@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const characters = require('../designs/characters.js');
+const vehicles = require('../designs/vehicles.js');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const appCode = source.slice(0, source.indexOf("document.addEventListener('click', handleAction);"));
@@ -52,6 +54,8 @@ function makeGame() {
     },
     localStorage: { getItem: () => null, setItem() {} },
     performance: { now: () => 1000 },
+    RodaCharacters: characters,
+    RodaVehicles: vehicles,
     requestAnimationFrame: () => 1,
     setTimeout: () => 1,
     clearTimeout() {},
@@ -69,12 +73,13 @@ function makeGame() {
     globalThis.game = {
       get state() { return state; },
       set state(value) { state = value; },
-      get departures() { return departures; },
       get selectedRequestId() { return selectedRequestId; },
       get highlightedCarId() { return highlightedCarId; },
       createState, validState, findCar, isReady, acceptBooking,
       finishRental, startCare, finishCare, tick, buyUpgrade,
-      modelName, scenePointer, carHitAt, customerHitAt, zoneHitAt, renderLot,
+      modelName, scenePointer, handleScenePick, checkDocuments, bookingCleared,
+      startNextDay, finishDay, runWorkers, declineBooking, spawnBooking, businessSnapshot,
+      setScene(scene) { lotScene = scene; sceneAvailable = true; },
       get daySeconds() { return DAY_SECONDS; },
       get reserves() { return CASH_RESERVE; }
     };
@@ -111,13 +116,17 @@ test('booking selects a suitable vehicle and a bigger class can cover a smaller 
 
 test('tap customer, then matching car, dispatches the rental from the lot', () => {
   const { game } = makeGame();
+  const raycastCalls = [];
+  game.setScene({
+    invalidate() {},
+    pick(x, y) { raycastCalls.push([x, y]); return x === 89 ? { kind: 'customer', id: 1 } : { kind: 'car', id: 1 }; }
+  });
   game.scenePointer({ clientX: 89, clientY: 292 });
   assert.equal(game.selectedRequestId, 1);
   assert.equal(game.highlightedCarId, 1);
-  assert.equal(game.carHitAt(252, 330).id, 1);
   game.scenePointer({ clientX: 252, clientY: 330 });
   assert.equal(game.state.cars[0].status, 'rented');
-  assert.equal(game.departures.has(1), true);
+  assert.equal(raycastCalls.length, 2);
   assert.equal(game.state.requests.length, 1);
 });
 
@@ -168,11 +177,122 @@ test('upgrades preserve the protected cash reserve and booking expiry affects ra
   assert.equal(game.state.rating, 4.75);
 });
 
-test('lot zones and Canvas sprite drawing are available without browser image assets', () => {
+test('raycast zone selection opens the matching HTML care panel', () => {
+  const { game, getElementById } = makeGame();
+  for (const zone of ['wash', 'fuel', 'service']) {
+    game.handleScenePick({ kind: 'zone', id: zone });
+    assert.equal(getElementById('zone-panel').dataset.zone, zone);
+    assert.equal(getElementById('zone-panel').hidden, false);
+  }
+});
+
+test('document verification blocks dispatch and detects the fictional fraud persona', () => {
   const { game } = makeGame();
-  assert.equal(game.customerHitAt(89, 292).id, 1);
-  assert.equal(game.zoneHitAt(160, 700), 'wash');
-  assert.equal(game.zoneHitAt(590, 220), 'fuel');
-  assert.equal(game.zoneHitAt(590, 700), 'service');
-  assert.doesNotThrow(() => game.renderLot());
+  const request = game.state.requests[0];
+  request.persona = 'business';
+  request.verification = 'pending';
+  game.acceptBooking(request.id);
+  assert.equal(game.state.cars[0].status, 'idle');
+  game.checkDocuments(request.id);
+  assert.equal(request.verification, 'verified');
+  game.acceptBooking(request.id);
+  assert.equal(game.state.cars[0].status, 'rented');
+  const fraud = game.state.requests[0];
+  fraud.persona = 'scammer'; fraud.verification = 'pending';
+  game.checkDocuments(fraud.id);
+  assert.equal(fraud.verification, 'rejected');
+  game.acceptBooking(fraud.id);
+  assert.equal(game.state.requests.length, 1);
+  const rating = game.state.rating;
+  game.declineBooking(fraud.id);
+  assert.equal(game.state.rating, rating);
+  assert.equal(game.validState(game.state), true);
+});
+
+test('chosen purchase models are preserved without changing category prices or reserves', () => {
+  const { game } = makeGame();
+  game.state.cash = 10000000;
+  game.buyUpgrade('car:mpv', 'Innova');
+  assert.equal(game.state.cars.at(-1).model, 'Innova');
+  assert.equal(game.state.cash, 6100000);
+  game.buyUpgrade('car:city', 'BMW');
+  assert.equal(game.state.cars.length, 3);
+  game.state.cash = 2599999;
+  game.buyUpgrade('car:city', 'Sigra');
+  assert.equal(game.state.cars.length, 3);
+  assert.equal(game.validState(game.state), true);
+});
+
+test('workers take one car per trade, use discounted costs, and never auto-fill fuel', () => {
+  const { game } = makeGame();
+  game.state.upgrades.cleaner = 1; game.state.upgrades.mechanic = 1;
+  game.state.cars[0].clean = 10;
+  game.state.cars[0].condition = 20;
+  game.state.cars[1].clean = 10;
+  game.state.cars[1].fuel = 0;
+  const before = game.state.cash;
+  game.runWorkers();
+  assert.equal(game.state.cars.filter((car) => car.care?.action === 'wash').length, 1);
+  assert.equal(game.state.cash, before - 18000);
+  assert.equal(game.state.cars[1].status, 'idle');
+  game.finishCare(game.state.cars[0]);
+  game.runWorkers();
+  assert.equal(game.state.cars.filter((car) => car.care?.action === 'wash').length, 1);
+  assert.equal(game.state.cars.filter((car) => car.care?.action === 'service').length, 1);
+  assert.equal(game.state.cars[1].fuel, 0);
+  assert.equal(game.validState(game.state), true);
+});
+
+test('expiry clears only the expired selection, not a different live booking', () => {
+  const { game } = makeGame();
+  game.handleScenePick({ kind: 'customer', id: 1 });
+  game.state.requests[1].patience = .01;
+  game.state.spawnIn = 20;
+  game.tick(.1);
+  assert.equal(game.selectedRequestId, 1);
+  game.state.requests[0].patience = .01;
+  game.tick(.1);
+  assert.equal(game.selectedRequestId, null);
+});
+
+test('daily close is idempotent and outstanding rentals survive the next day', () => {
+  const { game } = makeGame();
+  game.acceptBooking(1);
+  game.state.dayRevenue = 1000000;
+  game.state.totalRevenue = 1000000;
+  game.finishDay();
+  const cash = game.state.cash;
+  game.finishDay();
+  assert.equal(game.state.cash, cash);
+  assert.equal(game.state.dayBonus, 125000);
+  assert.equal(game.validState(game.state), true);
+  game.startNextDay();
+  assert.equal(game.state.day, 2);
+  assert.equal(game.state.cars[0].status, 'rented');
+  assert.equal(game.state.dayBonus, 0);
+  assert.equal(game.validState(game.state), true);
+});
+
+test('office figures derive from real business state, with no simulated dashboard totals', () => {
+  const { game } = makeGame();
+  game.acceptBooking(1);
+  let snapshot = game.businessSnapshot();
+  assert.equal(snapshot.receivables, 220000);
+  assert.equal(snapshot.utilization, 50);
+  game.finishRental(game.state.cars[0]);
+  snapshot = game.businessSnapshot();
+  assert.equal(snapshot.receivables, 0);
+  assert.equal(snapshot.averageFare, 220000);
+  assert.equal(snapshot.net, 220000);
+});
+
+test('optional new save fields validate while legacy saves remain compatible', () => {
+  const { game } = makeGame();
+  for (let i = 0; i < 4; i++) { game.state.requests = []; game.spawnBooking(); }
+  assert.equal(game.validState(game.state), true);
+  game.state.requests[0].persona = '__proto__';
+  assert.equal(game.validState(game.state), false);
+  delete game.state.requests[0].persona;
+  game.state.requests[0].verification = 'pretend-valid';
+  assert.equal(game.validState(game.state), false);
 });

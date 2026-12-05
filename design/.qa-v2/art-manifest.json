@@ -1,0 +1,66 @@
+{
+  "errors": [],
+  "renders": {
+    "scene-fullscreen.png": {
+      "anchors": {
+        "family": {
+          "x": 44.362,
+          "y": 46.303
+        },
+        "car": {
+          "x": 46.953,
+          "y": 57.73
+        },
+        "keys": {
+          "x": 59.908,
+          "y": 29.922
+        },
+        "unlock": {
+          "x": 73.211,
+          "y": 73.819
+        },
+        "wash": {
+          "x": 83.483,
+          "y": 27.251
+        },
+        "customerHead": {
+          "x": 44.362,
+          "y": 42.411
+        }
+      },
+      "calls": 2314
+    },
+    "car-brio.png": {
+      "anchors": {},
+      "calls": 119
+    },
+    "car-calya.png": {
+      "anchors": {},
+      "calls": 119
+    },
+    "car-sigra.png": {
+      "anchors": {},
+      "calls": 121
+    },
+    "car-avanza.png": {
+      "anchors": {},
+      "calls": 119
+    },
+    "car-innova.png": {
+      "anchors": {},
+      "calls": 119
+    },
+    "car-fortuner.png": {
+      "anchors": {},
+      "calls": 127
+    },
+    "car-pajero.png": {
+      "anchors": {},
+      "calls": 143
+    },
+    "car-bmw.png": {
+      "anchors": {},
+      "calls": 123
+    }
+  }
+}

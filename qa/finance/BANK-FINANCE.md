@@ -2,11 +2,12 @@
 
 ## Release gate
 
-- `npm test`: **105/105 PASS**.
+- `npm test`: **107/107 PASS**, including unified guidance and Admin progress.
 - `npm run check`: **PASS**.
 - `git diff --check`: **PASS**.
-- Mobile/finance regression: **PASS**, full run from **2026-12-05 06:26:35 to 06:40:32 UTC**, **20 scenarios and 115 screenshots**, recorded in `report.json`. This is not a focused-subset result.
-- `release-verification.json`: **PASS**. Runtime/runner hashes match the completed suite; all 115 listed captures were produced during that run. Console, page, network, external-request, and browser-crash arrays are empty. Three real canvas body taps include the recovered 360×780 viewport. All 36 pre-existing excluded files and both historical design-memory lines remain intact.
+- Mobile/finance regression: **PASS**, full run from **2026-12-05 07:44:47 to 07:55:24 UTC**, **20 scenarios and 117 screenshots**, recorded in `report.json`. This is not a focused-subset result. The restart continuation reused this completed, source-matched run rather than repeating it.
+- `release-verification.json`: **PASS**, pinned to committed/deployed runtime `c34a149`. Runtime/runner hashes match the completed suite; all 117 listed captures were produced during that run. Console, page, network, external-request, and browser-crash arrays are empty. Three real canvas body taps include the recovered 360×780 viewport. Pre-existing V2 design work, `qa/mobile/` changes, historical design-memory additions, failed captures, and new in-progress visual/camera work remain outside this evidence commit. The latter appeared after these passing checks and is not certified by this release.
+- `deployment-verification.json`: **PASS** for runtime commit `c34a149` at the public Pages URL. All seven checked runtime files match that commit's SHA-256 bytes. At 390×844 the scene contains 915 distinct sampled colors, touch opens Admin/Bank, cancellation is atomic, one Rp50,000 savings transfer leaves turnover unchanged, and reload retains the balances. `pages-live-390-844.png` is separate from the 117 local regression captures.
 - `legacy-comparison.json`: **PASS**, 168 combinations matched the shipped `9a430e9` engine before and after return, excluding only schema version and the new `finance` data. Vehicle/need/care/team/zone tuning is unchanged. The V5 fixture was also reproduced exactly using that shipped engine.
 
 ## Scope and interaction
@@ -77,6 +78,8 @@ The final full run passed this exact recovery path while retaining both assertio
 
 This is headless Chromium with software WebGL, not physical-phone performance or Safari certification. No build step is required for the static native stack. The existing screenshot/touch harness is retained rather than introducing another visual-regression dependency; seeded engine tests exercise the rental loop, with no new whole-game bot or broad balance-certification claim.
 
-The earlier `taste-skill`/`tastemaker` reads and mechanical scans are recorded in `ui-audits.json`, with source hashes that still match the final runtime. This same-source evidence is retained, not claimed as a new audit during the QA continuation: motion and component coherence PASS; anti-slop has zero HIGH findings and four MEDIUM matches for existing `unlock` code identifiers, not visible copy. The established V3 style is retained, not redesigned; no new palette or artwork is introduced. These checks do not constitute user approval of visual taste or a physical-device test.
+The restart continuation read `taste-skill`/`tastemaker` and repeated only the mechanical scans affected by the onboarding changes. `ui-audits.json` records current source hashes: motion and component coherence PASS; anti-slop has zero HIGH findings and four MEDIUM matches for existing `unlock` code identifiers, not visible copy. The established V3 style is retained, not redesigned; no new palette or artwork is introduced. These checks do not constitute user approval of visual taste or a physical-device test. No style-lock or decision-log change was made in this verification continuation, and no personal profile was promoted.
+
+Direct Chromium CONNECT authentication failed against this environment's egress proxy. For the deployment smoke check, Node fetched the live HTTPS bytes and fulfilled browser requests at their original public URLs/origin; no local runtime files were served. The failed transport-only attempt is archived at `/tmp/opencode/roda-native-browser-transport-failure.json`, not counted as game regression evidence. The local full regression continues to use its ordinary static server.
 
 Only this task's runtime, tests, documentation, design-memory additions, and new `qa/finance/` evidence belong in its commit. Pre-existing V2 design work, `qa/mobile/` changes, and the earlier journey-book design-memory entry/bullet remain outside it.

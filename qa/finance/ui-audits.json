@@ -1,9 +1,10 @@
 {
-  "checkedAt": "2026-12-05T05:56:59.246736+00:00",
+  "checkedOn": "2026-12-05",
+  "revision": "c34a14947329df3e17eb7e953a9f8db235c00798",
   "sourceHashes": {
-    "index.html": "ddb491564ee4edf47ce1fe41074788770832aa23963ed090fdbbccca6735c3d6",
-    "game.css": "66a4d01ced64a3da321934fa737eebcc53cf603764a6b563874093ba6a950c79",
-    "game.js": "5d0fffabefe3e18d0e59bc316bf3df6f8420385b194ddb5ccb4691ec5d9adf2c"
+    "index.html": "1d535ddc175b62d97d9fd9fc0dfb725a09db33ebe3e8cfbbd8689904042c584b",
+    "game.css": "28d149a6a3f429cfe52f8ab42b0b8a77f5c05cd9498e9f31f208c725eb652952",
+    "game.js": "eb764e8c823dafee1c5d2c9e7e7065105ce5a10a859e8208ed8636c9ceba9337"
   },
   "skillReads": ["taste-skill/SKILL.md", "tastemaker/SKILL.md"],
   "antiSlop": {
@@ -12,9 +13,9 @@
     "high": 0,
     "medium": 4,
     "exceptions": [
-      { "file": "game.css", "line": 170, "phrase": "unlock", "reason": "Existing .unlock class selector, not visible copy." },
-      { "file": "game.js", "line": 139, "phrase": "unlock", "reason": "Existing .unlock markup class, not visible copy." },
-      { "file": "game.js", "line": 363, "occurrences": 2, "phrase": "unlock", "reason": "Existing engine unlock method calls, not visible copy." }
+      { "file": "game.css", "line": 171, "phrase": "unlock", "reason": "Existing .unlock class selector, not visible copy." },
+      { "file": "game.js", "line": 137, "phrase": "unlock", "reason": "Existing .unlock markup class, not visible copy." },
+      { "file": "game.js", "line": 380, "occurrences": 2, "phrase": "unlock", "reason": "Existing engine unlock method calls, not visible copy." }
     ]
   },
   "motion": {

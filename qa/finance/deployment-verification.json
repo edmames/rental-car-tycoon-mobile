@@ -1,0 +1,192 @@
+{
+  "status": "PASS",
+  "startedAt": "2026-12-05T07:59:46.765Z",
+  "url": "https://edmames.github.io/rental-car-tycoon-mobile/",
+  "runtimeCommit": "c34a14947329df3e17eb7e953a9f8db235c00798",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "assets": [
+    {
+      "file": "index.html",
+      "status": 200,
+      "bytes": 9750,
+      "sha256": "1d535ddc175b62d97d9fd9fc0dfb725a09db33ebe3e8cfbbd8689904042c584b",
+      "matchesLocal": true
+    },
+    {
+      "file": "engine.js",
+      "status": 200,
+      "bytes": 40296,
+      "sha256": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66",
+      "matchesLocal": true
+    },
+    {
+      "file": "world-v3.js",
+      "status": 200,
+      "bytes": 31288,
+      "sha256": "4b9f6d84ceca9cf68fa8be5a63943c83f1aebbd9b3b3dcd765f2edd8c70aedce",
+      "matchesLocal": true
+    },
+    {
+      "file": "game.js",
+      "status": 200,
+      "bytes": 52354,
+      "sha256": "eb764e8c823dafee1c5d2c9e7e7065105ce5a10a859e8208ed8636c9ceba9337",
+      "matchesLocal": true
+    },
+    {
+      "file": "game.css",
+      "status": 200,
+      "bytes": 24351,
+      "sha256": "28d149a6a3f429cfe52f8ab42b0b8a77f5c05cd9498e9f31f208c725eb652952",
+      "matchesLocal": true
+    },
+    {
+      "file": "vehicles-3d.js",
+      "status": 200,
+      "bytes": 13984,
+      "sha256": "9e1f39d3367bdb6fd06e2b206534289d5257e97851d7591e83f723c4858ef931",
+      "matchesLocal": true
+    },
+    {
+      "file": "characters-3d.js",
+      "status": 200,
+      "bytes": 11526,
+      "sha256": "8e09afc1bd493a85d2f458a030a8fe718a0d09216cb579f94c41b5b0982e4e7f",
+      "matchesLocal": true
+    }
+  ],
+  "browserAssets": [
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/",
+      "status": 200,
+      "sha256": "1d535ddc175b62d97d9fd9fc0dfb725a09db33ebe3e8cfbbd8689904042c584b"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/designs/vehicles.js",
+      "status": 200,
+      "sha256": "86e4a541de59d9dc689c53ab5412a6d03213fc484c1367f482cbb6a24fbd2a74"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/characters-3d.js",
+      "status": 200,
+      "sha256": "8e09afc1bd493a85d2f458a030a8fe718a0d09216cb579f94c41b5b0982e4e7f"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/vehicles-3d.js",
+      "status": 200,
+      "sha256": "9e1f39d3367bdb6fd06e2b206534289d5257e97851d7591e83f723c4858ef931"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/game.css",
+      "status": 200,
+      "sha256": "28d149a6a3f429cfe52f8ab42b0b8a77f5c05cd9498e9f31f208c725eb652952"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/designs/characters.js",
+      "status": 200,
+      "sha256": "631f29e7bbb2638845aae62dd818c17ccb2e8a162ddb56a3eec9ce45cc1a8a4a"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/engine.js",
+      "status": 200,
+      "sha256": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/vendor/three.min.js",
+      "status": 200,
+      "sha256": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/world-v3.js",
+      "status": 200,
+      "sha256": "4b9f6d84ceca9cf68fa8be5a63943c83f1aebbd9b3b3dcd765f2edd8c70aedce"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/game.js",
+      "status": 200,
+      "sha256": "eb764e8c823dafee1c5d2c9e7e7065105ce5a10a859e8208ed8636c9ceba9337"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/",
+      "status": 200,
+      "sha256": "1d535ddc175b62d97d9fd9fc0dfb725a09db33ebe3e8cfbbd8689904042c584b"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/game.css",
+      "status": 200,
+      "sha256": "28d149a6a3f429cfe52f8ab42b0b8a77f5c05cd9498e9f31f208c725eb652952"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/designs/vehicles.js",
+      "status": 200,
+      "sha256": "86e4a541de59d9dc689c53ab5412a6d03213fc484c1367f482cbb6a24fbd2a74"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/engine.js",
+      "status": 200,
+      "sha256": "be02c8a96ffe5d12d3f02392247fea612df0bbda3f06b5176f6ee742a945eb66"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/game.js",
+      "status": 200,
+      "sha256": "eb764e8c823dafee1c5d2c9e7e7065105ce5a10a859e8208ed8636c9ceba9337"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/characters-3d.js",
+      "status": 200,
+      "sha256": "8e09afc1bd493a85d2f458a030a8fe718a0d09216cb579f94c41b5b0982e4e7f"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/vehicles-3d.js",
+      "status": 200,
+      "sha256": "9e1f39d3367bdb6fd06e2b206534289d5257e97851d7591e83f723c4858ef931"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/designs/characters.js",
+      "status": 200,
+      "sha256": "631f29e7bbb2638845aae62dd818c17ccb2e8a162ddb56a3eec9ce45cc1a8a4a"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/vendor/three.min.js",
+      "status": 200,
+      "sha256": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa"
+    },
+    {
+      "url": "https://edmames.github.io/rental-car-tycoon-mobile/world-v3.js",
+      "status": 200,
+      "sha256": "4b9f6d84ceca9cf68fa8be5a63943c83f1aebbd9b3b3dcd765f2edd8c70aedce"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "networkErrors": [],
+  "checks": [
+    "Live world draws nonblank varied pixels; Admin shows actual goals and expansion progress",
+    "Real mobile touch opens Bank, cancels atomically, confirms one internal transfer, and preserves it on reload without increasing turnover"
+  ],
+  "transport": "Original Pages URLs/origin, with live HTTPS response bytes fetched through Node and fulfilled to Chromium. No local runtime response substitutions. Direct authenticated Chromium CONNECT failed in this environment; its failed attempt is archived outside release evidence.",
+  "initialScene": {
+    "version": 6,
+    "cash": 1250000,
+    "cars": 5,
+    "worldNeeds": 12,
+    "bottomDestinations": 5,
+    "noPageOverflow": true,
+    "canvas": {
+      "colors": 915,
+      "nonBlackFraction": 0.9861111111111112
+    }
+  },
+  "screenshot": "pages-live-390-844.png",
+  "screenshotSHA256": "09ec9442f035912537d21595c9c0c187950854f6ae37c1da1436c967a2dae273",
+  "bankAfterReload": {
+    "cash": 1200000,
+    "savings": 50000,
+    "dayRevenue": 0
+  },
+  "finishedAt": "2026-12-05T08:00:18.117Z",
+  "limits": "Deployment smoke check only; the full local mobile suite is recorded in report.json. Headless Chromium software WebGL, not physical-phone FPS or Safari certification. The environment requires a Node HTTPS transport bridge rather than a native Chromium CONNECT tunnel. Save data exists only in this isolated browser context."
+}

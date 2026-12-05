@@ -5,7 +5,8 @@
 - `npm test`: **105/105 PASS**.
 - `npm run check`: **PASS**.
 - `git diff --check`: **PASS**.
-- Mobile regression: the full rerun is pending after fixing a QA touch-coordinate race. The completed 05:49 UTC run failed when a reindexed customer moved between measurement and touch; that failed report and capture are archived outside this release evidence in `/tmp/opencode/roda-qa-failed-2026-12-05T054932/`. Earlier restart-interrupted runs are not counted as release evidence either.
+- Mobile/finance regression: **PASS**, full run from **2026-12-05 06:26:35 to 06:40:32 UTC**, **20 scenarios and 115 screenshots**, recorded in `report.json`. This is not a focused-subset result.
+- `release-verification.json`: **PASS**. Runtime/runner hashes match the completed suite; all 115 listed captures were produced during that run. Console, page, network, external-request, and browser-crash arrays are empty. Three real canvas body taps include the recovered 360×780 viewport. All 36 pre-existing excluded files and both historical design-memory lines remain intact.
 - `legacy-comparison.json`: **PASS**, 168 combinations matched the shipped `9a430e9` engine before and after return, excluding only schema version and the new `finance` data. Vehicle/need/care/team/zone tuning is unchanged. The V5 fixture was also reproduced exactly using that shipped engine.
 
 ## Scope and interaction
@@ -67,10 +68,14 @@ The runner serves the repository subpath used by Pages and records timestamps, s
 
 Live DOM actions use `locator.tap()` so Playwright waits for stable geometry, remeasures the touch position, and checks hit testing. Frozen-clock layout fixtures retain measured real touchscreen taps with explicit clock steps. The premium regression explicitly asserts that the remaining customer is selected after declining the first one. `touch-stability.json` records the five-attempt reproduction: four canvas misses before the helper fix, zero misses afterward. No gameplay assertion, timer, or production world position was weakened to pass the test.
 
+The earlier 05:49 UTC run failed when that reindexed customer moved between measurement and touch; its report and capture are archived in `/tmp/opencode/roda-qa-failed-2026-12-05T054932/`. Earlier interrupted runs and the retained, unstaged `failure.png` are not release evidence.
+
 The subsequent 06:05 UTC run passed 19 scenarios, including the premium flow and V3/V4/V5 migration, then stopped at its last recovery raycast: the resumed Admin sheet still covered the projected car point. That failed run is archived in `/tmp/opencode/roda-qa-failed-2026-12-05T060529/`. The recovery flow now dismisses the retained sheet through its ordinary close button. The focused reproduction also exposed the car need's 44px target over the projected center at the resized viewport. Body-raycast checks therefore choose an exposed point that geometrically intersects the visible vehicle and whose DOM hit target is the canvas, then send an actual touchscreen tap. `raycastChecks` records those points. No overlay, production state, or picking logic is bypassed or changed.
+
+The final full run passed this exact recovery path while retaining both assertions, `view.kind === 'car'` and `view.id === 1`, alongside all pause, shadow, nonblank-pixel, hidden-tab, resize, and simulation-resume assertions. The production runtime was unchanged during these QA corrections.
 
 This is headless Chromium with software WebGL, not physical-phone performance or Safari certification. No build step is required for the static native stack. The existing screenshot/touch harness is retained rather than introducing another visual-regression dependency; seeded engine tests exercise the rental loop, with no new whole-game bot or broad balance-certification claim.
 
-The external `taste-skill`/`tastemaker` reads and mechanical scans now succeed. `ui-audits.json` records the source hashes and exact commands: motion and component coherence PASS; anti-slop has zero HIGH findings and four MEDIUM matches for existing `unlock` code identifiers, not visible copy. The established V3 style is retained, not redesigned; no new palette or artwork is introduced. These checks do not constitute user approval of visual taste or a physical-device test.
+The earlier `taste-skill`/`tastemaker` reads and mechanical scans are recorded in `ui-audits.json`, with source hashes that still match the final runtime. This same-source evidence is retained, not claimed as a new audit during the QA continuation: motion and component coherence PASS; anti-slop has zero HIGH findings and four MEDIUM matches for existing `unlock` code identifiers, not visible copy. The established V3 style is retained, not redesigned; no new palette or artwork is introduced. These checks do not constitute user approval of visual taste or a physical-device test.
 
 Only this task's runtime, tests, documentation, design-memory additions, and new `qa/finance/` evidence belong in its commit. Pre-existing V2 design work, `qa/mobile/` changes, and the earlier journey-book design-memory entry/bullet remain outside it.

@@ -58,6 +58,10 @@ test('all camera extrema preserve the lot envelope, height, finite projection an
         const q = new THREE.Vector3(p.x, 2.2, p.z).project(camera);
         assert(q.toArray().every(Number.isFinite)); assert(Math.abs(q.x) <= .881 && Math.abs(q.y) <= .761);
       }
+      for (const p of W.layout.slots) for (const dx of [-4.2, 4.2]) for (const dz of [-1.95, 1.95]) {
+        const q = new THREE.Vector3(p.x + dx, 1, p.z + dz).project(camera);
+        assert(Math.abs(q.x) <= .901, `${width}px: full vehicle envelope loses its side verge`);
+      }
       W.fitCamera(camera, width, height); const before = camera.projectionMatrix.toArray();
       W.fitCamera(camera, width, height); assert.deepEqual(camera.projectionMatrix.toArray(), before);
     }

@@ -4,7 +4,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./motion.js'));
   else root.RodaCameraControls = factory(root.RodaMotion);
 })(globalThis, function cameraControls(M) {
-  const defaults = Object.freeze({ azimuth: .12, tilt: .91, zoom: 1.06 });
+  const defaults = Object.freeze({ azimuth: .075, tilt: 1, zoom: 1.06 });
   const limits = Object.freeze({ azimuth: [-.18, .28], tilt: [.84, 1.12], zoom: [.88, 1.18] });
   const clamp = (value, [min, max]) => Math.max(min, Math.min(max, value));
   function createState({ reducedMotion = () => false } = {}) {

@@ -8,11 +8,11 @@
   // Two inward-facing parking banks leave a real central drive lane, not empty rows.
   // Presentation coordinates only: save slots, capacity and all business rules stay in the engine.
   const carScale = 1.45, actorScale = 1.9;
-  const slots = Array.from({ length: 8 }, (_, i) => Object.freeze({ x: i % 2 ? 9.2 : -9.2, z: 3 + Math.floor(i / 2) * 5.1, angle: i % 2 ? -Math.PI / 2 : Math.PI / 2 }));
+  const slots = Array.from({ length: 8 }, (_, i) => Object.freeze({ x: i % 2 ? 9.2 : -9.2, z: 3 + Math.floor(i / 2) * 5.5, angle: i % 2 ? -Math.PI / 2 : Math.PI / 2 }));
   const spots = [{ x: -8, z: -9.6 }, { x: -2.2, z: -3.8 }, { x: -8, z: -3.8 }, { x: -2.2, z: -9.6 }];
   const zones = { wash: { x: 8.8, z: -13, angle: Math.PI / 2, label: 'CUCI' }, fuel: { x: 8.8, z: -21, angle: Math.PI / 2, label: 'BBM' }, service: { x: 8.8, z: -5, angle: Math.PI / 2, label: 'BENGKEL' } };
-  const expansionPoint = Object.freeze({ x: -9.2, z: 18.3 });
-  const perimeter = 18.5, road = 27;
+  const expansionPoint = Object.freeze({ x: slots[6].x, z: slots[6].z });
+  const apron = 23, perimeter = 18.5, road = 27;
   const paints = { Brio: '#ddbd3d', Calya: '#ced7d4', Sigra: '#b85443', Avanza: '#eeeedd', Innova: '#8aaba0', Fortuner: '#444f50', Pajero: '#e7e7d8', BMW: '#376b82' };
   const v = (p) => new THREE.Vector3(p.x ?? p[0], p.y ?? p[1] ?? 0, p.z ?? p[2]);
   const ease = (t) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
@@ -37,7 +37,7 @@
     return { points, park: [target.x, 0, target.z], angle: target.angle, reverse: true };
   }
   function fitCamera(camera, width, height, view = cameraTools.defaults) {
-    // The lot continues to the viewport edges, rather than shrinking into a desktop diorama.
+    // A quieter yaw and higher view separate the parking rows without reducing model scale.
     const radius = Math.hypot(3.2, 58, 38.5), flat = Math.cos(view.tilt) * radius;
     camera.position.set(Math.sin(view.azimuth) * flat, Math.sin(view.tilt) * radius, Math.cos(view.azimuth) * flat + 1.8);
     camera.lookAt(0, 0, 1.8); camera.updateMatrixWorld(true);
@@ -49,10 +49,11 @@
       const q = new THREE.Vector3(p.x, 2.2, p.z).applyMatrix4(camera.matrixWorldInverse);
       viewWidth = Math.max(viewWidth, Math.abs(q.x) * 2 / .88, Math.abs(q.y) * 2 * aspect / .76);
     }
-    // Include the enlarged fleet's silhouette at every orbit limit, not just slot centers.
+    // Leave a visible verge beyond the full fleet, including at orbit/zoom limits.
+    // Fitting centers alone lets the front SUVs crowd the portrait screen edges.
     for (const p of slots) for (const dx of [-4.2, 4.2]) for (const dz of [-1.95, 1.95]) {
       const q = new THREE.Vector3(p.x + dx, 1, p.z + dz).applyMatrix4(camera.matrixWorldInverse);
-      viewWidth = Math.max(viewWidth, Math.abs(q.x) * 2 / .98);
+      viewWidth = Math.max(viewWidth, Math.abs(q.x) * 2 / .90);
     }
     const viewHeight = viewWidth / aspect;
     camera.left = -viewWidth / 2; camera.right = viewWidth / 2;
@@ -64,15 +65,15 @@
     root.add(ground, structure);
     const m = surfaces || { ...propTools.fallback(), tile: material('#a4d3e0'), asphalt: material('#819ca0'), paving: material('#c9dace'), plaster: material('#b6dce1'), roof: material('#d9b891') };
     const blue = m.wallTrim, pale = m.plaster, cream = m.wood, coral = m.upholstery, white = m.marking, steel = m.metal;
-    box(ground, [60, .3, 90], [0, -.22, 0], m.paving);
-    box(ground, [27, .18, 21.8], [0, -.12, 10.9], m.asphalt);
+    box(ground, [90, .3, 130], [0, -.22, 0], m.paving);
+    box(ground, [27, .18, apron], [0, -.12, apron / 2], m.asphalt);
     box(ground, [4.5, .035, 50], [perimeter, -.045, 2], m.asphalt);
     box(ground, [13.4, .16, 22], [-4.5, -.08, -11.4], m.tile);
-    box(ground, [9.3, .045, 21.8], [0, .005, 10.9], m.paving);
+    box(ground, [9.3, .045, apron], [0, .005, apron / 2], m.paving);
     box(ground, [70, .04, 6], [0, -.02, road], m.asphalt);
     for (let x = -28; x < 30; x += 5) box(ground, [2.7, .012, .08], [x, .007, road], white);
     // Curb islands flank an open gate; no raised geometry crosses either drive lane.
-    for (const x of [-9, 9]) box(ground, [7.2, .2, 1.1], [x, .015, 22], pale);
+    for (const x of [-9, 9]) box(ground, [7.2, .2, 1.1], [x, .015, apron], pale);
     for (const z of [4.8, 14.6]) {
       box(ground, [.1, .012, 1.7], [0, .035, z], white);
       for (const side of [-1, 1]) { const line = box(ground, [.1, .012, .65], [side * .22, .035, z + .6], white); line.rotation.y = side * -.75; }
@@ -145,7 +146,7 @@
       }
       facilities.set(name, { group, lock });
     }
-    const props = propTools.build(m, sign); root.add(props);
+    const props = propTools.build(m, sign, { apron }); root.add(props);
     batch(ground); batch(structure);
     return { root, facilities, props };
   }
@@ -483,7 +484,10 @@
         const pop = reduced.matches ? 1 : .88 + .12 * M.pop((time - item.born) / .28);
         item.face.style.transform = `translateY(${bob.toFixed(2)}px) scale(${pop.toFixed(4)})`;
         item.face.style.setProperty('--urgency', reduced.matches || !item.urgent ? '1' : String(.86 + Math.sin(time * 3.5) * .14));
-        item.element.style.transform = `translate(${best.x.toFixed(1)}px,${best.y.toFixed(1)}px) translate(-50%,-100%)`;
+        // Half-pixel anchors keep 44px hitboxes exact after Chromium's transform
+        // rounding; decimal tenths can shrink a measured target below 44px.
+        const x = Math.round(best.x * 2) / 2, y = Math.round(best.y * 2) / 2;
+        item.element.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
       }
     }
     function resize() {
@@ -574,5 +578,5 @@
       }
     };
   }
-  return { create, makeWorld, fitCamera, journey, curve, ease, layout: { slots, spots, zones, expansionPoint, carScale, actorScale, perimeter, road }, paints };
+  return { create, makeWorld, fitCamera, journey, curve, ease, layout: { slots, spots, zones, expansionPoint, carScale, actorScale, apron, perimeter, road }, paints };
 });

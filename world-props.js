@@ -5,7 +5,7 @@
   else root.RodaWorldProps = factory(root.THREE, root.RodaVehicle3D);
 })(globalThis, function propFactory(THREE, shapes) {
   const { box, mesh, bar, batch, material } = shapes;
-  function build(m, sign) {
+  function build(m, sign, { apron = 22 } = {}) {
     const root = new THREE.Group(); root.name = 'rental-environment-details';
     const white = m.marking, metal = m.metal, coral = m.upholstery, wood = m.wood;
     const dark = m.interior, green = m.foliage, tip = m.leafTip;
@@ -27,26 +27,28 @@
       }
       ambient.push(foliage);
     }
-    for (const [i, x, z, scale] of [[0, -9, -22, 1], [1, 1.3, -22, .95], [2, -10.5, -1.2, 1], [3, 10.7, -.8, 1], [4, -9.5, 22, 1.35], [5, 9.7, 22, 1.2]]) plant(i % 2 ? 'palem-pot' : 'tanaman-daun', x, z, scale, i % 2 === 0);
+    for (const [i, x, z, scale] of [[0, -9, -22, 1], [1, 1.3, -22, .95], [2, -10.5, -1.2, 1], [3, 10.7, -.8, 1], [4, -9.5, apron, 1.35], [5, 9.7, apron, 1.2]]) plant(i % 2 ? 'palem-pot' : 'tanaman-daun', x, z, scale, i % 2 === 0);
 
-    // Low foreground islands give the lot an edge and scale without hiding cars.
-    for (const [x, z, size] of [[-15.5, 17.5, 1], [-10.8, 33, 1.15], [24.5, 16, .85]]) {
+    // Sparse rear crowns and low foreground islands frame the playable middle.
+    // Keep scenery outside the parking/transfer envelope, not in the drive aisle.
+    for (const [x, z, size] of [[-17, 18.5, 1], [-10.8, 33, 1.15], [24.5, 16, .85], [-14.5, -28, .9], [15.5, -30.5, .85]]) {
       const tree = prop('pohon-ketapang', x, z);
       box(tree, [2.3, .32, 2.2], [0, .05, 0], wood);
       box(tree, [2, .07, 1.9], [0, .24, 0], dark);
       mesh(tree, new THREE.CylinderGeometry(.13, .2, 1.8, 7), wood, 0, 1.1, 0);
       for (const [dx, y, dz, s] of [[-.6, 2.1, .2, 1], [.55, 2.3, -.25, .95], [0, 2.8, 0, .9]]) {
-        const crown = mesh(tree, new THREE.IcosahedronGeometry(size, 0), green, dx, y, dz); crown.scale.set(1.05 * s, .64 * s, s);
+        const crown = mesh(tree, new THREE.IcosahedronGeometry(size, 0), z < -24 ? tip : green, dx, y, dz); crown.scale.set(1.05 * s, .64 * s, s);
       }
     }
-    const gate = prop('signage-gerbang', -6.5, 22.2);
+    const gate = prop('signage-gerbang', -6.5, apron + .2);
     for (const x of [-1.1, 1.1]) bar(gate, [x, .15, 0], [x, 2.4, 0], .065, metal);
     box(gate, [3.3, 1.05, .17], [0, 2, 0], wood);
     sign?.(gate, 'RODA', [0, 2.14, .1], 2.8, .45, '#213e4a', '#fff3d5');
     sign?.(gate, 'RENTAL MOBIL', [0, 1.73, .1], 2.8, .26, '#586e70', '#fff3d5');
     const sidewalk = prop('trotoar-depan', -6.4, 34.5);
-    box(sidewalk, [22, .3, 1.4], [0, .02, 0], m.paving);
-    for (let x = -10; x < 11; x += 2) box(sidewalk, [1.92, .12, .22], [x, .2, -.7], x % 4 ? white : metal);
+    // Continue the streetscape offscreen instead of ending a slab mid-viewport.
+    box(sidewalk, [70, .3, 1.4], [0, .02, 0], m.paving);
+    for (let x = -32; x < 35; x += 4) box(sidewalk, [3.92, .12, .22], [x, .2, -.7], x % 8 ? white : metal);
 
     const dispenser = prop('dispenser-air', 1.4, -18.9);
     box(dispenser, [.75, 1.2, .7], [0, .62, 0], white);
@@ -98,7 +100,7 @@
     const magazine = prop('meja-majalah', -6.4, -16.1);
     for (const [i, x] of [-.45, .35].entries()) { const book = box(magazine, [.53, .035, .65], [x, .64, 0], i ? m.wallTrim : coral); book.rotation.y = i ? -.13 : .12; box(magazine, [.32, .014, .35], [x, .663, 0], white); }
 
-    for (const [x, z] of [[-11.4, .1], [10.7, -8.6], [11.4, 21.8]]) {
+    for (const [x, z] of [[-11.4, .1], [10.7, -8.6], [11.4, apron - .2]]) {
       const cone = prop('cone-pembatas', x, z);
       box(cone, [.55, .07, .55], [0, .04, 0], dark);
       mesh(cone, new THREE.ConeGeometry(.23, .75, 12), coral, 0, .43, 0);

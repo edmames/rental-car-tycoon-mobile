@@ -41,6 +41,35 @@ test('portrait camera keeps every vehicle and customer inside a 320-430px viewpo
   }
 });
 
+test('default portrait composition leaves side verges and air between full-fleet silhouettes without tiny cars', () => {
+  const fleet = Object.keys(E.MODELS).map((name, index) => {
+    const model = vehicles.build(E.createCar(name, index + 1)), slot = W.layout.slots[index];
+    model.scale.setScalar(W.layout.carScale); model.position.set(slot.x, 0, slot.z); model.rotation.y = slot.angle;
+    model.updateMatrixWorld(true);
+    return { name, bounds: new THREE.Box3().setFromObject(model.userData.shell) };
+  });
+  for (const [width, height] of [[320, 690], [360, 780], [390, 740], [390, 844], [430, 932]]) {
+    const camera = new THREE.OrthographicCamera(-12, 12, 26, -26, .1, 180); W.fitCamera(camera, width, height);
+    const silhouettes = fleet.map(({ name, bounds: b }) => {
+      const points = [];
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+        const q = new THREE.Vector3(x, y, z).project(camera);
+        points.push({ x: (q.x + 1) * width / 2, y: (1 - q.y) * height / 2 });
+      }
+      const left = Math.min(...points.map((p) => p.x)), right = Math.max(...points.map((p) => p.x));
+      assert(left >= 20 && right <= width - 20, `${width}px ${name}: silhouette crowds a screen edge`);
+      assert(right - left >= 44, `${width}px ${name}: vehicle silhouette became too small`);
+      return { top: Math.min(...points.map((p) => p.y)), bottom: Math.max(...points.map((p) => p.y)) };
+    });
+    for (let i = 2; i < silhouettes.length; i++) {
+      assert(silhouettes[i].top - silhouettes[i - 2].bottom >= 1, `${width}px row ${Math.floor(i / 2)}: silhouettes overlap`);
+    }
+  }
+  assert.deepEqual(W.layout.expansionPoint, { x: W.layout.slots[6].x, z: W.layout.slots[6].z });
+  assert(W.layout.apron > W.layout.slots[6].z + 3, 'front scenery stays beyond the enlarged parking bank');
+  assert(W.layout.apron + .55 < W.layout.road - 3, 'curb islands stay clear of the street');
+});
+
 test('vehicle journeys use a perimeter lane, reverse parking and finite curves', () => {
   for (const home of W.layout.slots) {
     for (const dest of ['out', 'home', 'bay:wash', 'bay:fuel', 'bay:service']) {

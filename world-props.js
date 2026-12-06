@@ -9,7 +9,7 @@
     const root = new THREE.Group(); root.name = 'rental-environment-details';
     const white = m.marking, metal = m.metal, coral = m.upholstery, wood = m.wood;
     const dark = m.interior, green = m.foliage, tip = m.leafTip;
-    const props = [], ambient = [];
+    const props = [], ambient = [], traffic = [];
     function prop(name, x, z, yaw = 0) {
       const group = new THREE.Group(); group.name = name; group.position.set(x, 0, z); group.rotation.y = yaw; root.add(group); props.push(name); return group;
     }
@@ -49,6 +49,31 @@
     // Continue the streetscape offscreen instead of ending a slab mid-viewport.
     box(sidewalk, [70, .3, 1.4], [0, .02, 0], m.paving);
     for (let x = -32; x < 35; x += 4) box(sidewalk, [3.92, .12, .22], [x, .2, -.7], x % 8 ? white : metal);
+
+    // Wider neighborhood: generic shops across the street and at both sides.
+    // They frame the lot without entering parking, care, or transfer lanes.
+    const plaster = m.plaster || white, roof = m.roof || wood;
+    function shop(name, x, z, width, height, label, accent) {
+      const g = prop(name, x, z);
+      box(g, [width, height, 6], [0, height / 2, 0], plaster);
+      box(g, [width + 1, .45, 7], [0, height + .22, 0], roof);
+      box(g, [width - 2, height * .42, .12], [0, height * .34, 3.03], m.glass);
+      box(g, [width, .5, .14], [0, height * .82, 3.05], accent);
+      for (let i = -1; i <= 1; i++) box(g, [.12, height * .42, .16], [i * width / 4, height * .34, 3.08], metal);
+      sign?.(g, label, [0, height * .82, 3.14], Math.min(width - 2, 10), .42, '#213e4a', '#fff3d5');
+      return g;
+    }
+    shop('minimarket-seberang', -21, 40, 15, 4.2, 'MINIMARKET', coral);
+    shop('ruko-seberang', 20, 41, 17, 5, 'RUKO', m.wallTrim);
+    shop('warung-samping', -34, 7, 12, 3.6, 'WARUNG', m.ceramic);
+    shop('toko-samping', 34, 5, 12, 3.8, 'TOKO', coral);
+    for (const x of [-24, -8, 8, 24]) {
+      const lamp = prop('lampu-jalan', x, 23.2);
+      bar(lamp, [0, 0, 0], [0, 2.6, 0], .055, metal);
+      mesh(lamp, new THREE.SphereGeometry(.18, 8, 6), m.lamp, 0, 2.75, 0);
+    }
+    const crosswalk = prop('zebra-cross', -12, 27);
+    for (let i = -2; i <= 2; i++) box(crosswalk, [.7, .025, 4.4], [i * 1.4, .02, 0], white);
 
     const dispenser = prop('dispenser-air', 1.4, -18.9);
     box(dispenser, [.75, 1.2, .7], [0, .62, 0], white);
@@ -120,7 +145,24 @@
     batch(root, null, { recursive: true });
     // Retain each original plant transform rather than duplicate placement coordinates.
     for (const foliage of ambient) root.add(foliage);
-    root.userData.props = props; root.userData.ambient = ambient;
+    // Ambient street traffic stays unbatched so it can pass along the front road.
+    function motorcycle(lane, dir, offset, speed, accent) {
+      const g = new THREE.Group(); g.name = 'motor-lewat'; g.position.set(-42 + offset, 0, lane); if (dir < 0) g.rotation.y = Math.PI; root.add(g); props.push(g.name);
+      const wheels = [];
+      for (const x of [-.58, .58]) {
+        const wheel = mesh(g, new THREE.CylinderGeometry(.28, .28, .12, 10), dark, x, .28, 0); wheel.rotation.x = Math.PI / 2; wheels.push(wheel);
+      }
+      box(g, [1.25, .28, .34], [0, .55, 0], accent);
+      box(g, [.42, .5, .3], [-.05, .88, 0], accent);
+      box(g, [.34, .62, .3], [-.08, 1.18, 0], m.wallTrim);
+      mesh(g, new THREE.SphereGeometry(.22, 8, 6), m.ceramic, -.08, 1.62, 0);
+      box(g, [.3, .12, .34], [-.08, 1.78, 0], coral);
+      traffic.push({ group: g, wheels, dir, offset, speed });
+    }
+    motorcycle(27, 1, 2, 5, coral);
+    motorcycle(27, 1, 11, 4.2, m.wallTrim);
+    motorcycle(27, 1, 20, 6.2, m.ceramic);
+    root.userData.props = props; root.userData.ambient = ambient; root.userData.traffic = traffic;
     return root;
   }
   function fallback() {
@@ -132,6 +174,12 @@
       const pivot = root.userData.ambient[i];
       pivot.rotation.z = reduced ? 0 : Math.sin(time * 1.3 + i * 1.9) * .035;
       pivot.rotation.x = reduced ? 0 : Math.sin(time * .85 + i) * .018;
+    }
+    for (const item of root.userData.traffic || []) {
+      // Keep ambient traffic on the left road segment, clear of the rental exit sweep.
+      const x = -42 + (reduced ? item.offset : ((item.offset + item.dir * time * item.speed) % 26 + 26) % 26);
+      item.group.position.x = x;
+      for (const wheel of item.wheels) wheel.rotation.z = reduced ? 0 : -x / .28;
     }
   }
   return { build, fallback, animate };

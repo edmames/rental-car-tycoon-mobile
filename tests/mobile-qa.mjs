@@ -831,7 +831,7 @@ try {
       await button(bank, 'view-car', '[data-id="3"]'); assert.equal((await snapshot(bank)).view.id, 3);
       await navigate(bank, 'bank'); await bankSection(bank, 'summary');
       await reload(bank); s = (await snapshot(bank)).state; assert.equal(s.cash, 1050000); assert.equal(s.debt, 200000); assert.equal(s.finance.savings, 150000);
-      assert.deepEqual(s.finance.day, { bonus: 0, loans: 0, saved: 250000, withdrawn: 100000, repayments: 50000 });
+      assert.deepEqual(s.finance.day, { bonus: 0, loans: 0, saved: 250000, withdrawn: 100000, repayments: 50000, sale: 0 });
       report.financeChecks.push({ width: w, height: h, scenario: 'touch transfer and manual repayment', cancelledWithoutMutation: true, pausedConfirmation: true, exactBalances: true, noTransferRevenueOrExpenses: true, reload: true });
       await close(bank);
     }

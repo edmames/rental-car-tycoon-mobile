@@ -131,10 +131,11 @@
   }
   function carMarkup(c) {
     const m = E.MODELS[c.model];
+    const sellControl = c.status === 'idle' && !c.needsInspection ? `<div class="actions"><button class="subtle" data-action="sell" data-id="${c.id}" ${state().cars.length <= 1 ? 'disabled' : ''}>${state().cars.length <= 1 ? 'Mobil terakhir' : view?.sellConfirm ? `Yakin jual ${short(E.salePrice(c))}?` : `Jual mobil · ${short(E.salePrice(c))}`}</button></div>` : '';
     const controls = c.status !== 'idle' ? '' : c.needsInspection ? `<div class="actions"><button class="primary" data-action="inspect" data-id="${c.id}">${icon('inspect')} Periksa mobil</button></div>` : `<div class="care-actions">${Object.entries(E.CARE).map(([action, item]) => {
       const locked = !state().zones[action], cost = rental.careCost(action);
       return `<button type="button" data-action="${locked ? 'zone' : 'care'}" data-zone="${action}" data-id="${c.id}" data-care="${action}" ${!locked && (c[item.stat] >= 100 || state().cash < cost) ? 'disabled' : ''} class="${c[item.stat] < ({ clean: 85, fuel: 65, condition: 85 }[item.stat]) ? 'needed' : ''}">${icon(locked ? 'lock' : item.icon)}${item.label}<small>${locked ? 'Buka bengkel' : c[item.stat] >= 100 ? 'Prima' : short(cost)}</small></button>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${sellControl}`;
     return `${head(`${safe(c.model)} <span class="muted">· ${m.seats} kursi</span>`, safe(c.plate))}<p class="operation-copy" id="operation-live">${safe(operationText(c))}</p>${c.status === 'rented' ? `<p class="hint-line">Tarif ${money(c.rental.payout)} · DP diterima ${money(c.rental.payment.dpReceived)} · sisa ${money(c.rental.payment.balanceDue)}</p>` : ''}${c.needsInspection ? '' : `<div class="stats">${statMarkup('Bersih', c.clean, 65)}${statMarkup('BBM', c.fuel, 35)}${statMarkup('Kondisi', c.condition, 55)}</div>`}${controls}`;
   }
   function zoneMarkup(id) {
@@ -213,7 +214,7 @@
     }).join('')}<p class="shop-caption">Inspeksi dan BBM tetap manual. Kru mengantre satu mobil per bay.</p>`;
   }
   function ledgerMarkup() {
-    const labels = { capital: 'Modal', rental: 'Pendapatan sewa', 'down-payment': 'DP sewa', recovery: 'Pemulihan', care: 'Perawatan', upgrade: 'Pengembangan', bonus: 'Bonus', loan: 'Pinjaman, bukan omzet', repayment: 'Cicilan pokok', 'savings-deposit': 'Transfer internal', 'savings-withdrawal': 'Transfer internal' };
+    const labels = { capital: 'Modal', rental: 'Pendapatan sewa', 'down-payment': 'DP sewa', recovery: 'Pemulihan', care: 'Perawatan', upgrade: 'Pengembangan', bonus: 'Bonus', loan: 'Pinjaman, bukan omzet', repayment: 'Cicilan pokok', 'savings-deposit': 'Transfer internal', 'savings-withdrawal': 'Transfer internal', sale: 'Penjualan mobil' };
     return `${head('Catatan kas', `HARI ${state().day}`, true)}${flowMarkup()}<h3>40 transaksi terakhir</h3>${state().ledger.length ? `<ul class="ledger">${state().ledger.map((l) => `<li><span>${safe(l.label)}<small>Hari ${l.day} · ${l.time}<br>${labels[l.kind]}</small></span><b class="${l.amount < 0 ? 'out' : ''}">${l.amount > 0 ? '+' : '−'}${money(Math.abs(l.amount))}</b></li>`).join('')}</ul>` : '<p class="bank-note">Belum ada transaksi. Pendapatan, biaya, dan transfer berikutnya akan tercatat di sini.</p>'}`;
   }
   function destination() {
@@ -384,6 +385,10 @@
     else if (action === 'decline') outcome(rental.decline(id), false);
     else if (action === 'inspect') outcome(rental.inspect(id));
     else if (action === 'care') { view = { kind: 'car', id }; outcome(rental.maintain(id, b.dataset.care)); }
+    else if (action === 'sell') {
+      if (view?.kind === 'car' && view.id === id && !view.sellConfirm) { view.sellConfirm = true; render(); }
+      else outcome(rental.sell(id), false);
+    }
     else if (action === 'zone') { view = { kind: 'zone', id: b.dataset.zone }; render(); }
     else if (action === 'unlock') outcome(rental.unlock(b.dataset.zone));
     else if (action === 'buy') {

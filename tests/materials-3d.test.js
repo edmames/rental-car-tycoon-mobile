@@ -24,9 +24,13 @@ test('shared material kit has bounded mipmapped textures, subtle bump, explicit 
 });
 test('Indonesian rental props batch furniture and six animated leaf pivots within a bounded kit', () => {
   const group = P.build(P.fallback()); let renderables = 0, triangles = 0;
-  for (const name of ['rak-helm-aksesoris', 'dispenser-air', 'papan-info-rental', 'jam-dinding', 'poster-rute-wisata', 'lampu-gantung', 'cone-pembatas']) assert(group.userData.props.includes(name));
+  for (const name of ['rak-helm-aksesoris', 'dispenser-air', 'papan-info-rental', 'jam-dinding', 'poster-rute-wisata', 'lampu-gantung', 'cone-pembatas', 'minimarket-seberang', 'ruko-seberang', 'motor-lewat']) assert(group.userData.props.includes(name));
   group.traverse((p) => { if (p.isMesh) { renderables++; triangles += p.geometry.attributes.position.count / 3; assert([...p.geometry.attributes.position.array].every(Number.isFinite)); } });
-  assert(renderables <= 18, 'six leaf pivots add at most six draws to the twelve-draw static kit'); assert(triangles < 6000);
+  assert(renderables <= 40, 'static kit, six leaf pivots, and three ambient motorcycles stay bounded'); assert(triangles < 9000);
+  assert.equal(group.userData.traffic.length, 3);
+  const trafficX = group.userData.traffic[0].group.position.x;
+  P.animate(group, 2); assert.notEqual(group.userData.traffic[0].group.position.x, trafficX);
+  P.animate(group, 10, true); assert.equal(group.userData.traffic[0].group.position.x, -42 + group.userData.traffic[0].offset);
   assert.equal(group.userData.ambient.length, 6);
   const positions = group.userData.ambient.map((p) => p.position.toArray());
   P.animate(group, 1); assert(group.userData.ambient.some((p) => p.rotation.z !== 0));

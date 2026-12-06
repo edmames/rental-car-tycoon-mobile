@@ -11,7 +11,7 @@
   const MAX_CARS = 8;
   const RESERVE = 100000;
   const BANK = Object.freeze({ emergencyAmount: 250000, debtCap: 1500000, repaymentDivisor: 10, transferSteps: Object.freeze([50000, 100000, 250000]) });
-  const emptyFinanceDay = () => ({ bonus: 0, loans: 0, saved: 0, withdrawn: 0, repayments: 0 });
+  const emptyFinanceDay = () => ({ bonus: 0, loans: 0, saved: 0, withdrawn: 0, repayments: 0, sale: 0 });
   const newFinance = (partialDay = false) => ({ savings: 0, day: emptyFinanceDay(), partialDay });
   const MODELS = {
     Brio: { type: 'city', seats: 5, bags: 1, comfort: 1, price: 680000, rate: 180000 },
@@ -56,6 +56,10 @@
   const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   const capacity = (s) => s.zones.expansion ? 8 : 5;
   const spec = (car) => MODELS[car.model];
+  const salePrice = (car) => {
+    const quality = .55 * car.condition + .25 * car.clean + .2 * car.fuel;
+    return Math.round(MODELS[car.model].price * (.25 + .3 * quality / 100) / 5000) * 5000;
+  };
   const goal = (s) => Math.min(3500000, 900000 + (s.day - 1) * 125000);
   const clock = (s) => {
     const minute = 480 + Math.floor(s.elapsed / DAY_SECONDS * 720);
@@ -117,7 +121,7 @@
     const contract = (r) => ['standard', 'premium'].includes(r.orderType) && r.contract && /^08xx-0000-\d{4}$/.test(r.contract.phone) && text(r.contract.destination, 100) && ['local', 'out-of-town'].includes(r.contract.route) && ['flexible', 'tight'].includes(r.contract.schedule) && ['confirmed', 'unconfirmed'].includes(r.contract.contact) && int(r.contract.downPayment, 0, Math.floor(r.payout / 2)) && typeof r.contract.reviewed === 'boolean';
     if (!s || s.version !== version || !int(s.cash) || !num(s.rating, 1, 5) || !int(s.debt, 0, 1500000) || !int(s.day, 1, 100000) || !num(s.elapsed, 0, DAY_SECONDS - 1e-8)) return false;
     if (!['dayRevenue', 'dayExpenses', 'totalRevenue', 'totalTrips', 'missed'].every((k) => int(s[k]))) return false;
-    if (version >= 6 && (!s.finance || !int(s.finance.savings) || typeof s.finance.partialDay !== 'boolean' || !s.finance.day || !Object.keys(emptyFinanceDay()).every((k) => int(s.finance.day[k])) || s.finance.day.repayments > s.dayExpenses)) return false;
+    if (version >= 6 && (!s.finance || !int(s.finance.savings) || typeof s.finance.partialDay !== 'boolean' || !s.finance.day || !Object.keys(emptyFinanceDay()).every((k) => k === 'sale' ? s.finance.day[k] === undefined || int(s.finance.day[k]) : int(s.finance.day[k])) || s.finance.day.repayments > s.dayExpenses)) return false;
     if (!['nextCarId', 'nextBookingId', 'nextLedgerId'].every((k) => int(s[k], 1, 1e9))) return false;
     if (!num(s.spawnIn, 0, 60) || typeof s.tutorialDone !== 'boolean' || !s.zones || !s.upgrades) return false;
     if (!Object.keys(ZONES).every((k) => typeof s.zones[k] === 'boolean') || !s.zones.wash || !s.zones.fuel) return false;
@@ -180,8 +184,8 @@
     if (s.nextBookingId <= Math.max(0, ...bookingIds) || !Array.isArray(s.ledger) || s.ledger.length > 40) return false;
     const entries = new Set();
     for (const l of s.ledger) {
-      if (!l || !int(l.id, 1) || entries.has(l.id) || !Number.isInteger(l.amount) || !num(Math.abs(l.amount), 1) || !text(l.label) || !int(l.day, 1, s.day) || !/^\d{2}\.\d{2}$/.test(l.time) || !['capital', 'rental', 'down-payment', 'recovery', 'care', 'upgrade', 'bonus', 'loan', 'repayment', ...(version >= 6 ? ['savings-deposit', 'savings-withdrawal'] : [])].includes(l.kind)) return false;
-      if (version >= 6 && (['savings-deposit', 'repayment'].includes(l.kind) && l.amount > 0 || ['savings-withdrawal', 'loan'].includes(l.kind) && l.amount < 0)) return false;
+      if (!l || !int(l.id, 1) || entries.has(l.id) || !Number.isInteger(l.amount) || !num(Math.abs(l.amount), 1) || !text(l.label) || !int(l.day, 1, s.day) || !/^\d{2}\.\d{2}$/.test(l.time) || !['capital', 'rental', 'down-payment', 'recovery', 'care', 'upgrade', 'bonus', 'loan', 'repayment', ...(version >= 6 ? ['savings-deposit', 'savings-withdrawal', 'sale'] : [])].includes(l.kind)) return false;
+      if (version >= 6 && (['savings-deposit', 'repayment'].includes(l.kind) && l.amount > 0 || ['savings-withdrawal', 'loan', 'sale'].includes(l.kind) && l.amount < 0)) return false;
       if (version >= 4 && l.bookingId !== undefined && !int(l.bookingId, 1, s.nextBookingId - 1)) return false;
       entries.add(l.id);
     }
@@ -273,8 +277,8 @@
   }
   function financeSummary(s) {
     const d = s.finance.day;
-    const incoming = s.dayRevenue + d.bonus + d.loans + d.withdrawn, outgoing = s.dayExpenses + d.saved;
-    return { incoming, outgoing, cashChange: incoming - outgoing, liquid: s.cash + s.finance.savings, receivable: s.cars.reduce((sum, c) => sum + (c.rental?.payment.balanceDue || 0), 0), repayments: d.repayments, partialDay: s.finance.partialDay };
+    const incoming = s.dayRevenue + d.bonus + d.loans + d.withdrawn + (d.sale || 0), outgoing = s.dayExpenses + d.saved;
+    return { incoming, outgoing, cashChange: incoming - outgoing, liquid: s.cash + s.finance.savings, receivable: s.cars.reduce((sum, c) => sum + (c.rental?.payment.balanceDue || 0), 0), repayments: d.repayments, sale: d.sale || 0, partialDay: s.finance.partialDay };
   }
 
   function create(initial = createState(), random = Math.random) {
@@ -392,6 +396,19 @@
       s.spawnIn = Math.min(s.spawnIn, 4);
       return result(true, `${model} baru menuju lot`);
     }
+    function sell(id) {
+      const c = s.cars.find((car) => car.id === id);
+      if (!c) return result(false, 'Mobil sudah tidak ada');
+      if (s.cars.length <= 1) return result(false, 'Mobil terakhir jangan dijual');
+      if (c.status !== 'idle') return result(false, 'Mobil masih dipakai');
+      if (c.needsInspection) return result(false, 'Periksa mobil dulu sebelum dijual');
+      const price = salePrice(c);
+      s.cars = s.cars.filter((car) => car.id !== id);
+      s.cash += price; s.finance.day.sale = (s.finance.day.sale || 0) + price;
+      log(price, `Jual ${c.model} · ${c.plate}`, 'sale');
+      emit('sold', { carId: c.id, amount: price });
+      return result(true, `${c.model} terjual, kas bertambah`);
+    }
     function hire(role) {
       if (!own(TEAM, role)) return result(false, 'Tim tidak tersedia');
       if (s.upgrades[role] >= 3) return result(false, 'Sudah level 3');
@@ -502,7 +519,7 @@
         if (s.spawnIn <= 1e-7) { spawn(); s.spawnIn = 17 - s.upgrades.ads * 2 + rng() * 4; }
       }
     }
-    return { get state() { return s; }, dispatch, verify, review, decline, inspect, maintain, unlock, buy, hire, emergency, bank, tick, spawn, careCost, modelUnlocked, drainEvents() { return events.splice(0); }, replace(next) { if (!validate(next)) return false; s = next; events.length = 0; return true; } };
+    return { get state() { return s; }, dispatch, verify, review, decline, inspect, maintain, unlock, buy, sell, hire, emergency, bank, tick, spawn, careCost, modelUnlocked, drainEvents() { return events.splice(0); }, replace(next) { if (!validate(next)) return false; s = next; events.length = 0; return true; } };
   }
   for (const collection of [MODELS, NEEDS, CARE, ZONES, TEAM]) { Object.values(collection).forEach(Object.freeze); Object.freeze(collection); }
   function returnEstimate(state, remaining) {
@@ -512,5 +529,5 @@
     const minute = 480 + Math.floor(seconds * (720 / DAY_SECONDS) + 1e-7);
     return { day: state.day + dayOffset, time: `${String(Math.floor(minute / 60)).padStart(2, '0')}.${String(minute % 60).padStart(2, '0')}` };
   }
-  return { VERSION, DAY_SECONDS, MAX_CARS, RESERVE, BANK, MAX_RECOVERY_COST, MODELS, NEEDS, CARE, ZONES, TEAM, createCar, createState, request, create, validate, migrate, bankQuote, financeSummary, riskInfo, suitability, findCar, ready, cleared, capacity, goal, clock, returnEstimate };
+  return { VERSION, DAY_SECONDS, MAX_CARS, RESERVE, BANK, MAX_RECOVERY_COST, MODELS, NEEDS, CARE, ZONES, TEAM, createCar, createState, request, create, validate, migrate, bankQuote, financeSummary, riskInfo, suitability, findCar, ready, cleared, capacity, goal, clock, returnEstimate, salePrice };
 });

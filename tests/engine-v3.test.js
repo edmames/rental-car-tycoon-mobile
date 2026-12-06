@@ -106,6 +106,21 @@ test('all eight models are purchasable after real progression, with individual s
   assert.equal(g.buy('__proto__').ok, false); assert(E.validate(s));
 });
 
+test('selling an idle car pays a bounded resale price without counting as rental revenue', () => {
+  const s = cleanState(); const g = game(s); const before = s.cash; const price = E.salePrice(s.cars[0]);
+  assert(price > 0 && price < E.MODELS.Brio.price);
+  assert(g.sell(1).ok);
+  assert.equal(s.cars.some((c) => c.id === 1), false);
+  assert.equal(s.cash, before + price);
+  assert.equal(s.dayRevenue, 0);
+  assert.equal(s.finance.day.sale, price);
+  assert.equal(E.financeSummary(s).cashChange, price);
+  assert.equal(s.ledger[0].kind, 'sale');
+  assert(E.validate(s));
+  const one = cleanState(); one.cars = [one.cars[0]]; one.nextCarId = 2;
+  assert.equal(game(one).sell(1).ok, false);
+});
+
 test('purchases preserve reserve and do not spend on locked models', () => {
   const g = game(cleanState()), before = g.state.cash;
   assert.equal(g.buy('BMW').ok, false); assert.equal(g.buy('Innova').ok, false); assert.equal(g.state.cash, before);

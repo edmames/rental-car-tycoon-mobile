@@ -15,7 +15,7 @@ test('savings conserve liquid funds, never affect revenue/expenses/target, and r
   assert.equal(g.bank('withdraw', 1).ok, false);
   for (const k of ['dayRevenue', 'totalRevenue', 'dayExpenses']) assert.equal(s[k], 0);
   assert.equal(s.finance.day.saved, 1150000); assert.equal(s.finance.day.withdrawn, 1150000);
-  assert.deepEqual(E.financeSummary(s), { incoming: 1150000, outgoing: 1150000, cashChange: 0, liquid, receivable: 0, repayments: 0, partialDay: false });
+  assert.deepEqual(E.financeSummary(s), { incoming: 1150000, outgoing: 1150000, cashChange: 0, liquid, receivable: 0, repayments: 0, sale: 0, partialDay: false });
   assert(E.validate(s));
 });
 
@@ -89,7 +89,7 @@ test('movement counters survive the bounded ledger and reset only at day rollove
   assert.equal(s.ledger.length, 40); assert.equal(s.finance.day.saved, 2500000); assert.equal(s.finance.day.withdrawn, 2500000);
   assert.equal(E.financeSummary(s).cashChange, 0); assert.equal(s.dayRevenue, 0);
   g = E.create(clone(s)); g.tick(180); assert.equal(g.state.cash, s.cash); assert.equal(g.state.day, 2);
-  assert.deepEqual(g.state.finance, { savings: 0, day: { bonus: 0, loans: 0, saved: 0, withdrawn: 0, repayments: 0 }, partialDay: false });
+  assert.deepEqual(g.state.finance, { savings: 0, day: { bonus: 0, loans: 0, saved: 0, withdrawn: 0, repayments: 0, sale: 0 }, partialDay: false });
   // A target-completing return just before closing earns one bonus, with no loan/transfer farming.
   const next = E.createState(); next.elapsed = 163; next.requests = [E.request(4, 'school', { payout: E.goal(next) })]; next.nextBookingId = 5; next.spawnIn = 60;
   g = E.create(next, () => .9); g.review(4); g.dispatch(4, 1); g.tick(16); assert.equal(next.dayRevenue, 900000);
@@ -102,7 +102,7 @@ test('V5 migration preserves every legacy field and outcome, starts savings empt
   const old = v5(), before = clone(old), next = E.migrate(old);
   assert(E.validate(next)); assert.deepEqual(old, before);
   const { finance, ...preserved } = clone(next); preserved.version = 5; assert.deepEqual(preserved, old);
-  assert.deepEqual(finance, { savings: 0, day: { bonus: 0, loans: 0, saved: 0, withdrawn: 0, repayments: 0 }, partialDay: true });
+  assert.deepEqual(finance, { savings: 0, day: { bonus: 0, loans: 0, saved: 0, withdrawn: 0, repayments: 0, sale: 0 }, partialDay: true });
   const g = E.create(next, () => .99); g.tick(16);
   assert.equal(next.cash, old.cash + 270000); assert.equal(next.debt, 0); assert.equal(next.tripHistory[0].installmentsPaid, 40000);
   assert.equal(next.finance.day.repayments, 30000); assert.equal(next.finance.partialDay, true);

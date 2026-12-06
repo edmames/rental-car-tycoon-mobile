@@ -8,11 +8,12 @@
   const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
   const money = (n) => `Rp${nf.format(Math.round(n))}`;
   const short = (n) => n >= 1000000 ? `Rp${(n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt` : `Rp${nf.format(Math.round(n / 1000))} rb`;
+  const hudMoney = (n) => { const [unit, suffix] = n >= 1e12 ? [1e12, 'T'] : n >= 1e9 ? [1e9, 'M'] : n >= 1e6 ? [1e6, 'jt'] : [1e3, 'rb']; return `Rp${(n / unit).toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${suffix}`; };
   const safe = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   let storageOK = true, loadMessage = '', view = null, held = false, pendingRender = false, paused = false, graphicsLost = false, activeStep = null;
   let selectedModel = 0, last = performance.now(), saveElapsed = 0, announcementTimer, pendingImport = null, pendingDispatch = null, pendingBank = null, world = null, lastPurchase = -Infinity;
-  let sounds = false, audio = null, panelMarkup = '';
+  let sounds = false, audio = null, panelMarkup = '', dockOpen = false;
   const modelNames = Object.keys(E.MODELS);
   const restore = (data) => E.validate(data) ? data : E.migrate(data);
   function load() {
@@ -78,9 +79,17 @@
     if (important) announce(important, 3900);
     return events.length > 0;
   }
-  function closeView() { view = null; render(); world?.invalidate(); }
+  function setDock(open) {
+    dockOpen = open; $('rental-nav').hidden = !open; $('game').classList.toggle('dock-open', open);
+    $('dock-toggle').setAttribute('aria-expanded', String(open));
+    $('dock-toggle').setAttribute('aria-label', open ? 'Lipat menu rental' : 'Buka menu rental');
+    const symbol = $('dock-toggle').querySelector('use'); if (symbol) symbol.setAttribute('href', open ? '#i-close' : '#i-menu');
+    world?.invalidate();
+  }
+  function closeView() { view = null; setDock(false); render(); world?.invalidate(); }
   function pick(target) {
     if (!target || paused || graphicsLost) return;
+    setDock(false);
     if (target.kind === 'customer') {
       if (!state().requests.some((r) => r.id === target.id)) return;
       view = view?.kind === 'customer' && view.id === target.id ? null : { kind: 'customer', id: target.id };
@@ -168,7 +177,7 @@
     if (section === 'savings') body = `<div class="bank-balance"><span>Saldo simpanan</span><strong data-finance="savings">${money(s.finance.savings)}</strong></div><p>Simpanan tidak terpakai otomatis untuk mobil atau perawatan. Tarik kembali saat dibutuhkan. Tanpa bunga atau biaya.</p><section class="bank-section"><h3>Simpan dari kas</h3><p class="bank-note">Kas tersedia ${money(s.cash)}. Minimal Rp100 rb tetap di kas.</p>${bankAmounts('deposit')}</section><section class="bank-section"><h3>Tarik ke kas</h3>${bankAmounts('withdraw')}<button class="subtle bank-wide" data-action="bank-prepare" data-bank="withdraw" data-amount="${s.finance.savings}" ${E.bankQuote(s, 'withdraw', s.finance.savings).ok ? '' : 'disabled'}>Tarik semua simpanan</button><p class="bank-note">Transfer internal, bukan pendapatan atau biaya. Tidak menambah target harian.</p></section>`;
     else if (section === 'loans') body = `<div class="bank-balance"><span>Pokok utang tersisa</span><strong data-finance="debt">${money(s.debt)}</strong></div><p>Tanpa bunga, biaya, atau jatuh tempo. Cicilan otomatis 10% dari setiap DP dan pelunasan, paling banyak sisa utang.</p><p class="bank-note">Cicilan hari ini ${money(f.repayments)}${f.partialDay ? ' sejak pembaruan' : ''}. Pinjaman tidak menambah omzet.</p><section class="bank-section"><h3>Cicil dari kas</h3>${bankAmounts('repay')}<button class="subtle bank-wide" data-action="bank-prepare" data-bank="repay" data-amount="${s.debt}" ${E.bankQuote(s, 'repay', s.debt).ok ? '' : 'disabled'}>Lunasi ${money(s.debt)}</button><p class="bank-note">Cicilan manual menyisakan kas Rp100 rb. Tidak mengubah cicilan yang sudah tercatat pada perjalanan.</p></section><section class="bank-section"><h3>Dana darurat</h3><p>Pinjam ${money(E.BANK.emergencyAmount)} bila kas + simpanan di bawah Rp100 rb. Batas utang ${money(E.BANK.debtCap)}.</p><button class="primary bank-wide" data-action="bank-prepare" data-bank="emergency" ${quote.ok ? '' : 'disabled'}>Pinjam Rp250 rb</button><p class="bank-note" data-bank-eligibility>${quote.ok ? 'Tersedia. Baca perubahan saldo sebelum mengonfirmasi.' : safe(quote.message)}</p></section>`;
     else body = `<div class="bank-balance"><span>Kas operasional</span><strong data-finance="cash">${money(s.cash)}</strong></div><dl class="bank-balances"><div><dt>Simpanan</dt><dd>${money(s.finance.savings)}</dd></div><div><dt>Pokok utang</dt><dd>${money(s.debt)}</dd></div><div><dt>Total kas + simpanan</dt><dd>${money(f.liquid)}</dd></div><div><dt>Tagihan sewa aktif</dt><dd>${money(f.receivable)}</dd></div></dl><p class="bank-note">Tagihan belum masuk kas. DP yang sudah diterima tidak ditagih lagi.</p><section class="bank-section">${flowMarkup()}</section>`;
-    return `${head('Bank rental')}${tabs}${body}`;
+    return `<div class="bank-header">${head('Bank rental')}${tabs}</div>${body}`;
   }
   function fleetMarkup() {
     const s = state(), ready = s.cars.filter(E.ready).length, rented = s.cars.filter((c) => c.status === 'rented').length;
@@ -215,7 +224,7 @@
   function nextStep() {
     const s = state(), returned = s.cars.filter((c) => c.status === 'idle' && c.needsInspection);
     const officeTarget = { kind: 'staff', id: 'admin' };
-    if (!storageOK) return { label: 'Simpan diblokir: unduh JSON', hint: 'Buka Admin untuk mengunduh simpanan sebelum menutup game.', action: 'pause' };
+    if (!storageOK) return { label: 'Simpan diblokir: unduh JSON', hint: 'Buka Admin untuk mengunduh simpanan sebelum menutup game.', action: 'pause', worldTarget: officeTarget };
     if (returned.length) {
       const car = returned[0];
       return { label: `${returned.length} mobil perlu diperiksa`, hint: `Tap ${car.model} yang ditandai untuk periksa pengembalian.`, kind: 'car', id: car.id, worldTarget: { kind: 'car', id: car.id } };
@@ -231,14 +240,15 @@
     const s = state(), set = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
     activeStep = nextStep();
     $('hud').hidden = view?.kind === 'customer';
-    set('hud-cash', s.cash >= 10000000 ? short(s.cash) : money(s.cash));
+    set('hud-cash', hudMoney(s.cash));
     $('hud-cash').title = `Kas operasional ${money(s.cash)}. Buka bank.`;
-    set('hud-day', s.day > 999 ? `H ${nf.format(s.day)}` : `Hari ${s.day}`); set('hud-clock', paused ? 'Jeda' : E.clock(s));
+    const cashButton = $('hud-cash').closest?.('button'); cashButton?.setAttribute('aria-label', `Kas operasional ${money(s.cash)}. Buka bank.`);
+    set('hud-day', s.day > 999 ? `H ${(s.day / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb` : `Hari ${s.day}`); set('hud-clock', paused ? 'Jeda' : E.clock(s));
     $('hud-day').title = `Hari ${s.day}`;
-    set('hud-task', activeStep.label);
-    set('hud-activity', `${s.requests.length} order, ${s.cars.filter((c) => c.status === 'rented').length} sewa`);
+    const rented = s.cars.filter((c) => c.status === 'rented').length, activity = s.requests.length + rented;
+    for (const id of ['dock-count', 'admin-count']) { set(id, String(activity)); $(id).hidden = !activity; }
+    $('dock-toggle').title = `Menu rental. ${s.requests.length} order, ${rented} sewa aktif.`;
     const target = activeStep.worldTarget;
-    $('hud-next').dataset.targetKind = target?.kind || ''; $('hud-next').dataset.targetId = target ? String(target.id) : '';
     $('coach').dataset.targetKind = target?.kind || ''; $('coach').dataset.targetId = target ? String(target.id) : '';
     set('coach', activeStep.hint || activeStep.label);
     $('coach').hidden = Boolean(view || paused || graphicsLost);
@@ -261,6 +271,7 @@
     else if (view?.kind === 'bank') markup = bankMarkup();
     else if (view?.kind === 'fleet') markup = fleetMarkup();
     panel.hidden = !markup;
+    $('game').classList.toggle('panel-open', Boolean(markup));
     panel.classList.toggle('contract-panel', view?.kind === 'customer' && Boolean(markup) && (!state().requests.find((r) => r.id === view.id).contract.reviewed || Boolean(view.contractOpen)));
     panel.classList.toggle('contract-summary', view?.kind === 'customer' && Boolean(markup) && state().requests.find((r) => r.id === view.id).contract.reviewed && !view.contractOpen);
     panel.classList.toggle('journey-panel', view?.kind === 'journeys');
@@ -338,16 +349,11 @@
     const b = event.target.closest('button[data-action]'); if (!b || b.disabled) return;
     const action = b.dataset.action, id = Number(b.dataset.id);
     if (action === 'close') closeView();
+    else if (action === 'dock-toggle' && !paused && !graphicsLost) setDock(!dockOpen);
     else if (action === 'navigate' && !paused && !graphicsLost) {
       const kind = b.dataset.destination;
       if (!['office', 'bank', 'fleet', 'journeys', 'ledger'].includes(kind)) return;
       view = view?.kind === kind ? null : { kind, section: kind === 'bank' ? 'summary' : 'active' }; render(); panel.scrollTop = 0;
-    }
-    else if (action === 'next-step' && !paused && !graphicsLost) {
-      const next = (activeStep = nextStep());
-      if (next.action === 'pause') openPause();
-      else if (next.kind === 'customer' || next.kind === 'car') pick(next);
-      else { view = { kind: next.kind, section: next.section }; render(); panel.scrollTop = 0; }
     }
     else if (action === 'camera-reset' && !paused && !graphicsLost) world?.resetCamera();
     else if (action === 'office') { view = { kind: 'office' }; render(); }
@@ -422,7 +428,7 @@
   function failed(message) { graphicsLost = true; save(); $('graphics-error').hidden = false; $('graphics-message').textContent = message; }
   try {
     world = globalThis.RodaWorldV3.create({ canvas, overlay: $('needs'), getState: state, getGuidance: () => activeStep,
-      getSelection: () => ({ requestId: view?.kind === 'customer' ? view.id : null, carId: view?.kind === 'car' ? view.id : null }),
+      getSelection: () => ({ requestId: view?.kind === 'customer' ? view.id : null, carId: view?.kind === 'car' ? view.id : null, staffId: view?.kind === 'office' ? 'admin' : view?.kind === 'zone' ? view.id === 'wash' ? 'cleaner' : view.id === 'service' ? 'mechanic' : null : null }),
       isPaused: () => paused || graphicsLost || document.hidden, onPick: pick, onEmptyTap: closeView, onError: failed,
       getSaveWarning: () => !storageOK,
       onReady: () => { graphicsLost = false; $('graphics-error').hidden = true; last = performance.now(); }

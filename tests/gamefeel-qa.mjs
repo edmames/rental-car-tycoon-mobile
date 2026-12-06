@@ -11,8 +11,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const E = createRequire(import.meta.url)('../engine.js');
 const out = process.env.RODA_FEEL_OUT || '/tmp/opencode/roda-gamefeel-20261205/motion';
 fs.mkdirSync(out, { recursive: true });
-const files = ['motion.js', 'world-v3.js', 'vehicles-3d.js', 'characters-3d.js', 'designs/characters.js', 'camera-controls.js', 'world-props.js', 'game.css', 'game.js', 'index.html', 'tests/gamefeel-qa.mjs'];
-const report = { status: 'RUNNING', sourceHashes: Object.fromEntries(files.map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')])), checks: [], traces: {}, captures: [], errors: [], performanceCaveat: 'Headless SwiftShader software WebGL, not physical-phone FPS or aesthetic approval.' };
+const files = ['engine.js', 'motion.js', 'world-v3.js', 'vehicles-3d.js', 'characters-3d.js', 'designs/characters.js', 'camera-controls.js', 'materials-3d.js', 'world-props.js', 'game.css', 'game.js', 'index.html', 'tests/gamefeel-qa.mjs'];
+const sourceHashes = () => Object.fromEntries(files.map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
+const report = { status: 'RUNNING', sourceHashes: sourceHashes(), checks: [], traces: {}, captures: [], errors: [], performanceCaveat: 'Headless SwiftShader software WebGL, not physical-phone FPS or aesthetic approval.' };
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = createServer((req, res) => {
   try {
@@ -60,9 +61,18 @@ async function sample(page) {
   return page.evaluate(() => {
     const d = RodaApp.inspect(), w = d.world;
     return { time: w.time, paused: d.paused, elapsed: d.state.elapsed, view: w.cameraView, target: w.cameraTarget,
-      cars: [...w.cars.values()].map((i) => ({ id: i.car.id, x: i.model.position.x, z: i.model.position.z, yaw: i.model.rotation.y, phase: i.path?.phase || i.goal, care: i.car.care?.phase, speed: i.speed, visible: i.model.visible, roll: i.model.userData.shell.rotation.z, pitch: i.model.userData.shell.rotation.x, wheel: i.model.userData.wheels[0].rotation.x })),
+      cars: [...w.cars.values()].map((i) => ({ id: i.car.id, x: i.model.position.x, z: i.model.position.z, yaw: i.model.rotation.y, phase: i.path?.phase || i.goal, goal: i.goal, destination: i.path?.goal ?? null, remaining: i.path ? i.path.length - i.path.travel : null, status: i.car.status, clean: i.car.clean, care: i.car.care?.phase, speed: i.speed, visible: i.model.visible, roll: i.model.userData.shell.rotation.z, pitch: i.model.userData.shell.rotation.x, suspension: i.model.userData.shell.position.y, settledAgo: w.time - i.settledAt, wheel: i.model.userData.wheels[0].rotation.x })),
       people: [...w.customers.entries()].map(([id, i]) => ({ id, x: i.model.position.x, z: i.model.position.z, yaw: i.model.rotation.y, speed: i.motion.speed, travel: i.motion.distance, exiting: i.exiting, leftLeg: i.model.userData.limbs.leftLeg.rotation.x, rightLeg: i.model.userData.limbs.rightLeg.rotation.x, scale: i.model.scale.y })),
-      staff: [...w.staff.entries()].map(([role, i]) => ({ role, x: i.model.position.x, z: i.model.position.z, speed: i.motion.speed, arrived: i.motion.arrived, arm: i.model.userData.limbs.rightArm.rotation.x, lean: i.model.userData.visual.rotation.x })),
+      staff: [...w.staff.entries()].map(([role, i]) => {
+        const action = role === 'cleaner' ? 'wash' : role === 'mechanic' ? 'service' : 'fuel';
+        const job = d.state.cars.find((c) => c.care?.action === action && c.care.phase === 'working'), car = job && w.cars.get(job.id);
+        const contact = car && !car.path && i.motion.arrived;
+        const toward = car && Math.atan2(car.model.position.x - i.model.position.x, car.model.position.z - i.model.position.z);
+        const hand = contact && i.model.userData.limbs.rightArm.localToWorld(new THREE.Vector3(0, -.45, .06));
+        return { role, x: i.model.position.x, z: i.model.position.z, yaw: i.model.rotation.y, speed: i.motion.speed, arrived: i.motion.arrived, arm: i.model.userData.limbs.rightArm.rotation.x, lean: i.model.userData.visual.rotation.x,
+          facingError: contact ? Math.abs(Math.atan2(Math.sin(i.model.rotation.y - toward), Math.cos(i.model.rotation.y - toward))) : null,
+          handToBody: contact ? new THREE.Box3().setFromObject(car.model.userData.shell).distanceToPoint(hand) : null };
+      }),
       calls: w.renderer.info.render.calls, triangles: w.renderer.info.render.triangles };
   });
 }
@@ -149,22 +159,43 @@ try {
   await tap(page, '.world-need[data-kind="car"][data-id="3"]'); await action(page, 'inspect');
   await step(page, 1700); await action(page, 'care');
   const care = []; let sawWash = false;
-  for (let i = 0; i < 70; i++) {
+  report.traces.care = care;
+  // The perimeter transfers and another rental's return share one driving lane.
+  // Advance controlled frames only until the job AND its visual return settle;
+  // the old 70 * 160ms window could end while the returning car was still driving.
+  const careStart = (await sample(page)).time, maxCareSeconds = 20;
+  const settledHome = (c) => c.phase === 'home' && c.status === 'idle' && !c.care && c.speed === 0 && c.settledAgo >= .8 && Math.abs(c.roll) < .001 && Math.abs(c.pitch) < .001 && Math.abs(c.suspension) < .001;
+  for (let i = 0; i < Math.ceil(maxCareSeconds / .16); i++) {
     await step(page, 160); const s = await sample(page); care.push(s);
-    const washing = await page.evaluate(() => {
-      const d = RodaApp.inspect(), car = d.state.cars.find((c) => c.id === 3), visual = d.world.cars.get(3), cleaner = d.world.staff.get('cleaner');
-      return car.care?.phase === 'working' && !visual.path && cleaner.motion.arrived;
-    });
+    const c = s.cars.find((c) => c.id === 3), washing = c.care === 'working' && c.phase === 'bay:wash' && s.staff.find((p) => p.role === 'cleaner').arrived;
     if (washing && !sawWash) { sawWash = true; await capture(page, 'wash-contact-a'); await step(page, 160); await capture(page, 'wash-contact-b'); }
     if ([2, 9, 20, 35, 55].includes(i)) await capture(page, `care-${i}`);
-    const c = s.cars.find((c) => c.id === 3);
-    if (i > 50 && c.phase === 'home') break;
+    if (settledHome(c)) break;
   }
   assert(sawWash, 'staff must reach the wash bay while the work is still active');
   const parked = care.at(-1).cars.find((c) => c.id === 3);
-  assert.equal(parked.phase, 'home'); assert(Math.abs(Math.atan2(Math.sin(parked.yaw), Math.cos(parked.yaw))) < .003);
-  assert(care.some((s) => s.cars.find((c) => c.id === 3).phase === 'park'));
-  report.traces.care = care; check('wash transfer, reverse park, cleaner contact loop and suspension settle complete without a final yaw snap');
+  const slot = await page.evaluate(() => RodaWorldV3.layout.slots[2]);
+  assert.equal(parked.phase, 'home'); assert(settledHome(parked), `wash return did not settle within ${maxCareSeconds}s: ${JSON.stringify(parked)}`);
+  const yawError = Math.abs(Math.atan2(Math.sin(parked.yaw - slot.angle), Math.cos(parked.yaw - slot.angle)));
+  assert(yawError < .003); assert(Math.hypot(parked.x - slot.x, parked.z - slot.z) < .001); assert.equal(parked.clean, 100);
+  const returningPark = care.map((s) => s.cars.find((c) => c.id === 3)).filter((c) => c.phase === 'park' && c.destination === 'home');
+  assert(returningPark.length >= 2, 'the home return must visibly reverse park, not only the transfer into the wash bay');
+  assert(returningPark.some((c, i) => i > 0 && c.wheel < returningPark[i - 1].wheel), 'wheels must roll backwards during the home park');
+  const homeFrames = care.filter((s) => s.cars.find((c) => c.id === 3).phase === 'home');
+  assert(homeFrames.length >= 4, 'observe suspension decay after arrival');
+  assert(homeFrames.some((s) => Math.abs(s.cars.find((c) => c.id === 3).suspension) > .001), 'arrival suspension response is sampled before settling');
+  for (const s of homeFrames) {
+    const c = s.cars.find((c) => c.id === 3);
+    assert(Math.abs(Math.atan2(Math.sin(c.yaw - parked.yaw), Math.cos(c.yaw - parked.yaw))) < .003, 'no final home yaw snap');
+  }
+  const contacts = care.filter((s) => { const c = s.cars.find((c) => c.id === 3); return c.care === 'working' && c.phase === 'bay:wash' && s.staff.find((p) => p.role === 'cleaner').arrived; });
+  assert(contacts.length >= 2 && Math.max(...contacts.map((s) => s.staff.find((p) => p.role === 'cleaner').arm)) - Math.min(...contacts.map((s) => s.staff.find((p) => p.role === 'cleaner').arm)) > .01, 'cleaner contact must include a moving work loop');
+  const cleanerContact = contacts.map((s) => s.staff.find((p) => p.role === 'cleaner'));
+  assert(cleanerContact.every((p) => p.facingError < .12 && p.handToBody < .5), 'cleaner must face the car and work within reach of its body');
+  report.cleanerContact = { maxFacingError: Math.max(...cleanerContact.map((p) => p.facingError)), maxHandToBody: Math.max(...cleanerContact.map((p) => p.handToBody)) };
+  report.washReturn = { seconds: care.at(-1).time - careStart, maxSeconds: maxCareSeconds, oldWindowSample: care[69]?.cars.find((c) => c.id === 3), homeReverseSamples: returningPark.length, cleanerContactSamples: contacts.length, settledHomeSamples: homeFrames.length, yawError, suspension: parked.suspension, roll: parked.roll, pitch: parked.pitch };
+  await capture(page, 'wash-return-settled');
+  check('wash transfer, reverse park, cleaner contact loop and suspension settle complete without a final yaw snap');
   assert(E.validate(await page.evaluate(() => RodaApp.inspect().state))); await close(page);
 
   const upgraded = E.createState(); upgraded.upgrades.cleaner = 3; assert(E.validate(upgraded));
@@ -199,6 +230,7 @@ try {
   report.peakBudget = { calls: Math.max(initial.calls, ...motionFrames.map((s) => s.calls)), triangles: Math.max(initial.triangles, ...motionFrames.map((s) => s.triangles)) };
   assert(report.peakBudget.calls <= 360 && report.peakBudget.triangles < 45000);
   assert.deepEqual(report.errors, []);
+  assert.deepEqual(sourceHashes(), report.sourceHashes, 'runtime/QA sources changed during this run; evidence must be regenerated');
   report.status = 'PASS';
 } catch (error) {
   report.status = 'FAIL'; report.failure = error.stack || String(error); console.error(report.failure); process.exitCode = 1;

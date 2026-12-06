@@ -199,21 +199,22 @@ test('V4 primary and backup migration keep old files and never fabricate complet
 
 test('five destinations share one context, active state follows world picking and repeated root taps close the sheet', () => {
   const g = harness();
-  assert.equal(g.element('hud-cash').textContent, 'Rp1.250.000');
+  assert.equal(g.element('hud-cash').textContent, 'Rp1,25 jt');
+  assert.equal(g.element('hud-cash').title, 'Kas operasional Rp1.250.000. Buka bank.');
   for (const kind of ['office', 'bank', 'fleet', 'journeys', 'ledger']) {
     g.click('navigate', null, { destination: kind }); assert.equal(g.snapshot().view.kind, kind);
     assert.equal(g.element(`nav-${kind}`).attributes['aria-pressed'], 'true');
     g.click('navigate', null, { destination: kind }); assert.equal(g.snapshot().view, null);
     assert.equal(g.element(`nav-${kind}`).attributes['aria-pressed'], 'false');
   }
-  g.click('next-step'); assert.equal(g.snapshot().view.kind, 'car'); assert.equal(g.snapshot().view.id, 3);
+  const next = g.guidance(); g.pick(next.kind, next.id); assert.equal(g.snapshot().view.kind, 'car'); assert.equal(g.snapshot().view.id, 3);
   g.pick('customer', 4); assert.equal(g.element('hud').hidden, true);
   g.click('navigate', null, { destination: 'bank' }); assert.equal(g.element('hud').hidden, false);
   g.pick('staff', 'admin'); assert.equal(g.element('nav-office').attributes['aria-pressed'], 'true');
   g.click('shop'); assert.equal(g.element('nav-fleet').attributes['aria-pressed'], 'true');
 });
 
-test('one active step drives HUD, lower hint and a single safe world target', () => {
+test('one active step drives the world target and screen-reader hint without a permanent hint bar', () => {
   const s = E.createState();
   s.cars = s.cars.map((car) => E.createCar(car.model, car.id));
   s.requests = [
@@ -225,17 +226,27 @@ test('one active step drives HUD, lower hint and a single safe world target', ()
   const g = harness({ saved: s }), step = g.guidance();
   assert.equal(step.kind, 'customer'); assert.equal(step.id, 22);
   assert.equal(step.worldTarget.kind, 'customer'); assert.equal(step.worldTarget.id, 22);
-  assert.equal(g.element('hud-task').textContent, step.label);
   assert.equal(g.element('coach').textContent, step.hint);
-  assert.equal(g.element('hud-next').dataset.targetId, '22');
   assert.equal(g.element('coach').dataset.targetId, '22');
-  g.click('next-step'); assert.equal(g.snapshot().view.kind, 'customer'); assert.equal(g.snapshot().view.id, 22);
+  g.pick(step.kind, step.id); assert.equal(g.snapshot().view.kind, 'customer'); assert.equal(g.snapshot().view.id, 22);
 
   const unsafeOnly = { ...s, requests: s.requests.slice(0, 2), nextBookingId: 22 };
   const fallback = harness({ saved: unsafeOnly }).guidance();
   assert.equal(fallback.kind, 'office');
   assert.deepEqual({ ...fallback.worldTarget }, { kind: 'staff', id: 'admin' });
   assert(!['20', '21'].includes(String(fallback.id)));
+});
+
+test('dock collapse/expand is presentation-only, guarded during pause/recovery and collapses on world focus', () => {
+  const g = harness(), before = g.snapshot().state;
+  g.click('dock-toggle'); assert.equal(g.element('rental-nav').hidden, false); assert.equal(g.element('dock-toggle').attributes['aria-expanded'], 'true');
+  g.click('dock-toggle'); assert.equal(g.element('rental-nav').hidden, true);
+  g.click('dock-toggle'); g.pick('staff', 'admin'); assert.equal(g.element('rental-nav').hidden, true);
+  g.click('dock-toggle'); g.click('close'); assert.equal(g.element('rental-nav').hidden, true);
+  assert.deepEqual(g.snapshot().state, before);
+  g.click('pause'); g.click('dock-toggle'); assert.equal(g.element('rental-nav').hidden, true);
+  g.click('resume'); g.lose(); g.click('dock-toggle'); assert.equal(g.element('rental-nav').hidden, true);
+  g.restore(); g.click('dock-toggle'); assert.equal(g.element('rental-nav').hidden, false);
 });
 
 test('Admin shows daily bonus progress and expansion/premium trip thresholds without mutating the save', () => {
@@ -266,7 +277,7 @@ test('bank confirms exact balances, pauses time, cancels atomically and consumes
   const saved = g.snapshot().state;
   assert.equal(saved.cash, 1000000); assert.equal(saved.finance.savings, 250000); assert.equal(saved.dayRevenue, 0); assert.equal(saved.dayExpenses, 0);
   assert.equal(saved.ledger.filter((l) => l.kind === 'savings-deposit').length, 1);
-  assert.equal(g.element('hud-cash').textContent, 'Rp1.000.000');
+  assert.equal(g.element('hud-cash').textContent, 'Rp1 jt');
   const loaded = harness({ storage: new Map(g.storage) }); loaded.click('confirm-bank');
   assert.deepEqual(loaded.snapshot().state, saved);
   g.click('bank-prepare', null, { bank: 'withdraw', amount: '100000' }); g.click('confirm-bank'); g.click('confirm-bank');
@@ -302,7 +313,8 @@ test('emergency loan and manual repayment use the same confirm-once path, includ
   const blocked = harness({ blocked: true }); blocked.click('bank');
   blocked.click('bank-prepare', null, { bank: 'deposit', amount: '50000' }); blocked.click('confirm-bank');
   assert.equal(blocked.snapshot().state.finance.savings, 50000); assert.equal(blocked.snapshot().storageOK, false);
-  assert.match(blocked.element('hud-task').textContent, /diblokir/);
+  assert.match(blocked.guidance().label, /diblokir/);
+  assert.deepEqual({ ...blocked.guidance().worldTarget }, { kind: 'staff', id: 'admin' });
 });
 
 test('V5 primary, backup and confirmed import retain history, active payments and debt with a partial finance day', async () => {

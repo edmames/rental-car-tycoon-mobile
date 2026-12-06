@@ -1,7 +1,5 @@
 /* tastemaker: V3 world-first canvas; playful daylight; approved art, no generated palette.
    Dials: variance 7 / motion 4 / density 4. Contrast: ink/cream 10.27, button 5.85.
-   Critique (self-review): ShowTell 5, Phil 4, Hier 4, Spec 5, Restr 4, Var 4,
-   ColorHarm 4, MoodTone 4, Type 4, Spatial 4, Pref 4. Not a user verdict.
    Layers: world 0, HUD 4, contextual sheet 5, navigation 6, announcements 7,
    graphics error 10, dialog top layer. Finance uses the established native stack. */
 :root {
@@ -30,10 +28,10 @@
   --shadow-small: 0 2px 0 #29454b24;
   --shadow-sheet: 0 4px 0 #25464c24;
   --ease: cubic-bezier(.23, 1, .32, 1);
-  --nav-height: 66px;
+  --nav-height: 52px;
   --nav-bottom: max(8px, env(safe-area-inset-bottom));
   --sheet-bottom: calc(var(--nav-bottom) + var(--nav-height) + 8px);
-  --hud-clear: calc(max(8px, env(safe-area-inset-top)) + 108px);
+  --hud-clear: calc(max(8px, env(safe-area-inset-top)) + 52px);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -56,6 +54,7 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 button:focus-visible, canvas:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
 button:active:not(:disabled) { scale: .97; }
 [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; pointer-events: none; }
 .icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon {
   display: block;
@@ -81,26 +80,33 @@ h1, h2, h3, p { margin: 0; }
 }
 #world { display: block; width: 100%; height: 100%; touch-action: none; }
 #needs { position: absolute; inset: 0; pointer-events: none; }
-.camera-reset { position: absolute; z-index: 4; top: var(--hud-clear); right: 10px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--surface); box-shadow: var(--shadow-small); }
+.camera-reset { position: absolute; z-index: 4; bottom: var(--nav-bottom); left: max(8px, env(safe-area-inset-left)); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--surface); box-shadow: var(--shadow-small); }
 #game:has(.context:not([hidden])) .camera-reset { display: none; }
+#game.dock-open .camera-reset { bottom: var(--sheet-bottom); }
 
-.business-hud { position: absolute; z-index: 4; top: max(8px, env(safe-area-inset-top)); left: 10px; right: 10px; pointer-events: none; }
-.hud-bar { display: grid; grid-template-columns: minmax(0, 1fr) 74px 44px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sheet); box-shadow: var(--shadow-small); padding: 3px 5px 3px 10px; }
+.business-hud { position: absolute; z-index: 4; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); pointer-events: none; }
+.hud-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
 .hud-bar button { pointer-events: auto; }
-.hud-cash { border: 0; background: transparent; padding: 3px 0; text-align: left; min-width: 0; }
-.hud-cash span, .hud-time span { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
-.hud-cash strong { display: block; font-size: 19px; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hud-time { text-align: right; padding-right: 10px; font-variant-numeric: tabular-nums; }
-.hud-time strong { display: block; font-size: 12px; white-space: nowrap; }
-.hud-time span { margin-top: 3px; }
-.hud-pause { display: grid; place-items: center; width: 44px; padding: 0; background: var(--cream); }
-.hud-next { pointer-events: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto 17px; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 6px 10px; margin-top: 5px; background: var(--cream); box-shadow: var(--shadow-small); text-align: left; font-size: 12px; }
-.hud-next > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hud-next small { font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; }
-.bottom-nav { position: absolute; z-index: 6; left: 6px; right: 6px; bottom: var(--nav-bottom); height: var(--nav-height); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sheet); box-shadow: var(--shadow-small); }
-.bottom-nav button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; padding: 3px 0; min-width: 0; border-color: transparent; background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.hud-cash, .hud-time, .hud-pause { height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); box-shadow: var(--shadow-small); }
+.hud-cash { display: flex; align-items: center; gap: 7px; padding: 8px 10px; min-width: 0; }
+.hud-cash strong { font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud-time { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 9px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud-time span { color: var(--muted); }
+.hud-pause { display: grid; place-items: center; width: 44px; flex: 0 0 44px; padding: 0; }
+#game.panel-open .hud-time { visibility: hidden; }
+.rental-dock { position: absolute; z-index: 6; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: var(--nav-bottom); height: var(--nav-height); pointer-events: none; }
+.bottom-nav { position: absolute; inset: 0 54px 0 0; display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 0; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sheet); box-shadow: var(--shadow-small); pointer-events: auto; }
+.bottom-nav button { position: relative; display: flex; justify-content: center; align-items: center; padding: 0; min-width: 44px; border-color: transparent; background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.bottom-nav button > span { display: none; position: absolute; bottom: calc(100% + 9px); padding: 5px 7px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--ink); box-shadow: var(--shadow-small); pointer-events: none; }
+.bottom-nav [aria-pressed="true"] > span { display: block; }
+.bottom-nav button:first-child > span { left: 0; }
+.bottom-nav button:last-child > span { right: 0; }
 .bottom-nav .icon { width: 21px; height: 21px; flex-basis: 21px; }
 .bottom-nav [aria-pressed="true"] { background: var(--coral); border-color: var(--coral-edge); color: var(--on-coral); }
+.dock-toggle { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 48px; height: 52px; padding: 0; box-shadow: var(--shadow-small); background: var(--surface); pointer-events: auto; }
+.dock-toggle .icon { width: 21px; height: 21px; }
+.dock-count { position: absolute; right: -3px; top: -5px; min-width: 20px; height: 20px; padding: 2px 4px; border-radius: var(--radius-control); background: var(--coral); color: var(--on-coral); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.bottom-nav .dock-count { right: 0; top: -1px; }
 
 /* The hit target is larger than the visible need. All anchors stay in world space. */
 .world-need {
@@ -157,6 +163,10 @@ h1, h2, h3, p { margin: 0; }
   background: inherit;
 }
 .need-face .icon { width: 15px; height: 15px; flex-basis: 15px; }
+.world-need.compact .need-copy { display: none; }
+.world-need.compact .need-face { width: 29px; height: 29px; padding: 5px; gap: 0; }
+.world-need.compact .need-face > .icon { width: 17px; height: 17px; flex-basis: 17px; }
+.need-face .need-status { position: absolute; right: -5px; top: -7px; padding: 2px; width: 17px; height: 17px; border-radius: 4px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 .world-need.urgent:not(.selected) .need-face { border-color: var(--coral); background: var(--cream); }
 .world-need.urgent .need-face .icon { opacity: var(--urgency, 1); }
 .world-need.active-step .need-face { outline: 2px solid var(--coral); outline-offset: 2px; }
@@ -194,14 +204,14 @@ h1, h2, h3, p { margin: 0; }
   border: 1px solid var(--line);
   border-radius: var(--radius-sheet);
   box-shadow: var(--shadow-sheet);
-  max-height: min(43dvh, 330px);
+  max-height: min(50dvh, 390px);
   overflow-y: auto;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
   animation: appear .18s var(--ease) both;
   scrollbar-width: thin;
 }
-.context-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+.context-head { position: sticky; top: -14px; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 9px; padding-top: 3px; background: var(--surface); }
 .context-head > div { min-width: 0; }
 .context h2 { font-size: 17px; line-height: 1.2; letter-spacing: -.45px; }
 .context h3 { font-size: 14px; }
@@ -323,8 +333,12 @@ h1, h2, h3, p { margin: 0; }
 .ledger small { font-size: 12px; line-height: 1.4; }
 .ledger li { padding-block: 10px; }
 .ledger-panel .flow-summary { margin-bottom: 15px; }
-.context.bank-panel { max-height: min(61dvh, 540px, calc(100dvh - var(--hud-clear) - var(--sheet-bottom) - 8px)); }
+/* Clear the full sticky title + tabs, with room for the target's touch area. */
+.context.bank-panel { max-height: min(61dvh, 540px, calc(100dvh - var(--hud-clear) - var(--sheet-bottom) - 8px)); scroll-padding-top: 132px; }
 .bank-panel .eyebrow, .fleet-panel .eyebrow, .ledger-panel .eyebrow { font-size: 12px; }
+.bank-header { position: sticky; top: -14px; z-index: 2; padding-bottom: 13px; background: var(--surface); }
+.bank-header .context-head { position: static; }
+.bank-header .bank-switch { margin-bottom: 0; }
 .bank-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 13px; }
 .bank-switch button { padding: 7px 3px; font-size: 12px; }
 .bank-switch [aria-pressed="true"] { color: var(--on-coral); background: var(--coral); border-color: var(--coral-edge); }
@@ -360,7 +374,7 @@ dialog .bank-amount { font-size: 28px; line-height: 1.3; font-weight: 700; font-
 .fleet-car strong, .fleet-car small { display: block; }
 .fleet-car small { font-size: 12px; font-weight: 400; line-height: 1.4; margin-top: 3px; color: var(--muted); }
 
-.coach, .announcement {
+.announcement {
   position: absolute;
   z-index: 7;
   left: 50%;
@@ -378,7 +392,6 @@ dialog .bank-amount { font-size: 28px; line-height: 1.3; font-weight: 700; font-
   line-height: 1.4;
   pointer-events: none;
 }
-.coach { bottom: var(--sheet-bottom); }
 .announcement { top: var(--hud-clear); opacity: 0; transition: opacity .18s var(--ease), translate .18s var(--ease); translate: 0 -6px; }
 .context.contract-panel:not([hidden]) ~ .announcement { top: max(8px, env(safe-area-inset-top)); }
 .announcement.show { opacity: 1; translate: 0 0; }
@@ -413,7 +426,9 @@ dialog .save-note, dialog .storage-actions button, .shop-caption, .documents sma
 @media (max-width: 350px) {
   .world-need { max-width: 118px; }
   .need-face { padding: 4px 5px; gap: 4px; }
-  .context { left: 8px; right: 8px; padding: 11px; max-height: 45dvh; }
+  .context { left: 8px; right: 8px; padding: 11px; max-height: 50dvh; }
+  .context-head { top: -11px; }
+  .bank-header { top: -11px; }
   .context h2 { font-size: 16px; }
   .context-head { gap: 7px; }
   .book-actions { gap: 5px; }
@@ -421,11 +436,8 @@ dialog .save-note, dialog .storage-actions button, .shop-caption, .documents sma
   .care-actions > button { font-size: 12px; }
   .context .actions > button { font-size: 12px; padding: 8px; }
   .stats { gap: 8px; }
-  .business-hud { left: 8px; right: 8px; }
-  .hud-bar { grid-template-columns: minmax(0, 1fr) 64px 44px; padding-left: 9px; }
-  .hud-cash strong { font-size: 18px; }
-  .hud-time { padding-right: 7px; }
-  .hud-next { gap: 4px; padding-inline: 8px; }
+  .hud-cash { padding-inline: 8px; gap: 5px; }
+  .hud-time { padding-inline: 7px; gap: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

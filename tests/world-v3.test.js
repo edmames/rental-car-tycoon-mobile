@@ -7,13 +7,21 @@ const catalog = require('../designs/characters.js');
 const chars = require('../characters-3d.js')(THREE, catalog, vehicles);
 const E = require('../engine.js');
 const W = require('../world-v3.js')(THREE, vehicles, chars, catalog, E);
+const M = require('../motion.js');
 
 test('V3 layout keeps eight parked cars clear of each other and of the drive aisle', () => {
   const { slots, spots, zones } = W.layout;
   assert.equal(slots.length, 8); assert.equal(spots.length, 4);
+  assert.equal(new Set(slots.map((p) => p.x)).size, 2); assert.equal(new Set(slots.map((p) => p.z)).size, 4);
+  const fleet = slots.map((p) => {
+    const model = vehicles.build(E.createCar('Pajero', 1)); model.scale.setScalar(W.layout.carScale); model.rotation.y = p.angle; model.position.set(p.x, 0, p.z);
+    return new THREE.Box3().setFromObject(model);
+  });
   for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) {
-    assert(Math.abs(slots[i].x - slots[j].x) > 4 || Math.abs(slots[i].z - slots[j].z) > 6);
+    assert(!fleet[i].intersectsBox(fleet[j]), `enlarged fleet overlaps: ${i}, ${j}`);
   }
+  assert(fleet.every((b) => b.max.x < -3.5 || b.min.x > 3.5), 'central turning lane stays clear');
+  for (const spot of spots) assert(fleet.every((b) => !b.containsPoint(new THREE.Vector3(spot.x, 1, spot.z))));
   assert(zones.wash.z < -10 && zones.service.z < 0); assert(slots.every((p) => p.z > 0));
   const world = W.makeWorld();
   assert.equal(world.facilities.size, 3); let meshes = 0;
@@ -27,6 +35,8 @@ test('portrait camera keeps every vehicle and customer inside a 320-430px viewpo
     for (const p of [...W.layout.slots, ...W.layout.spots]) {
       const q = new THREE.Vector3(p.x, 1, p.z).project(camera);
       assert(Math.abs(q.x) < .9 && Math.abs(q.y) < .92, `${width}x${height}: ${JSON.stringify(p)}`);
+      const x = (q.x + 1) * width / 2, y = (1 - q.y) * height / 2;
+      assert(x > 22 && x < width - 22 && y > 76 && y < height - 90, '44px target center clear of default top chips and dock');
     }
   }
 });
@@ -37,10 +47,80 @@ test('vehicle journeys use a perimeter lane, reverse parking and finite curves',
       const route = W.journey(new THREE.Vector3(home.x, 0, home.z), home, dest);
       const curve = W.curve(route.points);
       for (let i = 0; i <= 50; i++) assert(curve.getPointAt(i / 50).toArray().every(Number.isFinite));
-      assert(route.points.some((p) => Array.isArray(p) && p[0] === 11.6));
-      if (dest !== 'out') assert(route.park && route.reverse);
+      assert(route.points.some((p) => Array.isArray(p) && (p[0] === 0 || p[0] === W.layout.perimeter)));
+      if (dest !== 'out') { assert(route.park && route.reverse); assert.equal(route.angle, dest === 'home' ? home.angle : W.layout.zones[dest.slice(4)].angle); }
     }
   }
+});
+
+test('enlarged vehicle sweep clears a full lot, occupied care bays and solid scenery on every transfer', () => {
+  // A union of all eight real model bounds is stricter than choosing just one SUV.
+  const hull = new THREE.Box3();
+  for (const name of Object.keys(E.MODELS)) {
+    const model = vehicles.build(E.createCar(name, 1)); model.scale.setScalar(W.layout.carScale);
+    hull.union(new THREE.Box3().setFromObject(model));
+  }
+  const half = { x: Math.max(-hull.min.x, hull.max.x) + .06, z: Math.max(-hull.min.z, hull.max.z) + .06 };
+  const rectangle = (p, angle, size = half) => ({ x: p.x, z: p.z, angle, half: size });
+  const parked = W.layout.slots.map((p, index) => ({ ...rectangle(p, p.angle), name: `slot ${index}` }));
+  const bays = Object.entries(W.layout.zones).map(([id, p]) => ({ ...rectangle(p, p.angle), name: `bay:${id}` }));
+  const raw = require('../world-v3.js')(THREE, { ...vehicles, batch: (g) => g }, chars, catalog, E).makeWorld();
+  for (const facility of raw.facilities.values()) facility.lock.visible = false;
+  const scenery = [];
+  raw.root.updateMatrixWorld(true);
+  raw.root.traverse((node) => {
+    if (!node.isMesh) return;
+    for (let parent = node; parent; parent = parent.parent) if (!parent.visible) return;
+    const b = new THREE.Box3().setFromObject(node);
+    // Ground decks/paint and drive-over workshop rails are not solid obstacles.
+    if (b.max.y < .13 || b.min.y > hull.max.y + .1) return;
+    scenery.push({ ...rectangle({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }, 0, { x: (b.max.x - b.min.x) / 2, z: (b.max.z - b.min.z) / 2 }), name: `scenery at ${b.getCenter(new THREE.Vector3()).toArray().map((n) => n.toFixed(1))}` });
+  });
+  function intersects(a, b) {
+    const axes = (r) => [[Math.cos(r.angle), -Math.sin(r.angle)], [Math.sin(r.angle), Math.cos(r.angle)]];
+    const aa = axes(a), bb = axes(b);
+    const radius = (r, basis, axis) => r.half.x * Math.abs(basis[0][0] * axis[0] + basis[0][1] * axis[1]) + r.half.z * Math.abs(basis[1][0] * axis[0] + basis[1][1] * axis[1]);
+    return [...aa, ...bb].every((axis) => Math.abs((a.x - b.x) * axis[0] + (a.z - b.z) * axis[1]) < radius(a, aa, axis) + radius(b, bb, axis) - 1e-5);
+  }
+  let transfers = 0, samples = 0;
+  for (const [index, home] of W.layout.slots.entries()) {
+    for (const origin of ['home', 'outside', ...bays.map((b) => b.name)]) {
+      const source = origin === 'home' ? home : origin === 'outside' ? { x: 30, z: W.layout.road, angle: -Math.PI / 2 } : W.layout.zones[origin.slice(4)];
+      for (const destination of origin === 'home' ? ['out', ...bays.map((b) => b.name)] : origin === 'outside' ? ['home', ...bays.map((b) => b.name)] : ['home', 'out']) {
+        const j = W.journey(new THREE.Vector3(source.x, 0, source.z), home, destination);
+        let route = W.curve(j.points), length = route.getLength(), travel = 0, phase = 'drive', position = new THREE.Vector3(source.x, 0, source.z), yaw = source.angle;
+        const state = { speed: 0, acceleration: 0 }, dt = 1 / 120;
+        const obstacles = [...parked.filter((_, i) => i !== index), ...bays.filter((b) => b.name !== origin && b.name !== destination), ...scenery];
+        let complete = false;
+        for (let step = 0; step < 6000; step++) {
+          const shape = rectangle(position, yaw);
+          const collision = obstacles.find((b) => Math.abs(b.x - shape.x) < half.z + half.x + b.half.x + b.half.z && Math.abs(b.z - shape.z) < half.z + half.x + b.half.x + b.half.z && intersects(shape, b));
+          assert(!collision, `slot ${index} ${origin} -> ${destination}, ${phase} at ${position.toArray().map((n) => n.toFixed(2))}, yaw ${yaw.toFixed(2)} hits ${collision?.name}`);
+          samples++;
+          if (phase === 'settle') {
+            yaw = M.dampAngle(yaw, j.angle, 14, dt);
+            if (destination === 'out' || Math.abs(M.angleDelta(yaw, j.angle)) < .003) { complete = true; break; }
+            continue;
+          }
+          const tangent = route.getTangentAt(Math.min(1, travel / length)), ahead = route.getTangentAt(Math.min(1, travel / length + .07));
+          const bend = M.angleDelta(Math.atan2(tangent.x, tangent.z), Math.atan2(ahead.x, ahead.z));
+          travel += M.drive(state, length - travel, dt, phase === 'park' ? 6.5 : Math.max(9, length), bend);
+          position.copy(route.getPointAt(Math.min(1, travel / length)));
+          const next = route.getTangentAt(Math.min(1, travel / length));
+          yaw = M.dampAngle(yaw, Math.atan2(next.x, next.z) + (phase === 'park' ? Math.PI : 0), 16, dt);
+          if (travel >= length) {
+            if (j.park && phase === 'drive') {
+              const [x, , z] = j.park;
+              route = W.curve([position.clone(), [x + Math.sin(j.angle) * 1.4, 0, z + Math.cos(j.angle) * 1.4], j.park]);
+              length = route.getLength(); travel = 0; phase = 'park'; state.speed = 0;
+            } else phase = 'settle';
+          }
+        }
+        assert(complete, `${origin} -> ${destination} never settles`); transfers++;
+      }
+    }
+  }
+  assert.equal(transfers, 112); assert(samples > 10000);
 });
 
 test('static batching preserves UVs for blue tiles and readable world signage', () => {

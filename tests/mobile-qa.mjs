@@ -13,11 +13,14 @@ const v4Save = require('./fixtures/save-v4.cjs');
 const v5Save = require('./fixtures/save-v5.cjs');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const focus = process.env.RODA_QA_FOCUS;
-assert(!focus || ['scroll', 'persistence', 'finance', 'recovery', 'camera'].includes(focus), 'RODA_QA_FOCUS must be scroll, persistence, finance, recovery or camera');
+assert(!focus || ['scroll', 'persistence', 'finance', 'recovery', 'camera', 'layout'].includes(focus), 'RODA_QA_FOCUS must be scroll, persistence, finance, recovery, camera or layout');
 const out = process.env.RODA_QA_OUT ? path.resolve(process.env.RODA_QA_OUT) : focus ? path.join('/tmp/opencode', `roda-qa-${focus}`) : path.join(root, 'qa/finance'); fs.mkdirSync(out, { recursive: true });
 const sourceHashes = () => Object.fromEntries(['index.html', 'engine.js', 'game.js', 'game.css', 'motion.js', 'designs/characters.js', 'world-v3.js', 'vehicles-3d.js', 'characters-3d.js', 'camera-controls.js', 'materials-3d.js', 'world-props.js', 'tests/mobile-qa.mjs', 'tests/fixtures/save-v4.cjs', 'tests/fixtures/save-v5.cjs'].map((file) => [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));
 const report = { status: 'RUNNING', focus: focus || 'full', startedAt: new Date().toISOString(), saveVersion: E.VERSION, sourceHashes: sourceHashes(), viewportChecks: [], financeChecks: [], adminChecks: [], guidanceChecks: [], navigationChecks: [], contractChecks: [], journeyChecks: [], scrollChecks: [], persistenceChecks: [], migrationChecks: [], scenarios: [], consoleErrors: [], pageErrors: [], networkErrors: [], externalRequests: [], browserCrashes: [], diagnostics: [], recoveryChecks: [], raycastChecks: [], screenshots: [] };
 report.cameraChecks = []; report.materialChecks = [];
+report.fullCapacityChecks = [];
+report.bankTabChecks = [];
+report.bankActionChecks = [];
 report.clockPolicy = 'Layout/scroll fixtures use a paused Playwright clock, advanced only for initial frames and touch handling. Live gameplay, migration, persistence and WebGL recovery use the real browser clock.';
 report.inputPolicy = 'Live DOM targets use Playwright locator.tap actionability checks for stable geometry and hit testing, including world labels after queue reindexing. Frozen-clock fixtures use measured touchscreen taps and explicit clock steps. No forced or synthetic DOM clicks.';
 const lockPath = path.join('/tmp/opencode', `roda-mobile-${createHash('sha256').update(root).digest('hex').slice(0, 16)}.lock`);
@@ -123,6 +126,7 @@ async function button(page, action, suffix = '') {
 async function bodyTap(page, id) {
   const point = await page.evaluate((id) => {
     const w = RodaApp.inspect().world, model = w.cars.get(id).model;
+    w.scene.updateMatrixWorld(true);
     const p = model.position.clone(); p.y += 1.3; p.project(w.camera);
     const canvas = document.getElementById('world'), r = canvas.getBoundingClientRect();
     const centerX = r.x + (p.x + 1) * r.width / 2, centerY = r.y + (1 - p.y) * r.height / 2;
@@ -133,13 +137,40 @@ async function bodyTap(page, id) {
       const x = centerX + dx, y = centerY + dy, hit = document.elementFromPoint(x, y);
       if (hit !== canvas) { blockedBy.add(hit?.closest('button')?.className || hit?.tagName); continue; }
       ray.setFromCamera(new THREE.Vector2((x - r.x) / r.width * 2 - 1, -(y - r.y) / r.height * 2 + 1), w.camera);
-      if (ray.intersectObject(model, true).some((h) => h.object.visible && h.object.material.visible !== false)) return { x, y, hittable: true, width: r.width, height: r.height };
+      if (ray.intersectObject(model.userData.shell, true).some((h) => h.object.visible && h.object.material.visible !== false && h.object.material.opacity > 0)) return { x, y, hittable: true, width: r.width, height: r.height };
     }
     return { hittable: false, hitTarget: [...blockedBy].join(', ') || 'no exposed vehicle geometry' };
   }, id);
   assert(point.hittable, `3D body touch blocked: ${point.hitTarget}`);
   await page.touchscreen.tap(point.x, point.y);
-  report.raycastChecks.push({ carId: id, width: point.width, height: point.height, x: point.x, y: point.y, DOMTarget: 'CANVAS', visibleVehicleGeometry: true });
+  if (controlledClocks.has(page)) await page.clock.runFor(64);
+  report.raycastChecks.push({ carId: id, width: point.width, height: point.height, x: point.x, y: point.y, DOMTarget: 'CANVAS', visibleVehicleGeometry: true, shellGeometry: true });
+}
+async function checkMatchingBody(page, width, height) {
+  await need(page, 'customer', 1); await button(page, 'review');
+  await need(page, 'car', 3);
+  assert.match(await page.locator('#context').innerText(), /Periksa mobil kembali dulu/);
+  const data = await page.evaluate(() => {
+    const w = RodaApp.inspect().world, canvas = document.getElementById('world'), r = canvas.getBoundingClientRect();
+    const model = w.cars.get(1).model, p = model.position.clone(); p.y += 1.3; p.project(w.camera);
+    const x = r.x + (p.x + 1) * r.width / 2, y = r.y + (1 - p.y) * r.height / 2;
+    const badge = document.querySelector('.car-need[data-id="1"]'), b = badge.getBoundingClientRect();
+    const badgeTarget = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+    w.scene.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(p.x, p.y), w.camera);
+    return { compactMatch: !badge.hidden && badge.classList.contains('compact') && badge.classList.contains('match'),
+      centerExposed: document.elementFromPoint(x, y) === canvas,
+      visibleShell: ray.intersectObject(model.userData.shell, true).some((h) => h.object.visible && h.object.material.visible !== false && h.object.material.opacity > 0),
+      badgeTouchable: badge.contains(badgeTarget), badge: b.toJSON(), font: parseFloat(getComputedStyle(badge).fontSize) };
+  });
+  assert(data.compactMatch, `${width}px: regression needs a visible compact matching badge`);
+  assert(data.centerExposed && data.visibleShell, `${width}px: matching badge blocks the real car body center`);
+  assert(data.badgeTouchable && data.font >= 12 && data.badge.width >= 44 && data.badge.height >= 44, `${width}px: matching badge remains readable and tappable`);
+  assert(data.badge.left >= 0 && data.badge.right <= width && data.badge.top >= 0 && data.badge.bottom <= height, `${width}px: matching badge clipped`);
+  await shot(page, `matching-body-${width}-${height}`);
+  await bodyTap(page, 1);
+  assert.equal((await snapshot(page)).state.cars[0].status, 'rented', 'real body touchscreen tap dispatches the matching car');
+  Object.assign(report.raycastChecks.at(-1), { compactMatchVisible: true, bodyCenterExposed: true, badgeTouchable: true, badgeUnclipped: true, dispatchedViaBody: true });
 }
 async function uploadSave(page, save) {
   const chooserPromise = page.waitForEvent('filechooser');
@@ -160,15 +191,15 @@ async function checkLayout(page, width, height) {
   const data = await page.evaluate(() => {
     const rect = (e) => e.getBoundingClientRect().toJSON();
     const buttons = [...document.querySelectorAll('.world-need:not([hidden])')];
-    const bubbles = buttons.map((b) => ({ text: b.innerText, button: rect(b), face: rect(b.firstElementChild), font: parseFloat(getComputedStyle(b).fontSize), hasIcon: Boolean(document.getElementById(b.querySelector('use').getAttribute('href').slice(1))) }));
+    const bubbles = buttons.map((b) => { const r = rect(b); return { text: b.getAttribute('aria-label'), kind: b.dataset.kind, id: b.dataset.id, compact: b.classList.contains('compact'), copyVisible: getComputedStyle(b.querySelector('.need-copy')).display !== 'none', button: r, face: rect(b.firstElementChild), font: parseFloat(getComputedStyle(b).fontSize), hasIcon: Boolean(document.getElementById(b.querySelector('use').getAttribute('href').slice(1))), hittable: b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }; });
     const overlaps = [];
     for (let i = 0; i < bubbles.length; i++) for (let j = i + 1; j < bubbles.length; j++) {
       const a = bubbles[i].face, b = bubbles[j].face;
       if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) overlaps.push([bubbles[i].text, bubbles[j].text]);
     }
     const d = RodaApp.inspect();
-    const hud = rect(document.getElementById('hud')), nav = rect(document.querySelector('.bottom-nav'));
-    const shellOverlap = bubbles.filter((b) => [hud, nav].some((a) => Math.min(a.right, b.face.right) > Math.max(a.left, b.face.left) && Math.min(a.bottom, b.face.bottom) > Math.max(a.top, b.face.top))).map((b) => b.text);
+    const controls = [...document.querySelectorAll('.hud-bar > *, #dock-toggle, #camera-reset, .bottom-nav:not([hidden]), .bottom-nav [aria-pressed="true"] > span')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(rect);
+    const shellOverlap = bubbles.filter((b) => controls.some((a) => Math.min(a.right, b.button.right) - Math.max(a.left, b.button.left) > 1 && Math.min(a.bottom, b.button.bottom) - Math.max(a.top, b.button.top) > 1)).map((b) => b.text);
     const materials = new Set(); d.world.scene.traverse((node) => { if (node.material) materials.add(node.material); });
     return { world: rect(document.getElementById('world')), scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight], bubbles, overlaps, shellOverlap, characters: d.state.requests.length + d.world.staff.size, characterNeeds: buttons.filter((b) => ['customer', 'staff'].includes(b.dataset.kind)).length, calls: d.world.renderer.info.render.calls, triangles: d.world.renderer.info.render.triangles, geometries: d.world.renderer.info.memory.geometries, textures: d.world.renderer.info.memory.textures, materials: materials.size, materialKit: d.world.materialKit, dpr: d.world.renderer.getPixelRatio(), fps: d.world.fps, renderer: d.world.renderer.getContext().getParameter(d.world.renderer.getContext().RENDERER) };
   });
@@ -178,6 +209,8 @@ async function checkLayout(page, width, height) {
     assert(b.font >= 12, `${b.text}: font ${b.font}`); assert(b.hasIcon, b.text);
     assert(b.button.width >= 44 && b.button.height >= 44, `${b.text}: touch target`);
     assert(b.face.left >= -1 && b.face.right <= width + 1 && b.face.top >= 0 && b.face.bottom <= height, `${b.text}: clipped`);
+    assert(b.hittable, `${width}px blocked world target: ${b.text}`);
+    assert.equal(b.copyVisible, !b.compact, `${b.text}: contextual copy visibility`);
   }
   assert.deepEqual(data.overlaps, [], `bubble overlap at ${width}`);
   assert(data.calls <= 360 && data.triangles < 45000, 'mobile geometry budget');
@@ -357,8 +390,79 @@ async function waitForRecovery(page, before, mode) {
   return after;
 }
 
-async function navigate(page, destination) { await button(page, 'navigate', `[data-destination="${destination}"]`); }
+async function navigate(page, destination) {
+  if (await page.locator('#rental-nav').isHidden()) await button(page, 'dock-toggle');
+  await button(page, 'navigate', `[data-destination="${destination}"]`);
+}
 async function bankSection(page, section) { await button(page, 'bank-section', `[data-section="${section}"]`); }
+async function checkBankActionsAfterScroll(page, width, height, section) {
+  if (!((width === 320 && height === 690) || (width === 390 && height === 844))) return;
+  const panel = page.locator('#context'), startingScrollTop = await panel.evaluate((element) => element.scrollTop);
+  const controls = page.locator('#context .bank-amounts button:enabled, #context .bank-wide:enabled');
+  const count = await controls.count(), labels = [];
+  assert(count > 0, `${section}: expected enabled bank amount and wide actions`);
+  for (let index = 0; index < count; index++) {
+    const target = controls.nth(index), label = (await target.innerText()).trim();
+    const geometry = await target.evaluate((button) => {
+      const panel = button.closest('.context'), header = panel.querySelector('.bank-header');
+      panel.scrollTop = panel.scrollHeight;
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      const rect = button.getBoundingClientRect(), sticky = header.getBoundingClientRect();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      return { top: rect.top, bottom: rect.bottom, headerBottom: sticky.bottom, inPanel: rect.top >= panel.getBoundingClientRect().top && rect.bottom <= panel.getBoundingClientRect().bottom, hittable: button.contains(document.elementFromPoint(x, y)) };
+    });
+    assert(geometry.inPanel && geometry.hittable && geometry.top >= geometry.headerBottom + 10, `${section}: blocked bank action "${label}" at ${width}x${height}: ${JSON.stringify(geometry)}`);
+    await tapElement(page, target, true);
+    assert.equal(await page.locator('#pause-dialog[open]').isVisible(), true, `${section}: ${label} must open its confirmation by touch`);
+    await button(page, 'cancel-bank');
+    labels.push(label);
+  }
+  await panel.evaluate((element, scrollTop) => { element.scrollTop = scrollTop; }, startingScrollTop);
+  await page.clock.runFor(64);
+  report.bankActionChecks.push({ width, height, section, enabledActions: labels, allHittableAfterNearestScroll: true, stickyHeaderClearance: true, touchConfirmationAndCancel: true });
+}
+async function checkBankTabsAfterScroll(page, width, height) {
+  const before = (await snapshot(page)).state;
+  for (const section of ['summary', 'savings', 'loans']) {
+    await bankSection(page, section);
+    for (const fraction of [0, .5, 1]) {
+      await page.locator('#context').evaluate((panel, fraction) => { panel.scrollTop = (panel.scrollHeight - panel.clientHeight) * fraction; }, fraction);
+      await page.clock.runFor(64);
+      const data = await page.locator('#context').evaluate((panel) => {
+        const bounds = panel.getBoundingClientRect(), head = panel.querySelector('.context-head').getBoundingClientRect();
+        const tabs = [...panel.querySelectorAll('.bank-switch button')].map((button) => {
+          const r = button.getBoundingClientRect();
+          const x = r.x + r.width / 2, y = r.y + r.height / 2;
+          const points = [[x, r.top + 2], [r.left + 2, y], [x, y], [r.right - 2, y], [x, r.bottom - 2]];
+          return { section: button.dataset.section, width: r.width, height: r.height, clearOfHeader: r.top >= head.bottom, inPanel: r.top >= bounds.top && r.bottom <= bounds.bottom, hittable: points.every(([x, y]) => button.contains(document.elementFromPoint(x, y))) };
+        });
+        const note = [...panel.querySelectorAll('.bank-note')].at(-1), r = note.getBoundingClientRect();
+        return { scrollTop: panel.scrollTop, maxScroll: panel.scrollHeight - panel.clientHeight, tabs, lastNoteHittable: note.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
+      });
+      assert(data.maxScroll > 0, `${section}: bank regression fixture must scroll at ${width}x${height}`);
+      if (fraction) assert(data.scrollTop > 0, `${section}: bank panel was not scrolled`);
+      assert.equal(data.tabs.length, 3);
+      for (const tab of data.tabs) {
+        assert(tab.width >= 44 && tab.height >= 44 && tab.clearOfHeader && tab.inPanel && tab.hittable, `${section}: blocked bank tab ${tab.section} at scroll ${fraction}, ${width}x${height}`);
+      }
+      if (fraction === 1) {
+        assert(data.lastNoteHittable, `${section}: final bank note hidden at ${width}x${height}`);
+        if ((width === 320 && height === 690) || (width === 390 && height === 844)) await shot(page, `bank-tabs-scrolled-${section}-${width}-${height}`);
+      }
+      report.bankTabChecks.push({ width, height, section, fraction, scrollTop: data.scrollTop, maxScroll: data.maxScroll, allTabsHittable: true, fullTargetsClearOfHeader: true, ...(fraction === 1 ? { finalNoteVisible: true } : {}) });
+    }
+    const next = section === 'summary' ? 'savings' : section === 'savings' ? 'loans' : 'summary';
+    // Tap in place after scrolling, without scrollIntoView moving the target first.
+    await tapElement(page, page.locator(`.bank-switch [data-section="${next}"]`));
+    assert.equal((await snapshot(page)).view.section, next);
+  }
+  await bankSection(page, 'summary');
+  await page.locator('#context').evaluate((panel) => { panel.scrollTop = 0; });
+  await page.clock.runFor(64);
+  const after = (await snapshot(page)).state;
+  for (const key of ['cash', 'debt', 'finance', 'day', 'dayRevenue', 'dayExpenses', 'totalRevenue', 'totalTrips', 'cars', 'zones', 'upgrades', 'ledger', 'tripHistory']) assert.deepEqual(after[key], before[key], `bank tab scrolling cannot mutate ${key}`);
+  assert(E.validate(after), 'bank tab regression preserves a valid save');
+}
 async function transfer(page, action, amount) { await button(page, 'bank-prepare', `[data-bank="${action}"]${amount === undefined ? '' : `[data-amount="${amount}"]`}`); }
 async function checkFinanceLayout(page, width, height, surface) {
   const data = await page.evaluate(() => {
@@ -380,37 +484,75 @@ async function checkFinanceLayout(page, width, height, surface) {
   return data;
 }
 async function checkNavigation(page, width, height) {
+  assert.equal(await page.locator('#rental-nav').isVisible(), false, 'dock starts collapsed');
+  assert.equal(await page.locator('#dock-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#rental-nav').getByRole('button').count(), 0, 'collapsed destinations are not exposed to accessibility');
+  assert.equal(await page.locator('#hud-next').count(), 0, 'no permanent hint/alert bar');
+  const before = (await snapshot(page)).state;
+  const activity = before.requests.length + before.cars.filter((c) => c.status === 'rented').length;
+  for (const id of ['dock-count', 'admin-count']) {
+    const badge = page.locator(`#${id}`);
+    assert.equal(await badge.textContent(), String(activity));
+    assert.equal(await badge.getAttribute('aria-hidden'), 'true', `${id} must not change its button name`);
+    assert.equal(await badge.evaluate((e) => e.hidden), activity === 0);
+  }
+  assert.equal(await page.locator('#dock-count').isVisible(), activity > 0);
+  await shot(page, `dock-collapsed-${width}-${height}`);
+  await button(page, 'dock-toggle');
+  assert.equal(await page.locator('#rental-nav').isVisible(), true);
+  assert.equal(await page.locator('#dock-toggle').getAttribute('aria-expanded'), 'true');
   const data = await page.evaluate(() => {
     const rect = (e) => e.getBoundingClientRect().toJSON(), hud = document.getElementById('hud'), nav = document.querySelector('.bottom-nav');
-    return { hud: rect(hud), nav: rect(nav), cash: document.getElementById('hud-cash').textContent, hudTextFits: ['hud-cash', 'hud-day', 'hud-clock'].every((id) => { const e = document.getElementById(id); return e.scrollWidth <= e.clientWidth + 1; }), buttons: [...nav.querySelectorAll('button')].map((b) => ({ text: b.textContent.trim(), rect: rect(b), font: parseFloat(getComputedStyle(b).fontSize), fits: b.scrollWidth <= b.clientWidth + 1, symbol: Boolean(document.querySelector(b.querySelector('use').getAttribute('href'))) })), hudButtons: [...hud.querySelectorAll('button')].map(rect) };
+    return { hud: rect(hud), nav: rect(nav), chips: [...hud.querySelector('.hud-bar').children].map(rect), toggle: rect(document.getElementById('dock-toggle')), cash: document.getElementById('hud-cash').textContent, hudTextFits: ['hud-cash', 'hud-day', 'hud-clock'].every((id) => { const e = document.getElementById(id); return e.scrollWidth <= e.clientWidth + 1; }), buttons: [...nav.querySelectorAll('button')].map((b) => ({ text: b.querySelector('span').textContent.trim(), name: b.getAttribute('aria-label'), rect: rect(b), font: parseFloat(getComputedStyle(b).fontSize), fits: b.scrollWidth <= b.clientWidth + 1, symbol: Boolean(document.querySelector(b.querySelector('use').getAttribute('href'))) })), hudButtons: [...hud.querySelectorAll('button')].map(rect) };
   });
   assert.equal(data.buttons.length, 5); assert(data.hud.top >= 0 && data.nav.bottom <= height);
   assert(data.hudTextFits, 'HUD cash/day/time clipping');
-  assert(data.hud.bottom - data.hud.top <= 110); assert(data.nav.height <= 70);
-  assert.deepEqual(data.buttons.map((b) => b.text), ['Admin', 'Bank', 'Armada', 'Perjalanan', 'Catatan']);
+  assert(data.hud.height <= 44); assert(data.nav.height <= 52);
+  assert.equal(data.chips.length, 3);
+  for (let i = 0; i < data.chips.length; i++) { const c = data.chips[i]; assert.equal(c.height, 44); if (i) assert(c.left >= data.chips[i - 1].right + 5, 'three separate HUD chips'); }
+  assert(data.toggle.width >= 44 && data.toggle.height >= 44 && data.toggle.right <= width && data.toggle.bottom <= height);
+  const labels = ['Admin', 'Bank', 'Armada', 'Perjalanan', 'Catatan'];
+  assert.deepEqual(data.buttons.map((b) => b.text), labels); assert.deepEqual(data.buttons.map((b) => b.name), labels);
+  for (const label of labels) assert.equal(await page.locator('#rental-nav').getByRole('button', { name: label, exact: true }).count(), 1, `accessible destination ${label}`);
+  assert.equal(await page.locator('#admin-count').isVisible(), activity > 0, 'Admin keeps its separate visual badge');
   for (const b of data.buttons) { assert(b.rect.width >= 44 && b.rect.height >= 44); assert(b.font >= 12 && b.fits && b.symbol, `nav text/icon ${b.text}`); }
   for (const r of data.hudButtons) assert(r.width >= 44 && r.height >= 44);
-  for (const kind of ['office', 'bank', 'fleet', 'journeys', 'ledger']) {
+  await checkLayout(page, width, height); await shot(page, `dock-expanded-${width}-${height}`);
+  for (const [index, kind] of ['office', 'bank', 'fleet', 'journeys', 'ledger'].entries()) {
     await navigate(page, kind); assert.equal((await snapshot(page)).view.kind, kind);
     assert.equal(await page.locator('.bottom-nav [aria-pressed="true"]').count(), 1);
     assert.equal(await page.locator('.bottom-nav [aria-pressed="true"]').getAttribute('data-destination'), kind);
+    assert.equal(await page.locator('.bottom-nav button > span:visible').count(), 1, 'only active destination has a visible label');
+    const label = page.locator('.bottom-nav [aria-pressed="true"] > span');
+    assert.equal(await label.textContent(), labels[index]);
+    const bounds = await label.boundingBox();
+    assert(bounds.x >= 0 && bounds.x + bounds.width <= width && bounds.y >= 0 && bounds.y + bounds.height <= height, `${labels[index]} active label clipped`);
     await navigate(page, kind); assert.equal((await snapshot(page)).view, null);
     assert.equal(await page.locator('#context').isVisible(), false);
+    assert.equal(await page.locator('.bottom-nav [aria-pressed="true"]').count(), 0);
   }
-  report.navigationChecks.push({ width, height, destinations: 5, repeatedTapCloses: true, singleSelectedState: true, minFont: 12, minTarget: 44, HUDHeight: data.hud.height, navHeight: data.nav.height });
+  await button(page, 'dock-toggle'); assert.equal(await page.locator('#rental-nav').isVisible(), false);
+  assert.equal(await page.locator('#dock-toggle').getAttribute('aria-expanded'), 'false');
+  await navigate(page, 'office'); assert.equal((await snapshot(page)).view.kind, 'office');
+  assert.equal(await page.locator('#dock-toggle').getAttribute('aria-expanded'), 'true', 'collapsed dock can reopen');
+  await button(page, 'close'); assert.equal((await snapshot(page)).view, null);
+  assert.equal(await page.locator('#rental-nav').isVisible(), false);
+  assert.equal(await page.locator('#dock-toggle').getAttribute('aria-expanded'), 'false', 'close restores world focus');
+  const after = (await snapshot(page)).state;
+  for (const key of ['cash', 'debt', 'finance', 'dayRevenue', 'dayExpenses', 'totalTrips', 'cars', 'zones', 'upgrades', 'ledger']) assert.deepEqual(after[key], before[key], `navigation cannot mutate ${key}`);
+  report.navigationChecks.push({ width, height, destinations: 5, labels, accessibleNamesClean: true, separateBadgeCount: activity, badgeVisible: activity > 0, startsCollapsed: true, expandCollapse: true, reopenAndClose: true, repeatedTapCloses: true, activeLabelOnly: true, singleSelectedState: true, minFont: 12, minTarget: 44, HUDHeight: data.hud.height, navHeight: data.nav.height });
 }
 async function checkGuidance(page, width, height) {
   const data = await page.evaluate(() => {
-    const hud = document.getElementById('hud-next'), coach = document.getElementById('coach');
-    const targets = [...document.querySelectorAll('.world-need.active-step')].map((e) => ({ kind: e.dataset.kind, id: e.dataset.id }));
-    return { label: document.getElementById('hud-task').textContent, coach: coach.textContent, coachHidden: coach.hidden, targetKind: hud.dataset.targetKind, targetId: hud.dataset.targetId, coachTargetKind: coach.dataset.targetKind, coachTargetId: coach.dataset.targetId, targets };
+    const coach = document.getElementById('coach');
+    const targets = [...document.querySelectorAll('.world-need.active-step:not([hidden])')].map((e) => ({ kind: e.dataset.kind, id: e.dataset.id }));
+    return { coach: coach.textContent, coachHidden: coach.hidden, accessibleOnly: coach.classList.contains('sr-only') && coach.getBoundingClientRect().width <= 1, targetKind: coach.dataset.targetKind, targetId: coach.dataset.targetId, targets };
   });
-  assert(data.label.length > 0 && data.coach.length > 0);
-  assert.equal(data.coachHidden, false, 'active lower hint should be visible on the world screen');
+  assert(data.coach.length > 0 && data.accessibleOnly, 'guidance is available to assistive tech without a permanent visual bar');
+  assert.equal(data.coachHidden, false);
   assert.equal(data.targets.length, 1, 'exactly one world target is marked for the current step');
   assert.deepEqual(data.targets[0], { kind: data.targetKind, id: data.targetId });
-  assert.deepEqual([data.coachTargetKind, data.coachTargetId], [data.targetKind, data.targetId]);
-  report.guidanceChecks.push({ width, height, sameStepSource: true, oneMarkedWorldTarget: true, target: data.targets[0] });
+  report.guidanceChecks.push({ width, height, accessibleGuidance: true, noPermanentHintBar: true, oneMarkedWorldTarget: true, target: data.targets[0] });
 }
 async function checkAdminProgress(page, width, height) {
   const data = await page.evaluate(() => {
@@ -435,24 +577,51 @@ async function checkBankConfirmation(page, width, height, expected) {
 }
 async function readFinanceByTouch(page, surface) {
   const cdp = await page.context().newCDPSession(page), seen = new Set();
-  let swipes = 0;
-  try {
-    for (; swipes < 35; swipes++) {
-      const view = await page.locator('#context').evaluate((panel) => {
-        const r = panel.getBoundingClientRect(), nodes = [...panel.querySelectorAll('h2, h3, p, dt, dd, button')], visible = [];
-        nodes.forEach((e, i) => { const b = e.getBoundingClientRect(); if (b.top >= r.top + 2 && b.bottom <= r.bottom - 2) visible.push(i); });
-        return { visible, count: nodes.length, bottom: panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2, x: r.x + r.width / 2, start: r.bottom - 35, end: r.top + Math.max(60, r.height * .45) };
+  let swipes = 0, rewindSwipes = 0, samples = 0;
+  async function sample() {
+    const view = await page.locator('#context').evaluate((panel) => {
+      const r = panel.getBoundingClientRect(), sticky = panel.querySelector('.bank-header, .context-head');
+      const readableTop = Math.max(r.top + 2, (sticky?.getBoundingClientRect().bottom ?? r.top) + 2);
+      const nodes = [...panel.querySelectorAll('h2, h3, p, dt, dd, button, .bank-balance > span, .bank-balance > strong')];
+      const visible = [], above = [];
+      nodes.forEach((element, index) => {
+        const b = element.getBoundingClientRect(), top = sticky?.contains(element) ? r.top + 2 : readableTop;
+        if (b.top < top && !sticky?.contains(element)) above.push(index);
+        if (b.top >= top && b.bottom <= r.bottom - 2 && element.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))) visible.push(index);
       });
-      view.visible.forEach((i) => seen.add(i));
-      if (view.bottom) { assert.equal(seen.size, view.count, `${surface}: unreached fields`); break; }
-      const points = (y) => [{ x: view.x, y, id: 1, radiusX: 2, radiusY: 2, force: 1 }];
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(view.start) });
-      for (let step = 1; step <= 8; step++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(view.start + (view.end - view.start) * step / 8) }); await page.waitForTimeout(35); }
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(120);
+      return { visible, above, fields: nodes.map((node) => node.textContent.trim().replace(/\s+/g, ' ')), count: nodes.length, scrollTop: panel.scrollTop, bottom: panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2, x: r.x + r.width / 2, top: readableTop, bottomEdge: r.bottom - 2 };
+    });
+    view.visible.forEach((index) => seen.add(index)); samples++;
+    return view;
+  }
+  async function swipe(view, rewind = false) {
+    // Overlapping steps stay within the genuinely readable area below the header.
+    const distance = Math.min(100, (view.bottomEdge - view.top) / 3);
+    assert(distance >= 24, `${surface}: insufficient readable area below sticky header`);
+    const start = rewind ? view.top + 30 : view.bottomEdge - 30, end = start + (rewind ? distance : -distance);
+    const points = (y) => [{ x: view.x, y, id: 1, radiusX: 2, radiusY: 2, force: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(start) });
+    for (let step = 1; step <= 8; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(start + (end - start) * step / 8) });
+      await page.waitForTimeout(35); await sample();
     }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(120);
+    return sample();
+  }
+  try {
+    let view = await sample();
+    const initialScrollTop = view.scrollTop, initiallyAboveReadableArea = view.above.map((index) => view.fields[index]);
+    // Earlier action checks can leave the sheet midway down. Rewind by touch,
+    // rather than skipping the unseen fields or resetting scrollTop in the test.
+    while (view.scrollTop > 1 && rewindSwipes < 35) { view = await swipe(view, true); rewindSwipes++; }
+    assert(view.scrollTop <= 1, `${surface}: touch rewind failed`);
+    while (!view.bottom && swipes < 60) { view = await swipe(view); swipes++; }
+    assert(view.bottom, `${surface}: touch scrolling failed`);
+    const missing = view.fields.filter((_, index) => !seen.has(index));
+    assert.equal(seen.size, view.count, `${surface}: unreached fields: ${JSON.stringify(missing)}`);
+    report.scrollChecks.push({ surface, touchSwipes: rewindSwipes + swipes, rewindSwipes, initialScrollTop, initiallyAboveReadableArea, samples, everyFieldReached: true, stickyOcclusionExcluded: true, centerHitTested: true, fields: seen.size, fieldLabels: view.fields });
   } finally { await cdp.detach(); }
-  assert(swipes < 35, `${surface}: touch scrolling failed`);
-  report.scrollChecks.push({ surface, touchSwipes: swipes, everyFieldReached: true, fields: seen.size });
 }
 
 async function canvasPoint(page, kind = null, id = null, avoid = null, edge = null) {
@@ -568,7 +737,53 @@ async function cameraQA(width, height) {
   await close(page);
 }
 
+async function fullCapacityQA(width, height) {
+  const fixture = E.createState(); fixture.cash = 18000000; fixture.totalTrips = 8;
+  fixture.zones = { wash: true, fuel: true, service: true, expansion: true, premium: true };
+  fixture.cars = Object.keys(E.MODELS).map((model, i) => E.createCar(model, i + 1)); fixture.nextCarId = 9;
+  fixture.requests = ['business', 'tourist', 'wedding', 'vip'].map((persona, i) => E.request(i + 4, persona));
+  fixture.requests[0].patience = 10; fixture.nextBookingId = 8; fixture.spawnIn = 60; fixture.tutorialDone = true;
+  assert(E.validate(fixture));
+  const page = await open(width, height, fixture, { staticClock: true });
+  await checkLayout(page, width, height);
+  const initial = await page.evaluate(() => {
+    const d = RodaApp.inspect(), slots = RodaWorldV3.layout.slots;
+    const people = [...document.querySelectorAll('.world-need[data-kind="customer"]')].map((e) => ({ id: Number(e.dataset.id), icon: e.querySelector('use').getAttribute('href'), expected: `#i-${RodaEngine.NEEDS[d.state.requests.find((r) => r.id === Number(e.dataset.id)).persona].icon}`, compact: e.classList.contains('compact'), urgent: e.classList.contains('urgent'), copy: getComputedStyle(e.querySelector('.need-copy')).display }));
+    const fleet = [...d.world.cars.values()].map((item, index) => {
+      const b = new THREE.Box3().setFromObject(item.model), corners = [];
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) corners.push(new THREE.Vector3(x, y, z).project(d.world.camera).toArray());
+      return { id: item.car.id, position: item.model.position.toArray(), home: [slots[index].x, 0, slots[index].z], corners };
+    });
+    return { people, fleet, visibleCarLabels: document.querySelectorAll('.world-need[data-kind="car"]:not([hidden])').length };
+  });
+  assert.equal(initial.fleet.length, 8); assert.equal(initial.people.length, 4);
+  assert.equal(initial.visibleCarLabels, 0, 'healthy idle cars do not add permanent text');
+  for (const car of initial.fleet) { assert.deepEqual(car.position, car.home); assert(car.corners.every(([x, y, z]) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1), `full fleet silhouette clipped: ${car.id}`); }
+  for (const person of initial.people) { assert.equal(person.icon, person.expected, 'need icon survives document/premium status'); assert.equal(person.compact, !person.urgent); assert.equal(person.copy === 'none', !person.urgent); }
+  await shot(page, `full-capacity-${width}-${height}`);
+  await button(page, 'dock-toggle'); await checkLayout(page, width, height); await shot(page, `full-capacity-dock-${width}-${height}`);
+  await need(page, 'customer', 5);
+  assert.equal(await page.locator('#rental-nav').isVisible(), false, 'world focus collapses dock');
+  assert.equal(await page.locator('.world-need[data-kind="customer"][data-id="5"]').evaluate((e) => getComputedStyle(e.querySelector('.need-copy')).display !== 'none'), true, 'selected need expands its short text');
+  await button(page, 'close');
+  for (const car of fixture.cars) {
+    const p = await canvasPoint(page, 'car', car.id); await page.touchscreen.tap(p.x, p.y); await page.clock.runFor(64);
+    assert.deepEqual((await snapshot(page)).view, { kind: 'car', id: car.id }); await button(page, 'close');
+  }
+  for (const customer of fixture.requests) { await need(page, 'customer', customer.id); assert.equal((await snapshot(page)).view.id, customer.id); await button(page, 'close'); }
+  for (const id of ['wash', 'fuel', 'service']) {
+    const p = await canvasPoint(page, 'zone', id); await page.touchscreen.tap(p.x, p.y); await page.clock.runFor(64);
+    assert.deepEqual((await snapshot(page)).view, { kind: 'zone', id }); await button(page, 'close');
+  }
+  report.fullCapacityChecks.push({ width, height, cars: 8, customers: 4, careZones: 3, allVehicleSilhouettesInView: true, allCarsAndZonesCanvasTapped: true, everyCustomerBadgeTapped: true, needIconsPreserved: true, selectedAndUrgentCopyVisible: true, healthyIdleLabelsHidden: true, expandedDockClear: true, worldFocusCollapsesDock: true });
+  await close(page);
+}
+
 try {
+  if (!focus || focus === 'layout') {
+    for (const [width, height] of [[320, 690], [360, 780], [390, 740], [390, 844], [430, 932]]) await fullCapacityQA(width, height);
+    scenario('full-capacity layout at all five sizes: eight visible/tappable cars, four need badges, three care zones, compact/urgent/selected copy and expanded-dock clearance');
+  }
   if (!focus || focus === 'camera') {
     for (const [width, height] of [[320, 690], [360, 780], [390, 844], [430, 932], [390, 740]]) await cameraQA(width, height);
     scenario('real touch camera: empty drag/tilt, bounded pinch, button and double-tap reset, car/customer/zone taps, cancellation, resize, no accidental selection or economic changes at all five portrait sizes');
@@ -580,7 +795,8 @@ try {
       await checkNavigation(bank, w, h); await checkLayout(bank, w, h); await checkGuidance(bank, w, h); await shot(bank, `hud-navigation-${w}-${h}`);
       await navigate(bank, 'office'); await checkAdminProgress(bank, w, h);
       if ((w === 320 && h === 690) || (w === 390 && h === 844)) await shot(bank, `admin-progress-${w}-${h}`);
-      await navigate(bank, 'bank'); await checkFinanceLayout(bank, w, h, 'bank-summary'); await shot(bank, `bank-summary-${w}-${h}`);
+      await navigate(bank, 'bank'); await checkBankTabsAfterScroll(bank, w, h);
+      await checkFinanceLayout(bank, w, h, 'bank-summary'); await shot(bank, `bank-summary-${w}-${h}`);
       await bankSection(bank, 'savings'); await checkFinanceLayout(bank, w, h, 'bank-savings-empty');
       assert.equal(await bank.locator('[data-bank="withdraw"]:enabled').count(), 0);
       const before = (await snapshot(bank)).state;
@@ -591,11 +807,14 @@ try {
       await shot(bank, `bank-confirm-${w}-${h}`); await button(bank, 'cancel-bank'); assert.equal((await snapshot(bank)).state.cash, before.cash); assert.deepEqual((await snapshot(bank)).state.finance, before.finance);
       await transfer(bank, 'deposit', 250000); await button(bank, 'confirm-bank');
       assert.equal((await snapshot(bank)).state.cash, 1000000); assert.equal((await snapshot(bank)).state.finance.savings, 250000);
-      assert.equal(await bank.locator('#hud-cash').innerText(), 'Rp1.000.000');
+      assert.equal(await bank.locator('#hud-cash').innerText(), 'Rp1 jt');
+      assert.match(await bank.locator('.hud-cash').getAttribute('aria-label'), /Rp1\.000\.000/, 'exact cash stays accessible');
+      await checkBankActionsAfterScroll(bank, w, h, 'savings');
       await transfer(bank, 'withdraw', 100000); await button(bank, 'confirm-bank');
       assert.equal((await snapshot(bank)).state.cash, 1100000); assert.equal((await snapshot(bank)).state.finance.savings, 150000);
       await checkFinanceLayout(bank, w, h, 'bank-savings-populated'); await shot(bank, `bank-savings-${w}-${h}`);
       await bankSection(bank, 'loans'); await checkFinanceLayout(bank, w, h, 'bank-loans');
+      await checkBankActionsAfterScroll(bank, w, h, 'loans');
       if (w === 320) { await readFinanceByTouch(bank, 'bank-loans-320'); await shot(bank, 'bank-loan-eligibility-320'); }
       assert.equal(await bank.locator('[data-bank="emergency"]').isDisabled(), true);
       for (const text of ['Tanpa bunga, biaya, atau jatuh tempo', '10%', 'Batas utang Rp1.500.000', 'Kas + simpanan harus di bawah']) assert((await bank.locator('#context').innerText()).includes(text), text);
@@ -622,7 +841,7 @@ try {
     const safe = await open(390, 844, null, { staticClock: true });
     const safeCDP = await safe.context().newCDPSession(safe);
     await safeCDP.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 24, bottom: 34, left: 0, right: 0 } }); await safe.clock.runFor(128);
-    const insets = await safe.evaluate(() => ({ hud: document.getElementById('hud').getBoundingClientRect().top, nav: innerHeight - document.querySelector('.bottom-nav').getBoundingClientRect().bottom }));
+    const insets = await safe.evaluate(() => ({ hud: document.getElementById('hud').getBoundingClientRect().top, nav: innerHeight - document.getElementById('dock-toggle').getBoundingClientRect().bottom }));
     assert(insets.hud >= 24 && insets.nav >= 34); await navigate(safe, 'bank'); await checkFinanceLayout(safe, 390, 844, 'safe-area-insets-24-34'); await shot(safe, 'bank-safe-area');
     await safeCDP.detach(); await close(safe);
     scenario('actual emulated 24px top and 34px bottom safe-area insets keep HUD, bank panel and navigation separated');
@@ -706,6 +925,7 @@ try {
     report.contractChecks.at(-1).confirmationReadable = true; report.contractChecks.at(-1).summaryNotObscured = true;
     await shot(page, `premium-confirmation-${w}-${h}`); await button(page, 'cancel-dispatch');
     assert.equal((await snapshot(page)).state.cash, 1250000); assert.equal((await snapshot(page)).paused, false);
+    await button(page, 'close'); await checkMatchingBody(page, w, h);
     await close(page);
   }
   scenario('fullscreen portrait, 12px icon + text needs, 44px tap targets, compact HUD/navigation without scroll or need overlap at five mobile sizes');
@@ -753,9 +973,10 @@ try {
   await shot(page, 'customer-selected');
   await bodyTap(page, 1);
   await page.waitForFunction(() => RodaApp.inspect().state.cars[0].status === 'rented');
-  await shot(page, 'car-departing');
-  await page.waitForFunction(() => !RodaApp.inspect().world.cars.get(1).model.visible, null, { timeout: 15000 });
+  // Check the pre-return balance before a slow software-WebGL capture can settle the trip.
   assert.equal((await snapshot(page)).state.cash, 1250000);
+  await page.waitForFunction(() => !RodaApp.inspect().world.cars.get(1).model.visible, null, { timeout: 15000 });
+  await shot(page, 'car-departing');
   await page.waitForFunction(() => RodaApp.inspect().state.cars[0].needsInspection, null, { timeout: 30000 });
   assert.equal((await snapshot(page)).state.cash, 1435000);
   await page.waitForFunction(() => { const c = RodaApp.inspect().world.cars.get(1); return c.model.visible && !c.path; }, null, { timeout: 15000 });
@@ -792,8 +1013,8 @@ try {
   advanced.requests = ['business', 'tourist', 'wedding', 'vip'].map((persona, i) => E.request(i + 4, persona)); advanced.nextBookingId = 8; advanced.spawnIn = 60; advanced.tutorialDone = true;
   const fleet = await open(390, 844, advanced, { staticClock: true }); await checkLayout(fleet, 390, 844); await shot(fleet, 'all-eight-models');
   assert.equal(await fleet.locator('[data-kind="car"]').count(), 8);
-  for (const r of advanced.requests) assert(await fleet.locator(`[data-role="${r.persona}"] use`).getAttribute('href'));
-  await need(fleet, 'customer', 6); await button(fleet, 'review'); await need(fleet, 'car', 1);
+  for (const r of advanced.requests) assert.equal(await fleet.locator(`.world-need[data-role="${r.persona}"] .need-face > .icon:not(.need-status) use`).getAttribute('href'), `#i-${E.NEEDS[r.persona].icon}`);
+  await need(fleet, 'customer', 6); await button(fleet, 'review'); await bodyTap(fleet, 1);
   assert.match(await fleet.locator('#context').innerText(), /Butuh kelas lebih nyaman/);
   await button(fleet, 'close'); await need(fleet, 'customer', 7); await button(fleet, 'review'); await bodyTap(fleet, 8);
   assert.equal((await snapshot(fleet)).state.cars[7].status, 'rented');

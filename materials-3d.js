@@ -30,10 +30,10 @@
     const tileMap = texture(256, (x, y) => {
       const a = x % 64, b = y % 64, cell = (Math.floor(x / 64) + Math.floor(y / 64)) % 3;
       const edge = Math.min(a, b, 63 - a, 63 - b);
-      const value = edge < 2 ? -26 : edge < 4 ? 8 : cell * 2;
+      const value = edge < 1 ? -9 : edge < 2 ? 3 : cell * 1.5;
       return [143 + value, 201 + value, 218 + value];
-    }, { color: true, repeat: [2.6, 4.2] });
-    const tileHeight = texture(256, (x, y) => { const edge = Math.min(x % 64, y % 64, 63 - x % 64, 63 - y % 64); const v = edge < 1 ? 110 : edge < 3 ? 132 : 128; return [v, v, v]; }, { repeat: [2.6, 4.2] });
+    }, { color: true, repeat: [1.8, 2.8] });
+    const tileHeight = texture(256, (x, y) => { const edge = Math.min(x % 64, y % 64, 63 - x % 64, 63 - y % 64); const v = edge < 1 ? 120 : 128; return [v, v, v]; }, { repeat: [1.8, 2.8] });
     const fine = texture(128, (x, y, n) => { const v = 232 + n % 18; return [v, v, v]; }, { repeat: [5, 8] });
     const asphaltMap = texture(128, (x, y, n) => { const v = (n / 255 - .5) * 5; return [113 + v, 144 + v, 150 + v]; }, { color: true, repeat: [16, 18] });
     const roofMap = texture(128, (x) => { const v = x % 16 < 2 ? 188 : 230; return [v, v, v]; }, { repeat: [5, 1] });

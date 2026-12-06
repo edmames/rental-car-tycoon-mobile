@@ -14,9 +14,10 @@ function harness(t) {
   let nextFrame = 1, now = 0, paused = false, graphicsLost = false, observer;
   const canvas = new EventTarget(); canvas.clientWidth = 390; canvas.clientHeight = 844;
   const document = new EventTarget(); document.hidden = false;
+  document.querySelectorAll = () => [];
   document.createElement = (type) => type === 'canvas' ? { getContext: () => ({ fillRect() {}, strokeRect() {}, fillText() {} }) } : {
     firstElementChild: { offsetHeight: 28, style: { setProperty() {} } }, offsetWidth: 100,
-    dataset: {}, classList: { toggle() {} }, style: { setProperty() {} },
+    dataset: {}, classList: { toggle() {}, contains() { return false; } }, style: { setProperty() {} },
     querySelector: () => ({ setAttribute() {} }), addEventListener() {}, setAttribute() {}, remove() {}
   };
   const reduced = new EventTarget(); reduced.matches = true;

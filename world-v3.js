@@ -5,9 +5,14 @@
   else root.RodaWorldV3 = factory(root.THREE, root.RodaVehicle3D, root.RodaCharacter3D, root.RodaCharacters, root.RodaEngine, root.RodaCameraControls, root.RodaMaterials3D, root.RodaWorldProps, root.RodaMotion);
 })(globalThis, function worldFactory(THREE, vehicles, characters, catalog, E, cameraTools, materialTools, propTools, M) {
   const { box, mesh, bar, material, batch } = vehicles;
-  const slots = Array.from({ length: 8 }, (_, i) => Object.freeze({ x: [-6.4, 0, 6.4][i % 3], z: 1.5 + Math.floor(i / 3) * 7.6, angle: 0 }));
-  const spots = [{ x: -2.2, z: -6.8 }, { x: -5.9, z: -.4 }, { x: -7, z: -10.4 }, { x: .8, z: -3.2 }];
-  const zones = { wash: { x: 6.8, z: -15, label: 'CUCI' }, fuel: { x: 7, z: -21.5, label: 'BBM' }, service: { x: 6.8, z: -6.7, label: 'BENGKEL' } };
+  // Two inward-facing parking banks leave a real central drive lane, not empty rows.
+  // Presentation coordinates only: save slots, capacity and all business rules stay in the engine.
+  const carScale = 1.45, actorScale = 1.9;
+  const slots = Array.from({ length: 8 }, (_, i) => Object.freeze({ x: i % 2 ? 9.2 : -9.2, z: 3 + Math.floor(i / 2) * 5.1, angle: i % 2 ? -Math.PI / 2 : Math.PI / 2 }));
+  const spots = [{ x: -8, z: -9.6 }, { x: -2.2, z: -3.8 }, { x: -8, z: -3.8 }, { x: -2.2, z: -9.6 }];
+  const zones = { wash: { x: 8.8, z: -13, angle: Math.PI / 2, label: 'CUCI' }, fuel: { x: 8.8, z: -21, angle: Math.PI / 2, label: 'BBM' }, service: { x: 8.8, z: -5, angle: Math.PI / 2, label: 'BENGKEL' } };
+  const expansionPoint = Object.freeze({ x: -9.2, z: 18.3 });
+  const perimeter = 18.5, road = 27;
   const paints = { Brio: '#ddbd3d', Calya: '#ced7d4', Sigra: '#b85443', Avanza: '#eeeedd', Innova: '#8aaba0', Fortuner: '#444f50', Pajero: '#e7e7d8', BMW: '#376b82' };
   const v = (p) => new THREE.Vector3(p.x ?? p[0], p.y ?? p[1] ?? 0, p.z ?? p[2]);
   const ease = (t) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
@@ -17,27 +22,37 @@
     return new THREE.CatmullRomCurve3(list, false, 'centripetal');
   }
   function journey(start, home, destination) {
-    const aisle = home.z + 3.3;
-    if (destination === 'out') return { points: [start, [home.x, 0, aisle], [11.6, 0, aisle], [11.6, 0, 23.7], [26, 0, 23.7]], reverse: false };
+    const outside = Math.abs(start.x) > 18;
+    const bay = Object.values(zones).find((p) => Math.hypot(start.x - p.x, start.z - p.z) < .3);
+    // Home departures go straight into the middle before turning. Bay traffic uses
+    // the perimeter, so it never cuts across parked cars or the waiting room.
+    const exit = outside ? [start, [21, 0, road]] : bay
+      ? [start, [start.x + 4.7, 0, start.z], [perimeter - 1, 0, start.z], [perimeter, 0, start.z + 1], [perimeter, 0, road - 3], [perimeter, 0, road]]
+      : [start, [home.x * .45, 0, home.z], [Math.sign(home.x) * .25, 0, home.z], [0, 0, home.z + .7], [0, 0, road - 3], [0, 0, road]];
+    if (destination === 'out') return { points: [...exit, [21, 0, road], [30, 0, road]], reverse: false, angle: Math.PI / 2 };
     const target = destination === 'home' ? home : zones[destination.slice(4)];
-    const targetAisle = target.z + 3.3;
-    const points = Math.abs(start.x) > 14
-      ? [start, [11.6, 0, 23.7], [11.6, 0, targetAisle], [target.x - 1.6, 0, targetAisle]]
-      : [start, [start.x, 0, start.z + 3.1], [11.6, 0, start.z + 3.1], [11.6, 0, targetAisle], [target.x - 1.6, 0, targetAisle]];
-    return { points, park: [target.x, 0, target.z], reverse: true };
+    let points;
+    if (destination === 'home') points = [...exit, [0, 0, road], [0, 0, road - 3], [0, 0, home.z + 2], [0, 0, home.z]];
+    else points = [...exit, [perimeter, 0, road], [perimeter, 0, road - 3], [perimeter, 0, target.z]];
+    return { points, park: [target.x, 0, target.z], angle: target.angle, reverse: true };
   }
   function fitCamera(camera, width, height, view = cameraTools.defaults) {
     // The lot continues to the viewport edges, rather than shrinking into a desktop diorama.
     const radius = Math.hypot(3.2, 58, 38.5), flat = Math.cos(view.tilt) * radius;
-    camera.position.set(Math.sin(view.azimuth) * flat, Math.sin(view.tilt) * radius, Math.cos(view.azimuth) * flat - .5);
-    camera.lookAt(0, 0, -.5); camera.updateMatrixWorld(true);
+    camera.position.set(Math.sin(view.azimuth) * flat, Math.sin(view.tilt) * radius, Math.cos(view.azimuth) * flat + 1.8);
+    camera.lookAt(0, 0, 1.8); camera.updateMatrixWorld(true);
     const aspect = width / height;
     // Zoom is subordinate to a readability envelope: all eight spaces, queue and
     // work bays remain recoverable, with no pan or camera/ground collision path.
-    let viewWidth = Math.max(23.7, 47 * aspect) / view.zoom;
+    let viewWidth = Math.max(27.6, 48 * aspect) / view.zoom;
     for (const p of [...slots, ...spots, ...Object.values(zones)]) {
       const q = new THREE.Vector3(p.x, 2.2, p.z).applyMatrix4(camera.matrixWorldInverse);
       viewWidth = Math.max(viewWidth, Math.abs(q.x) * 2 / .88, Math.abs(q.y) * 2 * aspect / .76);
+    }
+    // Include the enlarged fleet's silhouette at every orbit limit, not just slot centers.
+    for (const p of slots) for (const dx of [-4.2, 4.2]) for (const dz of [-1.95, 1.95]) {
+      const q = new THREE.Vector3(p.x + dx, 1, p.z + dz).applyMatrix4(camera.matrixWorldInverse);
+      viewWidth = Math.max(viewWidth, Math.abs(q.x) * 2 / .98);
     }
     const viewHeight = viewWidth / aspect;
     camera.left = -viewWidth / 2; camera.right = viewWidth / 2;
@@ -50,24 +65,23 @@
     const m = surfaces || { ...propTools.fallback(), tile: material('#a4d3e0'), asphalt: material('#819ca0'), paving: material('#c9dace'), plaster: material('#b6dce1'), roof: material('#d9b891') };
     const blue = m.wallTrim, pale = m.plaster, cream = m.wood, coral = m.upholstery, white = m.marking, steel = m.metal;
     box(ground, [60, .3, 90], [0, -.22, 0], m.paving);
-    box(ground, [21.4, .035, 22], [0, -.045, 10.6], m.asphalt);
-    box(ground, [4, .035, 46], [11.7, -.045, -.8], m.asphalt);
-    box(ground, [14.35, .045, 23.5], [-3.5, -.037, -12], m.tile);
-    box(ground, [60, .04, 4], [0, -.02, 24], m.asphalt);
-    for (let x = -28; x < 30; x += 5) box(ground, [2.7, .012, .08], [x, .007, 24], white);
-    for (let x = -14; x < 15; x += 1.3) box(ground, [1.24, .18, .38], [x, .035, 21.9], Math.round(x / 1.3) % 2 ? pale : blue);
-    // A driveable gate, not a curb across the vehicle route.
-    box(ground, [4, .2, .7], [11.5, -.12, 21.9], m.asphalt);
-    // Painted entry/exit lane, kept clear of the existing driving path.
-    for (const z of [4.7, 12.3]) {
-      box(ground, [.09, .012, 1.8], [11.7, .006, z], white);
-      for (const side of [-1, 1]) { const line = box(ground, [.08, .012, .65], [11.7 + side * .22, .006, z + .61], white); line.rotation.y = side * -.75; }
+    box(ground, [27, .18, 21.8], [0, -.12, 10.9], m.asphalt);
+    box(ground, [4.5, .035, 50], [perimeter, -.045, 2], m.asphalt);
+    box(ground, [13.4, .16, 22], [-4.5, -.08, -11.4], m.tile);
+    box(ground, [9.3, .045, 21.8], [0, .005, 10.9], m.paving);
+    box(ground, [70, .04, 6], [0, -.02, road], m.asphalt);
+    for (let x = -28; x < 30; x += 5) box(ground, [2.7, .012, .08], [x, .007, road], white);
+    // Curb islands flank an open gate; no raised geometry crosses either drive lane.
+    for (const x of [-9, 9]) box(ground, [7.2, .2, 1.1], [x, .015, 22], pale);
+    for (const z of [4.8, 14.6]) {
+      box(ground, [.1, .012, 1.7], [0, .035, z], white);
+      for (const side of [-1, 1]) { const line = box(ground, [.1, .012, .65], [side * .22, .035, z + .6], white); line.rotation.y = side * -.75; }
     }
     for (let i = 0; i < slots.length; i++) {
       const p = slots[i];
-      for (const side of [-1, 1]) box(ground, [.065, .014, 5.9], [p.x + side * 2.35, .005, p.z], white);
-      box(ground, [4.75, .014, .065], [p.x, .005, p.z - 2.95], white);
-      for (const dx of [-.6, .6]) box(ground, [.43, .12, .16], [p.x + dx, .06, p.z - 2.5], blue);
+      for (const side of [-1, 1]) box(ground, [8.6, .014, .045], [p.x, -.014, p.z + side * 2.05], white);
+      box(ground, [.045, .014, 4.1], [p.x + Math.sign(p.x) * 4.3, -.014, p.z], white);
+      for (const dz of [-.6, .6]) box(ground, [.16, .12, .43], [p.x + Math.sign(p.x) * 4.2, .04, p.z + dz], blue);
     }
     // Open-roof office, counter and waiting area match the approved V3 composition.
     box(structure, [21, 2.6, .25], [-.2, 1.3, -23.8], pale);
@@ -78,16 +92,15 @@
     box(structure, [21.7, .1, .12], [-.2, 2.84, -23.4], cream);
     box(structure, [3.2, 1.1, .04], [.6, 1.7, -23.64], m.glass);
     for (const x of [-1.03, .6, 2.23]) box(structure, [.07, 1.2, .065], [x, 1.7, -23.6], blue);
-    box(structure, [.18, .5, 23], [-10.7, .25, -12.5], blue);
-    box(structure, [.18, 1.15, 20], [3.8, .575, -13.5], blue);
-    box(structure, [.28, .08, 20], [3.8, 1.2, -13.5], pale);
-    box(structure, [.18, .7, 23], [10.7, .35, -12.5], blue);
-    box(structure, [8.8, .85, 1.2], [-2, .45, -10.3], coral);
-    box(structure, [9.2, .18, 1.45], [-2, .94, -10.3], cream);
-    box(structure, [1.3, .58, .08], [-2.6, 1.3, -10.5], steel);
-    box(structure, [1.1, .43, .09], [-2.6, 1.3, -10.43], m.glass);
-    box(structure, [.16, .2, .15], [-2.6, 1, -10.5], steel);
-    box(structure, [.7, .03, .4], [-.3, 1.045, -10.1], material('#e3c86e'));
+    box(structure, [.22, .7, 23], [-11.2, .35, -12.1], blue);
+    box(structure, [.22, .75, 22], [2.5, .375, -12.5], blue);
+    box(structure, [.32, .08, 22], [2.5, .79, -12.5], pale);
+    box(structure, [10, .85, 1.2], [-4.3, .45, -13.4], coral);
+    box(structure, [10.3, .18, 1.55], [-4.3, .94, -13.4], cream);
+    box(structure, [1.3, .58, .08], [-4.5, 1.3, -13.6], steel);
+    box(structure, [1.1, .43, .09], [-4.5, 1.3, -13.53], m.glass);
+    box(structure, [.16, .2, .15], [-4.5, 1, -13.6], steel);
+    box(structure, [.7, .03, .4], [-2.5, 1.045, -13.2], white);
     box(structure, [4, .7, 1.7], [-6.7, .4, -19.5], cream);
     box(structure, [4, .72, .34], [-6.7, .9, -20.2], coral);
     for (let i = 0; i < 3; i++) box(structure, [1.05, .23, 1.13], [-7.9 + i * 1.2, .85, -19.45], coral);
@@ -102,33 +115,33 @@
     const facilities = new Map();
     for (const [name, z] of Object.entries(zones)) {
       const group = new THREE.Group(); group.position.set(z.x, 0, z.z); root.add(group);
-      box(group, [5.2, .035, name === 'fuel' ? 3 : 6.1], [0, -.002, 0], name === 'wash' ? m.tile : m.paving);
+      box(group, [8.9, .08, 5.8], [0, -.015, 0], name === 'wash' ? m.tile : m.paving);
       if (name === 'fuel') {
-        box(group, [.85, 1.25, .65], [1.25, .64, -.1], cream);
-        box(group, [.9, .32, .68], [1.25, 1.43, -.1], coral);
-        box(group, [.6, .4, .025], [1.25, 1.01, .24], steel);
-        mesh(group, new THREE.TorusGeometry(.36, .035, 5, 14, Math.PI * 1.6), m.rubber || steel, 1.9, .75, .1);
+        box(group, [.85, 1.25, .65], [0, .64, -2.6], cream);
+        box(group, [.9, .32, .68], [0, 1.43, -2.6], coral);
+        box(group, [.6, .4, .025], [0, 1.01, -2.25], steel);
+        mesh(group, new THREE.TorusGeometry(.36, .035, 5, 14, Math.PI * 1.6), m.rubber || steel, .65, .75, -2.45);
       } else {
-        box(group, [5.1, .95, .75], [0, .5, -3.2], pale);
-        for (const x of [-1.65, 0, 1.65]) box(group, [1.55, .7, .025], [x, .9, -2.8], name === 'wash' ? blue : cream);
+        box(group, [.4, .95, 5.5], [-4.65, .5, 0], pale);
+        for (const z of [-1.8, 0, 1.8]) box(group, [.025, .7, 1.7], [-4.43, .9, z], name === 'wash' ? blue : cream);
         if (name === 'wash') {
-          for (let x = -2; x <= 2; x += .25) box(group, [.08, .018, .4], [x, .03, 2.8], steel);
-          box(group, [.8, .9, .8], [2, .46, 1], blue);
+          for (let x = -3.5; x <= 3.5; x += .5) box(group, [.08, .018, .4], [x, .03, 2.65], steel);
+          box(group, [.8, .9, .8], [1.5, .46, -2.7], blue);
           const hose = new THREE.TorusGeometry(.48, .035, 5, 16);
-          mesh(group, hose, steel, 2.3, .5, -.5).rotation.x = -Math.PI / 2;
+          mesh(group, hose, steel, 2.6, .5, -2.7).rotation.x = -Math.PI / 2;
         } else {
-          box(group, [1.4, .85, .7], [1.6, .43, 1.3], coral);
-          for (let y = .2; y <= .7; y += .2) box(group, [1.2, .04, .025], [1.6, y, 1.67], cream);
-          for (const x of [-.65, .65]) box(group, [.3, .08, 3.8], [x, .07, 0], steel);
-          for (let i = 0; i < 3; i++) mesh(group, new THREE.CylinderGeometry(.36, .36, .23, 16), m.rubber || steel, 2, .14 + i * .23, 2.4);
+          box(group, [1.4, .85, .7], [1.6, .43, -2.7], coral);
+          for (let y = .2; y <= .7; y += .2) box(group, [1.2, .04, .025], [1.6, y, -2.33], cream);
+          for (const z of [-.65, .65]) box(group, [6.4, .08, .3], [0, .07, z], steel);
+          for (let i = 0; i < 3; i++) mesh(group, new THREE.CylinderGeometry(.36, .36, .23, 16), m.rubber || steel, -2, .14 + i * .23, -2.6);
         }
       }
-      sign?.(group, z.label, [0, .04, name === 'fuel' ? 1.3 : -2.2], name === 'fuel' ? 1.7 : 2.8, .45, '#476d76', name === 'fuel' ? '#d2e7e5' : '#b8dedf', true);
+      sign?.(group, z.label, [0, .04, 2.5], 2.8, .45, '#476d76', '#b8dedf', true);
       batch(group);
       const lock = new THREE.Group(); group.add(lock);
       if (name === 'service') {
-        for (const x of [-2.2, 2.2]) bar(lock, [x, 0, 2.9], [x, .8, 2.9], .04, coral);
-        bar(lock, [-2.2, .7, 2.9], [2.2, .7, 2.9], .05, coral);
+        for (const z of [-2.4, 2.4]) bar(lock, [4.3, 0, z], [4.3, .8, z], .04, coral);
+        bar(lock, [4.3, .7, -2.4], [4.3, .7, 2.4], .05, coral);
       }
       facilities.set(name, { group, lock });
     }
@@ -171,7 +184,7 @@
     const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
     const invisible = new THREE.MeshBasicMaterial({ visible: false });
     const zoneHits = Object.entries(zones).map(([id, z]) => {
-      const h = mesh(scene, new THREE.BoxGeometry(5.2, 1, id === 'fuel' ? 3.2 : 6), invisible, z.x, .5, z.z); h.userData.target = { kind: 'zone', id }; return h;
+      const h = mesh(scene, new THREE.BoxGeometry(8.9, 1, 5.8), invisible, z.x, .5, z.z); h.userData.target = { kind: 'zone', id }; return h;
     });
     function free(model) {
       scene.remove(model);
@@ -182,16 +195,17 @@
       if (tags.has(key)) return tags.get(key);
       const element = document.createElement('button'); element.type = 'button'; element.className = `world-need ${className}`;
       element.dataset.kind = target.kind; element.dataset.id = target.id;
-      element.innerHTML = '<span class="need-face"><svg class="icon" aria-hidden="true"><use/></svg><span></span></span>';
+      element.innerHTML = '<span class="need-face"><svg class="icon" aria-hidden="true"><use/></svg><span class="need-copy"></span><svg class="icon need-status" aria-hidden="true" hidden><use href="#i-document"/></svg></span>';
       element.addEventListener('click', (event) => { event.stopPropagation(); if (!isPaused()) onPick(target); });
       overlay.append(element);
-      const item = { element, face: element.firstElementChild, use: element.querySelector('use'), label: element.querySelector('.need-face > span'), text: '', symbol: '', born: time, phase: tags.size * 1.7 };
+      const item = { element, face: element.firstElementChild, use: element.querySelector('use'), label: element.querySelector('.need-copy'), status: element.querySelector('.need-status'), text: '', symbol: '', born: time, phase: tags.size * 1.7 };
       tags.set(key, item); return item;
     }
-    function setTag(item, symbol, text, point, selected = false) {
+    function setTag(item, symbol, text, point, selected = false, expanded = selected) {
       if (item.text !== text) { item.label.textContent = text; item.text = text; }
       if (item.symbol !== symbol) { item.use.setAttribute('href', `#i-${symbol}`); item.symbol = symbol; }
       item.element.classList.toggle('selected', selected); item.element.setAttribute('aria-pressed', String(selected));
+      item.element.classList.toggle('compact', !expanded);
       item.element.setAttribute('aria-label', text); item.point = point; item.element.hidden = false;
     }
     function removeTag(key) { tags.get(key)?.element.remove(); tags.delete(key); }
@@ -199,7 +213,7 @@
       const model = characters.build(design, id);
       // Chibi heads and stout bodies, with separate articulated arms and legs.
       function chibi(person) { person.userData.head.scale.setScalar(1.45); for (const c of person.userData.companions) chibi(c); }
-      chibi(model); model.scale.multiplyScalar(1.65); model.position.copy(v(point)); model.userData.target = target; scene.add(model);
+      chibi(model); model.scale.multiplyScalar(actorScale); model.position.copy(v(point)); model.userData.target = target; scene.add(model);
       const h = mesh(model, new THREE.BoxGeometry(design.companions.length ? 1.8 : 1, 2, 1), invisible, 0, 1, 0); h.castShadow = false;
       return { model, design, goal: v(point), motion: M.createWalker(model.position.x, model.position.z), turn: 0, exiting: false, boarded: null, arrivalAt: null, scale: model.scale.x };
     }
@@ -224,12 +238,12 @@
       for (const [index, car] of s.cars.entries()) {
         let item = cars.get(car.id);
         if (!item) {
-          const model = vehicles.build({ ...car, paint: paints[car.model] }, surfaces); model.scale.setScalar(1.25); model.userData.target = { kind: 'car', id: car.id };
-          const home = slots[index]; model.position.copy(v(home)); scene.add(model);
+          const model = vehicles.build({ ...car, paint: paints[car.model] }, surfaces); model.scale.setScalar(carScale); model.userData.target = { kind: 'car', id: car.id };
+          const home = slots[index]; model.position.copy(v(home)); model.rotation.y = home.angle; scene.add(model);
           item = { model, home, goal: started ? 'new' : desired(car), path: null, car, speed: 0, acceleration: 0, turn: 0, settledAt: -100, point: new THREE.Vector3(), tangent: new THREE.Vector3(), ahead: new THREE.Vector3() };
           if (!started && item.goal === 'out') model.visible = false;
-          if (!started && item.goal.startsWith('bay:')) model.position.copy(v(zones[car.care.action]));
-          if (started) { model.position.set(26, 0, 23.7); model.rotation.y = -Math.PI / 2; }
+          if (!started && item.goal.startsWith('bay:')) { model.position.copy(v(zones[car.care.action])); model.rotation.y = zones[car.care.action].angle; }
+          if (started) { model.position.set(30, 0, road); model.rotation.y = -Math.PI / 2; }
           cars.set(car.id, item);
         }
         item.car = car; item.want = desired(car);
@@ -239,10 +253,10 @@
         for (const person of customers.values()) if (person.boarded === car.id) { boarding = true; break; }
         if (!item.path && item.goal !== item.want && !activeDrive && !isPaused() && !(item.want === 'out' && boarding)) {
           if (item.want === 'out' && item.goal === 'out') continue;
-          if (!item.model.visible) { item.model.visible = true; item.model.position.set(26, 0, 23.7); item.model.rotation.y = -Math.PI / 2; }
+          if (!item.model.visible) { item.model.visible = true; item.model.position.set(30, 0, road); item.model.rotation.y = -Math.PI / 2; }
           const j = journey(item.model.position.clone(), item.home, item.want);
           const route = curve(j.points);
-          item.path = { curve: route, length: route.getLength(), travel: 0, park: j.park, goal: item.want, phase: 'drive' };
+          item.path = { curve: route, length: route.getLength(), travel: 0, park: j.park, angle: j.angle, goal: item.want, phase: 'drive' };
           item.speed = 0;
           activeDrive = item;
         }
@@ -254,7 +268,7 @@
             const u = Math.min(1, p.travel / p.length);
             p.curve.getTangentAt(u, item.tangent); p.curve.getTangentAt(Math.min(1, u + .07), item.ahead);
             const bend = M.angleDelta(Math.atan2(item.tangent.x, item.tangent.z), Math.atan2(item.ahead.x, item.ahead.z));
-            if (reduced.matches) { item.model.position.copy(v(p.park || p.curve.getPointAt(1))); item.model.rotation.y = p.goal === 'out' ? Math.PI / 2 : 0; p.phase = 'settle'; }
+            if (reduced.matches) { item.model.position.copy(v(p.park || p.curve.getPointAt(1))); item.model.rotation.y = p.angle; p.phase = 'settle'; }
             else if (p.phase !== 'settle') {
               p.travel += M.drive(item, p.length - p.travel, step, p.phase === 'park' ? 6.5 : Math.max(9, p.length), bend);
               p.curve.getPointAt(Math.min(1, p.travel / p.length), item.point);
@@ -263,16 +277,16 @@
               p.curve.getTangentAt(Math.min(1, p.travel / p.length), item.tangent);
               const yaw = Math.atan2(item.tangent.x, item.tangent.z) + (p.phase === 'park' ? Math.PI : 0);
               item.model.rotation.y = M.dampAngle(previousYaw, yaw, 16, step);
-            } else { item.speed = item.acceleration = 0; item.model.rotation.y = M.dampAngle(previousYaw, 0, 14, step); }
+            } else { item.speed = item.acceleration = 0; item.model.rotation.y = M.dampAngle(previousYaw, p.angle, 14, step); }
             item.turn = M.angleDelta(previousYaw, item.model.rotation.y) / step;
             if (p.travel >= p.length && p.phase !== 'settle') {
               if (p.park && p.phase === 'drive') {
-                const [x, , z] = p.park;
-                p.curve = curve([item.model.position.clone(), [x - .1, 0, z + 3.15], [x, 0, z + 1.4], p.park]);
+                const [x, , z] = p.park, lead = 1.4;
+                p.curve = curve([item.model.position.clone(), [x + Math.sin(p.angle) * lead, 0, z + Math.cos(p.angle) * lead], p.park]);
                 p.length = p.curve.getLength(); p.travel = 0; p.phase = 'park'; item.speed = 0;
               } else p.phase = 'settle';
             }
-            if (p.phase === 'settle' && (p.goal === 'out' || reduced.matches || Math.abs(M.angleDelta(item.model.rotation.y, 0)) < .003)) {
+            if (p.phase === 'settle' && (p.goal === 'out' || reduced.matches || Math.abs(M.angleDelta(item.model.rotation.y, p.angle)) < .003)) {
               item.goal = p.goal; item.path = null; activeDrive = null; item.speed = item.acceleration = item.turn = 0; item.settledAt = time;
               if (item.goal === 'out') item.model.visible = false;
             }
@@ -286,12 +300,13 @@
         item.model.userData.selection.material.color.set(selection.carId === car.id ? '#b6532e' : '#e7b447');
         const label = tag(`car-${car.id}`, { kind: 'car', id: car.id }, 'car-need');
         const symbol = car.needsInspection ? 'inspect' : car.status === 'care' ? E.CARE[car.care.action].icon : 'car';
-        const copy = car.needsInspection ? `${car.model} · periksa` : car.status === 'care' ? `${car.model} · ${car.care.phase === 'queued' ? 'antre' : E.CARE[car.care.action].label}` : car.model;
-        setTag(label, symbol, copy, [item.model.position.x, .1, item.model.position.z + 2.7], selection.carId === car.id);
-        label.element.hidden = !item.model.visible || Boolean(item.path) || car.status === 'rented';
+        const copy = car.needsInspection ? `Periksa ${car.model}` : car.status === 'care' ? `${car.model} · ${car.care.phase === 'queued' ? 'antre' : E.CARE[car.care.action].label}` : car.model;
+        const active = worldTarget?.kind === 'car' && String(worldTarget.id) === String(car.id), selected = selection.carId === car.id;
+        setTag(label, symbol, copy, [item.model.position.x, 1.3, item.model.position.z], selected, selected || active);
+        label.element.hidden = !item.model.visible || Boolean(item.path) || car.status === 'rented' || !(selected || active || match || car.needsInspection || !E.ready(car));
         label.element.classList.toggle('attention', car.needsInspection || (!E.ready(car) && car.status === 'idle'));
         label.element.classList.toggle('match', Boolean(match));
-        label.element.classList.toggle('active-step', worldTarget?.kind === 'car' && String(worldTarget.id) === String(car.id));
+        label.element.classList.toggle('active-step', active);
       }
     }
     function syncActors(s, dt, worldTarget) {
@@ -304,17 +319,20 @@
         poseActor(item, { patience: request.patience, maxPatience: request.maxPatience });
         const need = E.NEEDS[request.persona], label = tag(`customer-${request.id}`, { kind: 'customer', id: request.id });
         const copy = request.verification === 'rejected' ? 'Dokumen tak cocok' : request.verification === 'pending' ? 'Cek dokumen' : request.orderType === 'premium' ? 'Order mahal' : need.label;
-        setTag(label, request.verification === 'verified' ? request.orderType === 'premium' ? 'star' : need.icon : 'document', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z], getSelection().requestId === request.id);
+        const active = worldTarget?.kind === 'customer' && String(worldTarget.id) === String(request.id), selected = getSelection().requestId === request.id;
+        setTag(label, need.icon, copy, [item.model.position.x, design.silhouette.height * actorScale + .6, item.model.position.z], selected, selected || active || request.patience < 15);
+        label.status.hidden = request.verification === 'verified';
+        label.element.dataset.needIcon = need.icon;
         label.element.dataset.role = request.persona; label.urgent = request.patience < 15; label.element.classList.toggle('urgent', label.urgent);
         label.element.style.setProperty('--patience', request.patience / request.maxPatience);
-        label.element.classList.toggle('active-step', worldTarget?.kind === 'customer' && String(worldTarget.id) === String(request.id));
+        label.element.classList.toggle('active-step', active);
         label.element.setAttribute('aria-label', `${design.label}: ${copy}. ${Math.ceil(request.patience)} detik. Tap pilih pelanggan.`);
       }
       for (const [id, item] of customers) if (!s.requests.some((r) => r.id === id)) {
         if (!item.exiting) {
           item.exiting = true;
           const car = item.boarded && cars.get(item.boarded);
-          if (car) item.goal.set(car.model.position.x - 1.7, 0, car.model.position.z + .4);
+          if (car) item.goal.set(car.model.position.x - Math.cos(car.home.angle) * 1.9, 0, car.model.position.z + Math.sin(car.home.angle) * 1.9);
           else item.goal.set(-26, 0, -1);
         }
         moveActor(item, dt, item.model.rotation.y); poseActor(item);
@@ -333,7 +351,7 @@
       }
       for (const role of ['admin', 'cleaner', 'mechanic']) {
         const design = catalog.designs[role];
-        const home = role === 'admin' ? [-1.3, 0, -12.1] : role === 'cleaner' ? [9.1, 0, -13.4] : [9, 0, -5.3];
+        const home = role === 'admin' ? [-4.3, 0, -15.4] : role === 'cleaner' ? [9, 0, -10] : [9, 0, -2];
         let item = staff.get(role);
         if (!item) { item = actor(design, 21 + staff.size, { kind: 'staff', id: role }, home); staff.set(role, item); }
         const action = role === 'cleaner' ? 'wash' : role === 'mechanic' ? 'service' : 'fuel';
@@ -341,17 +359,19 @@
         const job = assignment?.care.phase === 'working' ? assignment : null;
         const car = assignment && cars.get(assignment.id);
         // Prepare alongside the destination while the car approaches, never chase its moving body.
-        if (car) item.goal.set(zones[action].x + 1.8, 0, zones[action].z + .2);
+        if (car) item.goal.set(zones[action].x + .2, 0, zones[action].z + 2.2);
         else item.goal.set(...home);
-        moveActor(item, dt, job ? -Math.PI / 2 : -.25);
+        const facing = car ? Math.atan2(zones[action].x - item.goal.x, zones[action].z - item.goal.z) : -.25;
+        moveActor(item, dt, facing);
         const handing = role === 'admin' && time - handoffAt < 1.2;
         poseActor(item, { working: Boolean((job && car && !car.path && item.motion.arrived) || handing), handoff: (time - handoffAt) / 1.2 });
         const label = tag(`staff-${role}`, { kind: 'staff', id: role }, 'staff-need');
         let copy = job ? `${E.CARE[action].working} · ${Math.ceil(job.timer)} dtk` : role === 'admin' ? 'Siap serah kunci' : role === 'cleaner' ? 'Cuci mobil' : s.zones.service ? 'Inspeksi mobil' : 'Buka bengkel';
         if (role === 'admin' && getSaveWarning?.()) copy = 'Simpan tak tersedia';
-        setTag(label, role === 'admin' ? getSaveWarning?.() ? 'info' : 'key' : role === 'cleaner' ? 'wash' : 'tool', copy, [item.model.position.x, design.silhouette.height * 1.65 + .6, item.model.position.z]);
+        const active = worldTarget?.kind === 'staff' && String(worldTarget.id) === role;
+        setTag(label, role === 'admin' ? getSaveWarning?.() ? 'info' : 'key' : role === 'cleaner' ? 'wash' : 'tool', copy, [item.model.position.x, design.silhouette.height * actorScale + .6, item.model.position.z], getSelection().staffId === role, active || getSelection().staffId === role || Boolean(getSaveWarning?.() && role === 'admin'));
         label.element.dataset.role = role;
-        label.element.classList.toggle('active-step', worldTarget?.kind === 'staff' && String(worldTarget.id) === role);
+        label.element.classList.toggle('active-step', active);
       }
     }
     const foamMaterial = material('#f3fcf5', { transparent: true, opacity: .72, depthWrite: false });
@@ -405,24 +425,40 @@
       propTools.animate(world.props, time, reduced.matches);
       world.facilities.get('service').lock.visible = !s.zones.service;
       const expansion = tag('zone-expansion', { kind: 'zone', id: 'expansion' }, 'unlock-need');
-      setTag(expansion, 'plus', 'Perluas lot', [6.4, .2, 16.7]); expansion.element.hidden = s.zones.expansion;
+      setTag(expansion, 'plus', 'Lot +3', [expansionPoint.x, .2, expansionPoint.z + 1.5], false, true); expansion.element.hidden = s.zones.expansion;
     }
     function placeLabels() {
       const occupied = [], projected = [], width = canvas.clientWidth, height = canvas.clientHeight;
       const canvasRect = canvas.getBoundingClientRect?.() || { left: 0, top: 0 };
-      const controls = ['hud', 'camera-reset'].map((id) => document.getElementById?.(id)).concat(document.querySelector?.('.bottom-nav')).filter((node) => node && !node.hidden && node.getClientRects().length).map((node) => {
+      const controls = [...document.querySelectorAll('.hud-bar > button, .hud-time, #camera-reset, #dock-toggle, .bottom-nav:not([hidden]), .bottom-nav [aria-pressed="true"] > span')].filter((node) => node && !node.hidden && node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden').map((node) => {
         const r = node.getBoundingClientRect(); return { left: r.left - canvasRect.left - 3, right: r.right - canvasRect.left + 3, top: r.top - canvasRect.top - 3, bottom: r.bottom - canvasRect.top + 3 };
       });
+      // Labels retain their 44px hit targets, but must leave a body-sized patch
+      // of every stationary car exposed, including cars without a visible badge.
+      const carBodies = [];
+      for (const { model, path, car } of cars.values()) {
+        if (!model.visible || path || car.status === 'rented') continue;
+        const p = model.position.clone(); p.y += 1.3; p.project(camera);
+        const x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2;
+        carBodies.push({ left: x - 16, right: x + 16, top: y - 12, bottom: y + 12 });
+      }
       for (const item of tags.values()) {
         if (item.element.hidden || !item.point) continue;
         const p = v(item.point).project(camera);
-        const w = item.element.offsetWidth || 100, h = (item.face.offsetHeight || 28) + 7;
-        const x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2;
+        const w = item.element.offsetWidth || 44, h = item.element.offsetHeight || 44;
+        let x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2;
         item.element.hidden = p.z < -1 || p.z > 1 || y < 2 || y > height + 20;
         if (item.element.hidden) continue;
+        if (item.element.dataset.kind === 'car') {
+          // Anchor beside the body toward the drive aisle. Account for the whole
+          // button, not just its smaller face, when compact copy expands.
+          x += (x < width / 2 ? 1 : -1) * (w / 2 + 20);
+          y += h / 2;
+        }
         projected.push({ item, x, y, w, h });
       }
-      projected.sort((a, b) => a.y - b.y);
+      const priority = (entry) => entry.item.element.classList.contains('selected') ? 0 : entry.item.element.classList.contains('active-step') ? 1 : entry.item.urgent ? 2 : 3;
+      projected.sort((a, b) => priority(a) - priority(b) || a.y - b.y);
       for (const entry of projected) {
         const { item, x: anchorX, y: anchorY, w, h } = entry;
         let best = null;
@@ -437,6 +473,7 @@
             if (ix > 0 && iy > 0) overlap += ix * iy;
           }
           for (const r of controls) overlap += Math.max(0, Math.min(x + w / 2, r.right) - Math.max(x - w / 2, r.left)) * Math.max(0, Math.min(y, r.bottom) - Math.max(y - h, r.top));
+          for (const r of carBodies) overlap += Math.max(0, Math.min(x + w / 2, r.right) - Math.max(x - w / 2, r.left)) * Math.max(0, Math.min(y, r.bottom) - Math.max(y - h, r.top));
           const cost = overlap * 10000 + (x - anchorX) ** 2 + (y - anchorY) ** 2 * 1.5;
           if (!best || cost < best.cost) best = { x, y, w, h, cost };
         }
@@ -537,5 +574,5 @@
       }
     };
   }
-  return { create, makeWorld, fitCamera, journey, curve, ease, layout: { slots, spots, zones }, paints };
+  return { create, makeWorld, fitCamera, journey, curve, ease, layout: { slots, spots, zones, expansionPoint, carScale, actorScale, perimeter, road }, paints };
 });

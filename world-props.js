@@ -22,14 +22,33 @@
       for (let i = 0; i < (broad ? 7 : 5); i++) {
         const a = i * 2.4, y = .95 + i % 3 * .21, spread = broad ? .37 : .22;
         bar(foliage, [0, 0, 0], [Math.sin(a) * spread, y - .56, Math.cos(a) * spread], .025, green);
-        const leaf = mesh(foliage, new THREE.SphereGeometry(.24, 8, 4), i % 2 ? green : tip, Math.sin(a) * spread, y - .56, Math.cos(a) * spread);
+        const leaf = mesh(foliage, new THREE.SphereGeometry(.24, 6, 3), i % 2 ? green : tip, Math.sin(a) * spread, y - .56, Math.cos(a) * spread);
         leaf.scale.set(broad ? 1.15 : .58, broad ? 1.7 : 2.35, .24); leaf.rotation.set(.25, -a, broad ? -.55 : -.2);
       }
       ambient.push(foliage);
     }
-    for (const [i, x, z, scale] of [[0, -9, -22, 1], [1, 2.3, -22, .95], [2, -9.7, -1, 1], [3, 9.9, -.8, 1], [4, -9.7, 19.8, 1.15], [5, 9.5, 19.7, 1]]) plant(i % 2 ? 'palem-pot' : 'tanaman-daun', x, z, scale, i % 2 === 0);
+    for (const [i, x, z, scale] of [[0, -9, -22, 1], [1, 1.3, -22, .95], [2, -10.5, -1.2, 1], [3, 10.7, -.8, 1], [4, -9.5, 22, 1.35], [5, 9.7, 22, 1.2]]) plant(i % 2 ? 'palem-pot' : 'tanaman-daun', x, z, scale, i % 2 === 0);
 
-    const dispenser = prop('dispenser-air', 2.2, -18.9);
+    // Low foreground islands give the lot an edge and scale without hiding cars.
+    for (const [x, z, size] of [[-15.5, 17.5, 1], [-10.8, 33, 1.15], [24.5, 16, .85]]) {
+      const tree = prop('pohon-ketapang', x, z);
+      box(tree, [2.3, .32, 2.2], [0, .05, 0], wood);
+      box(tree, [2, .07, 1.9], [0, .24, 0], dark);
+      mesh(tree, new THREE.CylinderGeometry(.13, .2, 1.8, 7), wood, 0, 1.1, 0);
+      for (const [dx, y, dz, s] of [[-.6, 2.1, .2, 1], [.55, 2.3, -.25, .95], [0, 2.8, 0, .9]]) {
+        const crown = mesh(tree, new THREE.IcosahedronGeometry(size, 0), green, dx, y, dz); crown.scale.set(1.05 * s, .64 * s, s);
+      }
+    }
+    const gate = prop('signage-gerbang', -6.5, 22.2);
+    for (const x of [-1.1, 1.1]) bar(gate, [x, .15, 0], [x, 2.4, 0], .065, metal);
+    box(gate, [3.3, 1.05, .17], [0, 2, 0], wood);
+    sign?.(gate, 'RODA', [0, 2.14, .1], 2.8, .45, '#213e4a', '#fff3d5');
+    sign?.(gate, 'RENTAL MOBIL', [0, 1.73, .1], 2.8, .26, '#586e70', '#fff3d5');
+    const sidewalk = prop('trotoar-depan', -6.4, 34.5);
+    box(sidewalk, [22, .3, 1.4], [0, .02, 0], m.paving);
+    for (let x = -10; x < 11; x += 2) box(sidewalk, [1.92, .12, .22], [x, .2, -.7], x % 4 ? white : metal);
+
+    const dispenser = prop('dispenser-air', 1.4, -18.9);
     box(dispenser, [.75, 1.2, .7], [0, .62, 0], white);
     mesh(dispenser, new THREE.CylinderGeometry(.25, .26, .61, 12), m.glass, 0, 1.56, 0);
     box(dispenser, [.48, .38, .03], [0, .95, .37], metal);
@@ -46,7 +65,7 @@
       box(rack, [.05, .44, .42], [x, .45, .01], white);
     }
 
-    const rate = prop('papan-info-rental', 2.5, -6.1, -.12);
+    const rate = prop('papan-info-rental', .5, -6.3, -.12);
     for (const x of [-.55, .55]) for (const z of [-.3, .3]) bar(rate, [x, 0, z], [x, 1.5, 0], .035, wood);
     box(rate, [1.45, 1.15, .09], [0, 1.3, 0], wood);
     // Sign is decorative, with no invented or stale economic figures.
@@ -79,7 +98,7 @@
     const magazine = prop('meja-majalah', -6.4, -16.1);
     for (const [i, x] of [-.45, .35].entries()) { const book = box(magazine, [.53, .035, .65], [x, .64, 0], i ? m.wallTrim : coral); book.rotation.y = i ? -.13 : .12; box(magazine, [.32, .014, .35], [x, .663, 0], white); }
 
-    for (const [x, z] of [[-9.9, 3.1], [9.85, -9.2], [13.9, 20.4]]) {
+    for (const [x, z] of [[-11.4, .1], [10.7, -8.6], [11.4, 21.8]]) {
       const cone = prop('cone-pembatas', x, z);
       box(cone, [.55, .07, .55], [0, .04, 0], dark);
       mesh(cone, new THREE.ConeGeometry(.23, .75, 12), coral, 0, .43, 0);
